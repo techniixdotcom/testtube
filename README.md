@@ -6,6 +6,15 @@
   in a world full of excess we give you 7mb of simplicity
 </p>
 
+## The Look
+
+<p align="center">
+  <img src="screens/1.jpeg" width="200" alt="TestTube screenshot 1" />
+  <img src="screens/2.jpeg" width="200" alt="TestTube screenshot 2" />
+  <img src="screens/3.jpeg" width="200" alt="TestTube screenshot 3" />
+  <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
+</p>
+
 An ad-free YouTube client for Android. No account needed: Home, search, subscriptions, the queue
 and history all work without logging in. Signing in is optional and only used if you want your own
 YouTube subscriptions.
@@ -71,15 +80,6 @@ How it works, how to build it, and the full documentation:
 - **No casting** to a TV or Chromecast, and it's **Android only**.
 - **On Android 13 and older a playing notification can't be swiped away**; pause first, or tap
   Close.
-
-## The Look
-
-<p align="center">
-  <img src="screens/1.jpeg" width="200" alt="TestTube screenshot 1" />
-  <img src="screens/2.jpeg" width="200" alt="TestTube screenshot 2" />
-  <img src="screens/3.jpeg" width="200" alt="TestTube screenshot 3" />
-  <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
-</p>
 
 ## Licence
 
