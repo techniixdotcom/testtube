@@ -301,6 +301,13 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			}
 
 			@Override
+			public boolean openLink(@NonNull String url) {
+				if (UrlUtils.isYoutubeLink(url) || !ExtraLinks.isSupported(url)) return false;
+				ExtraLinks.open(MainActivity.this, url, linkTarget);
+				return true;
+			}
+
+			@Override
 			public void showMenu(@NonNull FeedItem item) {
 				if (item.videoId() == null) return;
 				new MediaItemMenuDialog(MainActivity.this,
