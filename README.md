@@ -33,10 +33,6 @@ YouTube subscriptions.
 - **9 languages:** English, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese
   (simplified and traditional)
 
-Requires Android 8.0 or newer. Download the APK from
-[Releases](https://github.com/techniixdotcom/testtube/releases); the app checks for updates
-itself after that.
-
 ## The Look
 
 <p align="center">
