@@ -47,8 +47,8 @@ YouTube subscriptions.
 Every release has two APKs. Pick one; either installs over the other and keeps your history and
 settings.
 
-- **TestTube** (`testtube<version>.apk`): YouTube, nothing else.
-- **TestTube+** (`testtubeplus<version>.apk`): YouTube, plus it allows you to open video/audio links from Spotify, Facebook and soundcloud.
+- **TestTube**: YouTube, nothing else.
+- **TestTube+**: YouTube, plus it allows you to open video/audio links from Spotify, Facebook and soundcloud.
 
 On Android 12 and newer, Android asks you once to let the app open links (Settings, Apps,
 TestTube, Open by default); the app takes you there on its first start.
