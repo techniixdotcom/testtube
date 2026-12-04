@@ -37,6 +37,15 @@ Requires Android 8.0 or newer. Download the APK from
 [Releases](https://github.com/techniixdotcom/testtube/releases); the app checks for updates
 itself after that.
 
+## The Look
+
+<p align="center">
+  <img src="screens/1.jpeg" width="200" alt="TestTube screenshot 1" />
+  <img src="screens/2.jpeg" width="200" alt="TestTube screenshot 2" />
+  <img src="screens/3.jpeg" width="200" alt="TestTube screenshot 3" />
+  <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
+</p>
+
 ### Two editions
 
 Every release has two APKs. Pick one; either installs over the other and keeps your history and
@@ -54,9 +63,6 @@ settings.
 On Android 12 and newer, Android asks you once to let the app open links (Settings, Apps,
 TestTube, Open by default); the app takes you there on its first start.
 
-How it works, how to build it, and the full documentation:
-[`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md).
-
 ## What it can't do
 
 - **It can't hide you from YouTube.** YouTube and Google still see your IP address and the videos
@@ -71,15 +77,6 @@ How it works, how to build it, and the full documentation:
 - **No casting** to a TV or Chromecast, and it's **Android only**.
 - **On Android 13 and older a playing notification can't be swiped away**; pause first, or tap
   Close.
-
-## The Look
-
-<p align="center">
-  <img src="screens/1.jpeg" width="200" alt="TestTube screenshot 1" />
-  <img src="screens/2.jpeg" width="200" alt="TestTube screenshot 2" />
-  <img src="screens/3.jpeg" width="200" alt="TestTube screenshot 3" />
-  <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
-</p>
 
 ## Licence
 
