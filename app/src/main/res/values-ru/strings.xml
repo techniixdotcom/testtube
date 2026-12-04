@@ -236,6 +236,25 @@
     <string name="comment_failed">Не удалось опубликовать комментарий</string>
     <string name="comment_you">Вы</string>
     <string name="comment_just_now">только что</string>
+    <string name="comment_like">Нравится</string>
+    <string name="comment_reply">Ответить</string>
+    <string name="comment_show_replies">Показать ответы</string>
+    <string name="comment_hide_replies">Скрыть ответы</string>
+    <string name="comment_more_replies">Показать ещё ответы</string>
+    <string name="comment_loading_replies">Загрузка ответов…</string>
+    <string name="comment_replying_to">Ответ для %1$s</string>
+    <string name="comment_reply_hint">Добавьте ответ…</string>
+    <string name="comment_cancel_reply">Отменить ответ</string>
+    <string name="comment_reply_posted">Ответ опубликован</string>
+    <string name="comment_reply_failed">Не удалось опубликовать ответ</string>
+    <string name="comment_like_failed">Не удалось поставить лайк</string>
+    <string name="comment_replies_failed">Не удалось загрузить ответы</string>
+    <plurals name="comment_replies">
+        <item quantity="one">%d ответ</item>
+        <item quantity="few">%d ответа</item>
+        <item quantity="many">%d ответов</item>
+        <item quantity="other">%d ответа</item>
+    </plurals>
     <string name="update_auto">Проверять обновления автоматически</string>
     <string name="update_auto_summary">Проверка при запуске</string>
     <string name="player_brightness">Яркость %1$d%%</string>
@@ -306,18 +325,14 @@
         <item quantity="other">Осталось %d напоминания</item>
     </plurals>
     <string name="swipe_this_channel">этот канал</string>
-    <string name="update_action">Обновить</string>
-    <string name="update_allow_install">Разрешите TestTube устанавливать приложения, затем снова нажмите «Обновить»</string>
+    <string name="update_action">Скачать</string>
     <string name="update_check_failed">Не удалось проверить обновления</string>
     <string name="update_check_now">Проверить обновления</string>
     <string name="update_checking">Проверка обновлений…</string>
     <string name="update_close">Закрыть</string>
-    <string name="update_downloading">Загрузка обновления</string>
-    <string name="update_failed">Не удалось загрузить обновление</string>
     <string name="update_later">Позже</string>
     <string name="update_message">TestTube %1$s готов к установке. У вас версия %2$s.</string>
     <string name="update_none">У вас последняя версия TestTube (%1$s)</string>
-    <string name="update_progress">%1$s из %2$s</string>
     <string name="update_title">Доступно обновление</string>
     <string name="watch_chat_hint">Чат работает во время трансляций и премьер.</string>
     <plurals name="watch_comment_likes">
@@ -344,8 +359,8 @@
     <string name="settings_section_content">Контент</string>
     <string name="settings_section_appearance">Оформление</string>
     <string name="setting_theme">Тема</string>
-    <string name="theme_dark">Тёмная</string>
-    <string name="theme_light">Светлая</string>
+    <string name="theme_niix_light">NiiX Светлая</string>
+    <string name="theme_niix_dark">NiiX Тёмная</string>
     <string name="theme_system">Как в системе</string>
     <string name="settings_section_watched">Просмотренные видео</string>
     <string name="settings_section_playback">Воспроизведение</string>

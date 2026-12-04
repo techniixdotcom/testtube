@@ -294,6 +294,8 @@ public class Controller {
 				refreshPlaybackButtons();
 				if (playbackState == Player.STATE_ENDED && getLoopMode() == PlayerLoopMode.PAUSE_AT_END) {
 					setControlsVisible(true);
+					// say why nothing plays next, the end button is easy to set by accident
+					showHint(activity.getString(R.string.playback_end_pause), HINT_HIDE_DELAY_MS);
 				} else if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) {
 					hideControlsAutomatically();
 				} else if (playbackState == Player.STATE_BUFFERING && isControlsVisible()) {

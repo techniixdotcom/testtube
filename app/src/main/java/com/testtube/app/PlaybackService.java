@@ -42,10 +42,10 @@ import com.testtube.app.player.engine.Engine;
 import com.testtube.app.player.queue.QueueNav;
 import com.testtube.app.ui.MainActivity;
 import com.testtube.app.util.ImageUtils;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ViewUtils;
 
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 @UnstableApi
@@ -71,7 +71,7 @@ public class PlaybackService extends Service {
 	private static final String OLD_CHANNEL_ID = "player_channel";
 	static final int NOTIFICATION_ID = 100;
 	private final Handler handler = new Handler(Looper.getMainLooper());
-	private final ExecutorService executorService = Executors.newSingleThreadExecutor();
+	private final ExecutorService executorService = Threads.serial("testtube-playback");
 	@NonNull
 	private QueueNav queueNavigationAvailability = QueueNav.INACTIVE;
 	private MediaSessionCompat mediaSession;
@@ -81,6 +81,10 @@ public class PlaybackService extends Service {
 	private boolean lastIsPlayingState = false;
 	/** Also read on the artwork thread. */
 	private volatile boolean inForeground;
+	/** A video has a notification here; false before the first and after closing. */
+	private volatile boolean hasVideo;
+	/** How long a button press keeps a paused service in the foreground before 14. */
+	private static final long BUTTON_FOREGROUND_MS = 1000L;
 	private boolean lastWantsToPlay = true;
 	private volatile boolean destroyed = false;
 	/**
@@ -188,6 +192,8 @@ public class PlaybackService extends Service {
 			notificationManager.createNotificationChannel(channel);
 		}
 		mediaSession = new MediaSessionCompat(this, TAG);
+		// no waking a closed app from a headset or car: there'd be nothing to play
+		mediaSession.setMediaButtonReceiver(null);
 		PlaybackStateCompat initialState = buildPlaybackState(
 						PlaybackStateCompat.STATE_NONE,
 						0L,
@@ -198,10 +204,54 @@ public class PlaybackService extends Service {
 
 	@Override
 	public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+		// Media buttons (notification, headset, car) come through startForegroundService, and Android
+		// kills the app unless startForeground follows within seconds, whatever the button does.
+		boolean button = intent != null && Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction());
+		if (button && !hasVideo) {
+			// pressed while the app was closed: nothing to play, so just satisfy Android and go
+			leave();
+			return START_NOT_STICKY;
+		}
+		if (button && !inForeground) {
+			Notification notification = buildNotification(lastIsPlayingState, true);
+			if (notification != null) {
+				startInForeground(notification);
+				// a paused one before 14 has to stay swipeable, so let go again unless it's playing now
+				handler.postDelayed(this::detachIfPaused, BUTTON_FOREGROUND_MS);
+			}
+		}
 		MediaSessionCompat session = mediaSession;
 		if (intent != null && session != null) MediaButtonReceiver.handleIntent(session, intent);
 		// nothing to restore after a system kill, the video lives in the app
 		return START_NOT_STICKY;
+	}
+
+	/** Foreground for a moment with a bare notification, then gone. Keeps Android's promise. */
+	private void leave() {
+		try {
+			Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
+							.setSmallIcon(R.drawable.ic_notification)
+							.setContentTitle(getString(R.string.app_name))
+							.setSilent(true)
+							.build();
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+				startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+			} else {
+				startForeground(NOTIFICATION_ID, notification);
+			}
+		} catch (Exception e) {
+			Log.w(TAG, "startForeground failed: " + e.getMessage());
+		}
+		ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+		inForeground = false;
+		stopSelf();
+	}
+
+	private void detachIfPaused() {
+		if (shouldAbort() || !inForeground || staysForeground(lastWantsToPlay)) return;
+		ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH);
+		inForeground = false;
+		repostNotification();
 	}
 
 	public void initialize(@NonNull Engine engine) {
@@ -291,9 +341,7 @@ public class PlaybackService extends Service {
 		CardColors colors = foreground ? CardColors.of(this) : null;
 		RemoteViews controls = new RemoteViews(getPackageName(), R.layout.notification_player_controls);
 		bindControls(controls, isPlaying, colors);
-		boolean niix = AppSettings.theme() == AppSettings.Theme.NIIX;
-		RemoteViews expanded = new RemoteViews(getPackageName(),
-						niix ? R.layout.notification_player_expanded_niix : R.layout.notification_player_expanded);
+		RemoteViews expanded = new RemoteViews(getPackageName(), R.layout.notification_player_expanded);
 		expanded.setTextViewText(R.id.notification_title, title);
 		expanded.setTextViewText(R.id.notification_author, artist);
 		if (colors != null) {
@@ -383,6 +431,7 @@ public class PlaybackService extends Service {
 		if (shouldAbort()) return;
 		MediaSessionCompat session = mediaSession;
 		if (session == null) return;
+		hasVideo = true;
 		PlaybackStateCompat playback = session.getController().getPlaybackState();
 		if (playback != null && playback.getState() != PlaybackStateCompat.STATE_NONE) {
 			playback = buildPlaybackState(
@@ -468,6 +517,7 @@ public class PlaybackService extends Service {
 	}
 
 	public void hideNotification() {
+		hasVideo = false;
 		stopForeground(true);
 		inForeground = false;
 		if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
@@ -608,18 +658,18 @@ public class PlaybackService extends Service {
 		/** Services don't follow the app's night mode on their own, so wrap the context first. */
 		@NonNull
 		static CardColors of(@NonNull Context context) {
-			AppSettings.Theme theme = AppSettings.theme();
+			int nightMode = AppSettings.theme().nightMode;
 			Configuration config = new Configuration(context.getResources().getConfiguration());
 			int night;
-			if (theme.nightMode == AppCompatDelegate.MODE_NIGHT_YES) {
+			if (nightMode == AppCompatDelegate.MODE_NIGHT_YES) {
 				night = Configuration.UI_MODE_NIGHT_YES;
-			} else if (theme.nightMode == AppCompatDelegate.MODE_NIGHT_NO) {
+			} else if (nightMode == AppCompatDelegate.MODE_NIGHT_NO) {
 				night = Configuration.UI_MODE_NIGHT_NO;
 			} else {
 				night = config.uiMode & Configuration.UI_MODE_NIGHT_MASK;
 			}
 			config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | night;
-			return new CardColors(new ContextThemeWrapper(context.createConfigurationContext(config), theme.style));
+			return new CardColors(new ContextThemeWrapper(context.createConfigurationContext(config), R.style.Theme_TestTube));
 		}
 	}
 

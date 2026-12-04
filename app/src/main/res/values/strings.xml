@@ -230,6 +230,23 @@
     <string name="comment_failed">Couldn\'t post the comment</string>
     <string name="comment_you">You</string>
     <string name="comment_just_now">just now</string>
+    <string name="comment_like">Like</string>
+    <string name="comment_reply">Reply</string>
+    <string name="comment_show_replies">Show replies</string>
+    <string name="comment_hide_replies">Hide replies</string>
+    <string name="comment_more_replies">Show more replies</string>
+    <string name="comment_loading_replies">Loading replies…</string>
+    <string name="comment_replying_to">Replying to %1$s</string>
+    <string name="comment_reply_hint">Add a reply…</string>
+    <string name="comment_cancel_reply">Cancel reply</string>
+    <string name="comment_reply_posted">Reply posted</string>
+    <string name="comment_reply_failed">Couldn\'t post the reply</string>
+    <string name="comment_like_failed">Couldn\'t like the comment</string>
+    <string name="comment_replies_failed">Couldn\'t load the replies</string>
+    <plurals name="comment_replies">
+        <item quantity="one">%d reply</item>
+        <item quantity="other">%d replies</item>
+    </plurals>
     <string name="update_auto">Check for updates automatically</string>
     <string name="update_auto_summary">Checks when the app starts</string>
     <string name="player_brightness">Brightness %1$d%%</string>
@@ -292,15 +309,11 @@
     <string name="subs_logged_out">Logged out</string>
     <string name="update_title">Update available</string>
     <string name="update_message">TestTube %1$s is ready. You have %2$s.</string>
-    <string name="update_action">Update</string>
+    <string name="update_action">Download</string>
     <string name="update_later">Later</string>
-    <string name="update_downloading">Downloading update</string>
-    <string name="update_progress">%1$s of %2$s</string>
     <string name="update_checking">Checking for updates…</string>
     <string name="update_none">TestTube is up to date (%1$s)</string>
     <string name="update_check_failed">Could not check for updates</string>
-    <string name="update_failed">The update could not be downloaded</string>
-    <string name="update_allow_install">Allow TestTube to install apps, then tap Update again</string>
     <string name="update_check_now">Check for updates</string>
     <string name="update_close">Close</string>
     <!-- Library, settings groups, notifications -->
@@ -314,10 +327,9 @@
     <string name="settings_section_content">Content</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="setting_theme">Theme</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_light">Light</string>
+    <string name="theme_niix_light">NiiX Light</string>
+    <string name="theme_niix_dark">NiiX Dark</string>
     <string name="theme_system">System default</string>
-    <string name="theme_niix" translatable="false">NiiX</string>
     <string name="settings_section_watched">Watched videos</string>
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_comments">Comments</string>

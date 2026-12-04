@@ -13,6 +13,7 @@ import androidx.media3.datasource.cache.CacheWriter;
 import com.testtube.app.extractor.PlaybackDetails;
 import com.testtube.app.extractor.PlaybackPlan;
 import com.testtube.app.extractor.StreamCandidate;
+import com.testtube.app.util.Threads;
 
 import org.schabi.newpipe.extractor.services.youtube.ItagItem;
 import org.schabi.newpipe.extractor.stream.Stream;
@@ -25,7 +26,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
@@ -52,12 +52,7 @@ final class StreamPreloader {
 	@NonNull
 	private final Set<String> queued = new LinkedHashSet<>();
 	@NonNull
-	private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "testtube-preload");
-		thread.setDaemon(true);
-		thread.setPriority(Thread.MIN_PRIORITY);
-		return thread;
-	});
+	private final ExecutorService executor = Threads.serialLowPriority("testtube-preload");
 	private final Object lock = new Object();
 	/** Bumped by every preload and cancel so writers of an older request stop. */
 	private long generation;

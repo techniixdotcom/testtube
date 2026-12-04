@@ -13,10 +13,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 import androidx.media3.common.util.UnstableApi;
 
-import com.testtube.app.AppSettings;
 import com.testtube.app.R;
 import com.testtube.app.downloader.ui.DownloadDialog;
 import com.testtube.app.extractor.YoutubeExtractor;
@@ -87,14 +85,13 @@ public final class MediaItemMenuDialog {
 		author.setVisibility(item.author() != null && !item.author().isBlank() ? View.VISIBLE : View.GONE);
 
 		ImageUtils.load(thumb, thumbUrl, R.drawable.ic_thumbnail_placeholder);
-		// icons come in two sizes, every row shows one. Text colour from the style unless the theme has
-		// its own (pink in NiiX).
-		int iconRes = AppSettings.theme().menuIcon;
-		ColorStateList iconColor = iconRes != 0 ? ColorStateList.valueOf(ContextCompat.getColor(context, iconRes)) : null;
+		// icons come in two sizes, every row shows one, in the theme accent
+		ColorStateList iconColor = ColorStateList.valueOf(
+						ViewUtils.themeColor(context, androidx.appcompat.R.attr.colorPrimary));
 		for (int id : MENU_ROWS) {
 			TextView row = view.findViewById(id);
 			ViewUtils.sizeCompoundDrawables(row, MENU_ICON_DP);
-			if (iconColor != null) row.setCompoundDrawableTintList(iconColor);
+			row.setCompoundDrawableTintList(iconColor);
 		}
 
 		view.findViewById(R.id.media_item_close).setOnClickListener(v -> dialog.dismiss());
@@ -196,13 +193,8 @@ public final class MediaItemMenuDialog {
 	}
 
 	private void playNext() {
-		QueueItem queueItem = item.toQueueItem();
-		String videoId = queueItem.getVideoId();
-		if (queueItem.getVideoUrl() == null || videoId == null || videoId.isBlank()
-						|| queueItem.getTitle() == null || queueItem.getTitle().isBlank()) {
-			ToastUtils.show(context, R.string.queue_item_unavailable);
-			return;
-		}
+		QueueItem queueItem = queueable();
+		if (queueItem == null) return;
 		if (!queue.addNext(queueItem, player.getVideoId())) {
 			ToastUtils.show(context, R.string.queue_item_already_playing);
 			return;
@@ -211,15 +203,22 @@ public final class MediaItemMenuDialog {
 		ToastUtils.show(context, R.string.queue_item_play_next);
 	}
 
-	private void addToQueue() {
-		// reject queue items missing basic metadata
+	/** The item as a queue entry, or null (with a message) when it lacks a link, id or title. */
+	@Nullable
+	private QueueItem queueable() {
 		QueueItem queueItem = item.toQueueItem();
 		String videoId = queueItem.getVideoId();
 		if (queueItem.getVideoUrl() == null || videoId == null || videoId.isBlank()
 						|| queueItem.getTitle() == null || queueItem.getTitle().isBlank()) {
 			ToastUtils.show(context, R.string.queue_item_unavailable);
-			return;
+			return null;
 		}
+		return queueItem;
+	}
+
+	private void addToQueue() {
+		QueueItem queueItem = queueable();
+		if (queueItem == null) return;
 		queue.add(queueItem);
 		player.refreshQueueNav();
 		ToastUtils.show(context, R.string.queue_item_added);

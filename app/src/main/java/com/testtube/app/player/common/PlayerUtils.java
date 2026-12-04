@@ -80,8 +80,8 @@ public final class PlayerUtils {
 	}
 
 	public static boolean isBetterStream(@NonNull VideoStream s1, @NonNull VideoStream s2) {
-		int p1 = getCodecPriority(s1.getCodec());
-		int p2 = getCodecPriority(s2.getCodec());
+		int p1 = getCodecPriority(s1);
+		int p2 = getCodecPriority(s2);
 		if (p1 != p2) return p1 > p2;
 
 		if (s1.getFps() != s2.getFps()) return s1.getFps() > s2.getFps();
@@ -91,15 +91,17 @@ public final class PlayerUtils {
 
 	/**
 	 * Playback preference at the same size: hardware AV1, hardware VP9 (both much smaller than
-	 * H.264), H.264, then software VP9 and AV1, which drain the battery.
+	 * H.264), H.264, then software VP9 and AV1, which drain the battery. Hardware means at this
+	 * stream's size and frame rate.
 	 */
-	public static int getCodecPriority(@Nullable String codec) {
+	public static int getCodecPriority(@NonNull VideoStream stream) {
+		String codec = stream.getCodec();
 		if (codec == null) return 0;
 		// with HDR off, HDR loses to any SDR of the same size
 		if (isLikelyHdr(codec) && !AppSettings.allowHdr()) return -1;
 		return switch (codecFamily(codec)) {
-			case "av1" -> DecoderSupport.hardwareAv1() ? 6 : 1;
-			case "vp9" -> DecoderSupport.hardwareVp9() ? 5 : 3;
+			case "av1" -> DecoderSupport.hardwareAv1(stream.getWidth(), streamHeight(stream), stream.getFps()) ? 6 : 1;
+			case "vp9" -> DecoderSupport.hardwareVp9(stream.getWidth(), streamHeight(stream), stream.getFps()) ? 5 : 3;
 			case "avc" -> 4;
 			case "hevc" -> 2;
 			default -> 0;
@@ -118,9 +120,10 @@ public final class PlayerUtils {
 		return "other";
 	}
 
-	/** AV1 this phone would decode in software. */
-	public static boolean isSoftwareAv1(@Nullable String codec) {
-		return "av1".equals(codecFamily(codec)) && !DecoderSupport.hardwareAv1();
+	/** AV1 this phone would decode in software at this size. */
+	public static boolean isSoftwareAv1(@NonNull VideoStream stream) {
+		return "av1".equals(codecFamily(stream.getCodec()))
+						&& !DecoderSupport.hardwareAv1(stream.getWidth(), streamHeight(stream), stream.getFps());
 	}
 
 	/**

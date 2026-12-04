@@ -112,7 +112,7 @@ public final class PageScreen {
 		refresh = root.findViewById(R.id.page_refresh);
 		list = root.findViewById(R.id.page_list);
 		message = root.findViewById(R.id.page_message);
-		items = new FeedAdapter(filters, new FeedAdapter.Listener() {
+		items = new FeedAdapter(filters, new FeedAdapter.HostActions(host) {
 			@Override
 			public void onOpen(@NonNull FeedItem item) {
 				if (item.kind() != FeedItem.Kind.VIDEO) {
@@ -134,18 +134,7 @@ public final class PageScreen {
 			public void onOpenAuthor(@NonNull FeedItem item) {
 				Entry entry = stack.peekLast();
 				// on a channel page the author is the page
-				if (entry != null && entry.kind == PageSource.Kind.CHANNEL) return;
-				if (item.authorUrl() != null) host.openPage(item.authorUrl());
-			}
-
-			@Override
-			public void onFollowAuthor(@NonNull FeedItem item) {
-				host.followChannel(item);
-			}
-
-			@Override
-			public void onMenu(@NonNull FeedItem item) {
-				if (item.kind() == FeedItem.Kind.VIDEO) host.showMenu(item);
+				if (entry == null || entry.kind != PageSource.Kind.CHANNEL) super.onOpenAuthor(item);
 			}
 		});
 		layoutManager = new LinearLayoutManager(root.getContext());
@@ -444,20 +433,18 @@ public final class PageScreen {
 
 	/**
 	 * Rows to show. Videos, Shorts and Live tabs show only videos (no playlists mixed in), newest
-	 * first. Podcasts, Courses, Releases and playlists keep YouTube's order.
+	 * first. Podcasts, Courses, Releases and playlists keep YouTube's order. A channel's own page
+	 * ignores channel blocks and the AI list: it was opened on purpose, and it's all that channel.
 	 */
 	@NonNull
 	private List<FeedItem> visible(@NonNull Entry entry, @NonNull List<FeedItem> source) {
-		boolean channel = entry.kind == PageSource.Kind.CHANNEL && isVideoTab(entry.tab);
-		List<FeedItem> out = new ArrayList<>(source.size());
-		boolean shorts = AppSettings.showShorts();
-		for (FeedItem item : source) {
-			if (channel && item.kind() != FeedItem.Kind.VIDEO) continue;
-			if (item.shortForm() && !shorts) continue;
-			if (item.author() != null && filters.isChannelBlocked(item.author(), item.authorUrl())) continue;
-			out.add(item);
+		boolean ownPage = entry.kind == PageSource.Kind.CHANNEL;
+		List<FeedItem> out = filters.visible(source,
+						ownPage ? ContentFilters.Scope.CHANNEL_PAGE : ContentFilters.Scope.EVERYWHERE);
+		if (ownPage && isVideoTab(entry.tab)) {
+			out.removeIf(item -> item.kind() != FeedItem.Kind.VIDEO);
+			FeedItem.sortByUploadDate(out);
 		}
-		if (channel) FeedItem.sortByUploadDate(out);
 		return out;
 	}
 

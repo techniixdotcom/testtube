@@ -1,0 +1,4 @@
+{"responseContext":{},"actionResult":{"status":"STATUS_SUCCEEDED"},
+ "actions":[{"createCommentReplyAction":{"contents":{"commentRenderer":{
+   "authorText":{"runs":[{"text":"@my"},{"text":"channel"}]},
+   "contentText":{"runs":[{"text":"Thanks"}]}}}}}]}

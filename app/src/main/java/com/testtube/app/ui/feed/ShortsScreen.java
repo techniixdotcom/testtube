@@ -38,7 +38,6 @@ import com.testtube.app.history.WatchHistory;
 import com.testtube.app.net.Failure;
 import com.testtube.app.player.engine.ShortsEngine;
 import com.testtube.app.util.ImageUtils;
-import com.testtube.app.util.ToastUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -304,7 +303,7 @@ public final class ShortsScreen {
 
 	private boolean isShown(@NonNull FeedItem item) {
 		return item.shortForm() && item.videoId() != null
-						&& !filters.isChannelBlocked(item.author(), item.authorUrl());
+						&& !filters.hides(item.author(), item.authorUrl(), ContentFilters.Scope.EVERYWHERE);
 	}
 
 	private void showMessage(int text) {
@@ -559,28 +558,7 @@ public final class ShortsScreen {
 			channel.setOnClickListener(url != null ? v -> host.openPage(url) : null);
 			String image = avatarUrl != null ? AvatarCache.rowSize(avatarUrl) : AvatarCache.get().find(url);
 			ImageUtils.load(avatar, image, R.drawable.bg_avatar_placeholder);
-			bindFollow(name, LocalSubscriptions.channelIdOf(url));
-		}
-
-		private void bindFollow(@Nullable String name, @Nullable String channelId) {
-			if (channelId == null) {
-				follow.setVisibility(View.GONE);
-				follow.setOnClickListener(null);
-				return;
-			}
-			LocalSubscriptions subscriptions = LocalSubscriptions.get();
-			follow.setVisibility(View.VISIBLE);
-			follow.setText(subscriptions.isFollowing(channelId) ? R.string.watch_following : R.string.watch_follow);
-			follow.setOnClickListener(v -> {
-				if (subscriptions.isFollowing(channelId)) {
-					subscriptions.remove(channelId);
-				} else {
-					subscriptions.add(new LocalSubscriptions.Channel(channelId, name != null ? name : ""));
-					ToastUtils.show(v.getContext(), R.string.subs_followed);
-				}
-				follow.setText(subscriptions.isFollowing(channelId) ? R.string.watch_following : R.string.watch_follow);
-				host.onFollowChanged();
-			});
+			FollowButton.bind(follow, LocalSubscriptions.channelIdOf(url), name, host::onFollowChanged);
 		}
 
 		void attachPlayer(@NonNull PlayerView player) {

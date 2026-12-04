@@ -44,7 +44,7 @@ public class PlayerUtilsTest {
 
 		DecoderSupport.override(false, false);
 		assertSame(avc, PlayerUtils.filterBestStreams(List.of(av1, vp9, avc)).get(0));
-		assertTrue(PlayerUtils.isSoftwareAv1("av01.0.08M.08"));
+		assertTrue(PlayerUtils.isSoftwareAv1(av1));
 	}
 
 	@Test

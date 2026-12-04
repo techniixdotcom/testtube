@@ -3,16 +3,7 @@
 </h1>
 
 <p align="center">
-  in a world full of excess we give you 7mb of simplicity
-</p>
-
-## The Look
-
-<p align="center">
-  <img src="screens/1.jpeg" width="200" alt="TestTube screenshot 1" />
-  <img src="screens/2.jpeg" width="200" alt="TestTube screenshot 2" />
-  <img src="screens/3.jpeg" width="200" alt="TestTube screenshot 3" />
-  <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
+  in a world full of excess we give you 5 mb of simplicity
 </p>
 
 An ad-free YouTube client for Android. No account needed: Home, search, subscriptions, the queue
@@ -23,8 +14,8 @@ YouTube subscriptions.
   hides AI-generated videos
 - **Works with or without login.** Without one, Subscriptions shows the latest videos of the
   channels you follow; with one, your YouTube account's own subscriptions
-- **Three themes:** Dark, Light and NiiX (black, dark glass with a pink edge, pink accents and
-  JetBrains Mono), or follow the phone between Light and Dark
+- **Two themes:** NiiX Dark (black, dark glass with a pink edge, pink accents and JetBrains Mono)
+  and NiiX Light (the same on white). By default it follows the phone between them
 - **A player that keeps going:** background playback, picture-in-picture, and a player
   notification on the lock screen with previous, back 10 seconds, play/pause, forward 10 seconds,
   next and Close
@@ -37,8 +28,8 @@ YouTube subscriptions.
 - **Built-in downloader** for single videos and whole queues
 - **Fast and light on data:** videos start before the rest of the page is in, Shorts load ahead,
   and streams use HTTP/3 where the phone supports it
-- **Safe updates** from GitHub: only installed when the file matches GitHub's SHA-256 exactly and
-  is signed with the same key as the app already on your phone
+- **Update notices:** says when a new version is on GitHub and opens its page. The app never
+  installs anything itself; Android only takes the new APK if it has the same signing key
 - **9 languages:** English, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese
   (simplified and traditional)
 
@@ -80,6 +71,15 @@ How it works, how to build it, and the full documentation:
 - **No casting** to a TV or Chromecast, and it's **Android only**.
 - **On Android 13 and older a playing notification can't be swiped away**; pause first, or tap
   Close.
+
+## The Look
+
+<p align="center">
+  <img src="screens/1.jpeg" width="200" alt="TestTube screenshot 1" />
+  <img src="screens/2.jpeg" width="200" alt="TestTube screenshot 2" />
+  <img src="screens/3.jpeg" width="200" alt="TestTube screenshot 3" />
+  <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
+</p>
 
 ## Licence
 

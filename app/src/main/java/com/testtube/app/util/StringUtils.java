@@ -5,6 +5,9 @@ import android.icu.text.CompactDecimalFormat;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -46,5 +49,16 @@ public final class StringUtils {
 			out[i * 2 + 1] = HEX[bytes[i] & 0xF];
 		}
 		return new String(out);
+	}
+
+	/** SHA-256 of the UTF-8 text, as lowercase hex. */
+	@NonNull
+	public static String sha256Hex(@NonNull String text) {
+		try {
+			return hex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+		} catch (NoSuchAlgorithmException e) {
+			// every Android has SHA-256
+			throw new IllegalStateException(e);
+		}
 	}
 }

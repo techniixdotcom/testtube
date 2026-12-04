@@ -40,6 +40,8 @@ import com.testtube.app.util.StringUtils;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.ViewUtils;
 
+import java.util.function.ToIntFunction;
+
 /**
  * Welcome dialog on first start and the settings behind the logo. Same choices grouped by topic,
  * saved on close.
@@ -184,11 +186,13 @@ final class SettingsDialog {
 						AppSettings.savedGestureRight());
 		GestureAction.Horizontal[] horizontalValues = GestureAction.Horizontal.values();
 		ChoiceRow<GestureAction.Horizontal> horizontal = new ChoiceRow<>(form, gestures,
-						R.string.setting_gesture_horizontal, 0, horizontalValues, labels(horizontalValues),
+						R.string.setting_gesture_horizontal, 0, horizontalValues,
+						labels(horizontalValues, value -> value.label),
 						AppSettings.savedGestureHorizontal());
 		GestureAction.DoubleTap[] doubleTapValues = GestureAction.DoubleTap.values();
 		ChoiceRow<GestureAction.DoubleTap> doubleTap = new ChoiceRow<>(form, gestures,
-						R.string.setting_gesture_double_tap, 0, doubleTapValues, labels(doubleTapValues),
+						R.string.setting_gesture_double_tap, 0, doubleTapValues,
+						labels(doubleTapValues, value -> value.label),
 						AppSettings.savedGestureDoubleTap());
 		// only apply with custom gestures on
 		ChoiceRow<?>[] gestureRows = {left, right, horizontal, doubleTap};
@@ -213,7 +217,6 @@ final class SettingsDialog {
 		}
 
 		View header = inflater.inflate(R.layout.dialog_settings_header, null, false);
-		((ImageView) header.findViewById(R.id.settings_logo)).setImageResource(AppSettings.theme().logo);
 		((TextView) header.findViewById(R.id.settings_title)).setText(welcome ? R.string.welcome_title : R.string.settings_title);
 		((TextView) header.findViewById(R.id.settings_subtitle)).setText(welcome
 						? activity.getString(R.string.welcome_message)
@@ -254,21 +257,20 @@ final class SettingsDialog {
 							AppSettings.Theme previousTheme = AppSettings.theme();
 							AppSettings.setTheme(theme.value);
 							onSaved.run();
-							if (theme.value != previousTheme) applyTheme(activity, previousTheme, theme.value);
+							if (theme.value != previousTheme) applyTheme(activity, theme.value);
 						})
 						.show();
 		showMoreArrow(settingsDialog, view.findViewById(R.id.settings_scroll));
 	}
 
 	/** Switches colours now. The screen rebuilds and an open video reopens where it was. */
-	private static void applyTheme(@NonNull Activity activity, @NonNull AppSettings.Theme previous,
-	                               @NonNull AppSettings.Theme theme) {
+	private static void applyTheme(@NonNull Activity activity, @NonNull AppSettings.Theme theme) {
 		boolean wasNight = isNight(activity.getResources().getConfiguration());
 		AppCompatDelegate.setDefaultNightMode(theme.nightMode);
 		boolean night = theme.nightMode == AppCompatDelegate.MODE_NIGHT_YES
 						|| theme == AppSettings.Theme.SYSTEM && isNight(Resources.getSystem().getConfiguration());
-		// Dark and NiiX are both night mode but different themes, needs a rebuild too
-		if (night == wasNight && theme.style == previous.style) return;
+		// same colours either way (System on a dark phone and NiiX Dark): nothing to rebuild
+		if (night == wasNight) return;
 		// once the dialog is fully gone, not inside its dismiss
 		activity.getWindow().getDecorView().post(() -> {
 			if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -438,27 +440,13 @@ final class SettingsDialog {
 	                                                            @StringRes int title,
 	                                                            @NonNull GestureAction.Vertical current) {
 		GestureAction.Vertical[] values = GestureAction.Vertical.values();
-		return new ChoiceRow<>(form, group, title, 0, values, labels(values), current);
+		return new ChoiceRow<>(form, group, title, 0, values, labels(values, value -> value.label), current);
 	}
 
 	@NonNull
-	private static int[] labels(@NonNull GestureAction.Vertical[] values) {
+	private static <T> int[] labels(@NonNull T[] values, @NonNull ToIntFunction<T> label) {
 		int[] out = new int[values.length];
-		for (int i = 0; i < values.length; i++) out[i] = values[i].label;
-		return out;
-	}
-
-	@NonNull
-	private static int[] labels(@NonNull GestureAction.Horizontal[] values) {
-		int[] out = new int[values.length];
-		for (int i = 0; i < values.length; i++) out[i] = values[i].label;
-		return out;
-	}
-
-	@NonNull
-	private static int[] labels(@NonNull GestureAction.DoubleTap[] values) {
-		int[] out = new int[values.length];
-		for (int i = 0; i < values.length; i++) out[i] = values[i].label;
+		for (int i = 0; i < values.length; i++) out[i] = label.applyAsInt(values[i]);
 		return out;
 	}
 

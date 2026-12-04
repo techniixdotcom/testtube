@@ -6,16 +6,14 @@ import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.media3.common.util.UnstableApi;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.testtube.app.AppSettings;
 import com.testtube.app.R;
-import com.testtube.app.util.PermissionUtils;
+import com.testtube.app.util.StoragePermissionRequest;
 
 /** Items of one downloaded playlist. Everything else is in Library > Downloads. */
 @UnstableApi
@@ -23,12 +21,11 @@ public class DownloadActivity extends AppCompatActivity implements DownloadPermi
 	public static final String EXTRA_PARENT_ID = "extra_parent_id";
 	public static final String EXTRA_PARENT_TITLE = "extra_parent_title";
 	private DownloadsList list;
-	@Nullable
-	private Runnable pendingPermissionAction;
+	@NonNull
+	private final StoragePermissionRequest storagePermission = new StoragePermissionRequest();
 
 	@Override
 	protected void onCreate(@Nullable Bundle savedInstanceState) {
-		setTheme(AppSettings.theme().style);
 		EdgeToEdge.enable(this);
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.activity_download);
@@ -67,20 +64,11 @@ public class DownloadActivity extends AppCompatActivity implements DownloadPermi
 	@Override
 	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-		if (requestCode != PermissionUtils.REQUEST_STORAGE_PERMISSION) return;
-		Runnable action = pendingPermissionAction;
-		pendingPermissionAction = null;
-		if (action != null && PermissionUtils.allGranted(grantResults)) action.run();
+		storagePermission.onResult(requestCode, grantResults);
 	}
 
 	@Override
 	public void requestDownloadStoragePermission(@NonNull Runnable onGranted) {
-		if (!PermissionUtils.needsLegacyStoragePermission() || PermissionUtils.hasDownloadStoragePermission(this)) {
-			onGranted.run();
-			return;
-		}
-		pendingPermissionAction = onGranted;
-		ActivityCompat.requestPermissions(this, PermissionUtils.downloadStoragePermissions(),
-						PermissionUtils.REQUEST_STORAGE_PERMISSION);
+		storagePermission.request(this, onGranted);
 	}
 }

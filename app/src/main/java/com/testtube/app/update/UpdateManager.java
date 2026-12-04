@@ -2,28 +2,17 @@ package com.testtube.app.update;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.Signature;
-import android.content.pm.SigningInfo;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.widget.ProgressBar;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
-import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.FileProvider;
-import androidx.core.content.pm.PackageInfoCompat;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -33,34 +22,24 @@ import com.tencent.mmkv.MMKV;
 import com.testtube.app.Edition;
 import com.testtube.app.R;
 import com.testtube.app.ui.Dialogs;
-import com.testtube.app.util.StringUtils;
+import com.testtube.app.util.Threads;
 
-import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HashSet;
-import java.util.Locale;
-import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * In-app updates from GitHub releases: check, download with progress, hand to the installer.
- * Android only installs it with the same signing key.
+ * Says when GitHub has a newer release and opens its page; the APK is downloaded and installed
+ * there, by the browser and Android's installer. The app never installs anything itself.
  */
 public final class UpdateManager {
 	private static final String LATEST_URL =
@@ -68,12 +47,14 @@ public final class UpdateManager {
 	/** Newest first, pre-releases included ("latest" skips them). */
 	private static final String RELEASES_URL =
 					"https://api.github.com/repos/techniixdotcom/testtube/releases?per_page=20";
-	/** "v2.1.1" plus an optional "-beta2" style part. */
 	/** Letter prefix allowed, with or without a separator: "2.1.1", "v2.1.1", "v.2.1.1", "V 2.1.1". */
 	private static final Pattern VERSION = Pattern.compile("(?i)[a-z]*[ ._-]?(\\d+(?:\\.\\d+)*)(.*)");
 	private static final Pattern TRAILING_NUMBER = Pattern.compile("(\\d+)\\D*$");
 	private static final String DOWNLOAD_PREFIX =
 					"https://github.com/techniixdotcom/testtube/releases/download/";
+	/** Built from the tag, not taken from the response. */
+	private static final String RELEASE_PAGE_PREFIX =
+					"https://github.com/techniixdotcom/testtube/releases/tag/";
 	private static final String KEY_AUTO = "update_auto_check";
 	private static final String KEY_PRERELEASES = "update_prereleases";
 	private static final String KEY_SNOOZED_TAG = "update_snoozed_tag";
@@ -81,29 +62,38 @@ public final class UpdateManager {
 	private static final long START_DELAY_MS = 5_000L;
 	private static final long SNOOZE_MS = 24L * 60 * 60 * 1000;
 	private static final int NOTES_LIMIT = 600;
-	/** Update folder in the cache dir. */
-	public static final String UPDATE_DIR = "updates";
+	/** Where versions before 3.0.8 downloaded updates; emptied once, then gone. */
+	private static final String OLD_UPDATE_DIR = "updates";
 
-	private record Release(String tag, String notes, String apkUrl, long size, @Nullable String sha256,
-	                       boolean prerelease) {
+	private record Release(String tag, String notes, boolean prerelease) {
 	}
 
 	private final OkHttpClient client;
 	private final MMKV store = MMKV.defaultMMKV();
-	private final ExecutorService executor = Executors.newSingleThreadExecutor();
-	private volatile Call activeDownload;
-	/** Set from before the folder exists until the download ends, so clearing the cache leaves it. */
-	private volatile boolean downloading;
+	private final ExecutorService executor = Threads.serial("testtube-update");
 
-	public UpdateManager(@NonNull OkHttpClient client) {
+	public UpdateManager(@NonNull Context context, @NonNull OkHttpClient client) {
 		// own client: no shared HTTP cache, no response rewriting
 		OkHttpClient.Builder builder = client.newBuilder().cache(null);
 		builder.networkInterceptors().clear();
 		this.client = builder.build();
+		// never chosen yet: on for a fresh install, off for people updating, so an update doesn't
+		// start showing popups they didn't ask for. Saved, so it's decided once.
+		if (!store.containsKey(KEY_AUTO)) store.encode(KEY_AUTO, isFreshInstall(context));
+	}
+
+	/** Never updated: installed as this version. */
+	private static boolean isFreshInstall(@NonNull Context context) {
+		try {
+			PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+			return info.firstInstallTime == info.lastUpdateTime;
+		} catch (PackageManager.NameNotFoundException e) {
+			return false;
+		}
 	}
 
 	public boolean autoCheckEnabled() {
-		return store.decodeBool(KEY_AUTO, true);
+		return store.decodeBool(KEY_AUTO, false);
 	}
 
 	public void setAutoCheck(boolean enabled) {
@@ -111,11 +101,6 @@ public final class UpdateManager {
 	}
 
 	/** Offer pre-releases too. Off by default. */
-	/** An update is downloading right now. */
-	public boolean isDownloading() {
-		return downloading;
-	}
-
 	public boolean prereleasesEnabled() {
 		return store.decodeBool(KEY_PRERELEASES, false);
 	}
@@ -193,22 +178,22 @@ public final class UpdateManager {
 		}
 	}
 
+	/** A release with this edition's APK on it; one without isn't announced. */
 	@Nullable
 	private static Release parseRelease(@NonNull JsonObject json) {
 		if (json.has("draft") && json.get("draft").getAsBoolean()) return null;
 		boolean prerelease = json.has("prerelease") && json.get("prerelease").getAsBoolean();
 		String tag = string(json, "tag_name");
+		if (tag.isEmpty()) return null;
 		JsonArray assets = json.has("assets") && json.get("assets").isJsonArray()
 						? json.getAsJsonArray("assets") : new JsonArray();
 		for (JsonElement element : assets) {
+			if (!element.isJsonObject()) continue;
 			JsonObject asset = element.getAsJsonObject();
-			String name = string(asset, "name");
-			String url = string(asset, "browser_download_url");
-			if (tag.isEmpty() || !isOwnEditionApk(name) || !url.startsWith(DOWNLOAD_PREFIX)) continue;
-			String digest = string(asset, "digest");
-			String sha = digest.startsWith("sha256:") ? digest.substring(7).toLowerCase(Locale.ROOT) : null;
-			long size = asset.has("size") ? asset.get("size").getAsLong() : -1L;
-			return new Release(tag, string(json, "body").trim(), url, size, sha, prerelease);
+			if (isOwnEditionApk(string(asset, "name"))
+							&& string(asset, "browser_download_url").startsWith(DOWNLOAD_PREFIX)) {
+				return new Release(tag, string(json, "body").trim(), prerelease);
+			}
 		}
 		return null;
 	}
@@ -301,7 +286,7 @@ public final class UpdateManager {
 		Dialogs.builder(activity)
 						.setTitle(release.prerelease() ? R.string.update_title_prerelease : R.string.update_title)
 						.setMessage(message)
-						.setPositiveButton(R.string.update_action, (d, w) -> startUpdate(activity, release))
+						.setPositiveButton(R.string.update_action, (d, w) -> openReleasePage(activity, release))
 						.setNegativeButton(R.string.update_later, (d, w) -> {
 							store.encode(KEY_SNOOZED_TAG, release.tag());
 							store.encode(KEY_SNOOZED_UNTIL, System.currentTimeMillis() + SNOOZE_MS);
@@ -309,221 +294,33 @@ public final class UpdateManager {
 						.show();
 	}
 
-	private void startUpdate(Activity activity, Release release) {
-		if (!activity.getPackageManager().canRequestPackageInstalls()) {
-			Toast.makeText(activity, R.string.update_allow_install, Toast.LENGTH_LONG).show();
-			try {
-				activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-								Uri.parse("package:" + activity.getPackageName())));
-			} catch (ActivityNotFoundException e) {
-				// some phones hide this screen, the toast says what to allow
-			}
-			return;
+	/** The release's GitHub page in the browser, where both editions' APKs are. */
+	private static void openReleasePage(Activity activity, Release release) {
+		String url = RELEASE_PAGE_PREFIX + Uri.encode(release.tag());
+		try {
+			activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))
+							.addCategory(Intent.CATEGORY_BROWSABLE));
+		} catch (ActivityNotFoundException e) {
+			// no browser: at least show where to get it
+			Toast.makeText(activity, url, Toast.LENGTH_LONG).show();
 		}
-		View view = LayoutInflater.from(activity).inflate(R.layout.dialog_update_progress, null);
-		ProgressBar bar = view.findViewById(R.id.update_progress_bar);
-		TextView text = view.findViewById(R.id.update_progress_text);
-		AlertDialog dialog = Dialogs.builder(activity)
-						.setTitle(R.string.update_downloading)
-						.setView(view)
-						.setCancelable(false)
-						.setNegativeButton(android.R.string.cancel, (d, w) -> {
-							Call call = activeDownload;
-							if (call != null) call.cancel();
-						})
-						.show();
-		downloading = true;
+	}
+
+	/** APKs older versions left in the cache. */
+	private void deleteOldDownloads(Activity activity) {
+		File dir = new File(activity.getCacheDir(), OLD_UPDATE_DIR);
+		if (!dir.exists()) return;
 		executor.execute(() -> {
-			try {
-				File apk = download(activity, release, (done, total) -> runOnUi(activity, () -> {
-					bar.setIndeterminate(total <= 0);
-					if (total > 0) bar.setProgress((int) (done * 1000 / total));
-					text.setText(total > 0
-									? activity.getString(R.string.update_progress, megabytes(done), megabytes(total))
-									: megabytes(done));
-				}));
-				runOnUi(activity, () -> {
-					dialog.dismiss();
-					install(activity, apk);
-				});
-			} catch (IOException | RuntimeException e) {
-				boolean cancelled = activeDownload != null && activeDownload.isCanceled();
-				runOnUi(activity, () -> {
-					dialog.dismiss();
-					if (!cancelled) Toast.makeText(activity, R.string.update_failed, Toast.LENGTH_LONG).show();
-				});
-			} finally {
-				activeDownload = null;
-				downloading = false;
-			}
-		});
-	}
-
-	private interface Progress {
-		void onProgress(long done, long total);
-	}
-
-	private File download(Activity activity, Release release, Progress progress) throws IOException {
-		File dir = new File(activity.getCacheDir(), UPDATE_DIR);
-		if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
-		File part = new File(dir, "testtube-update.apk.part");
-		File apk = new File(dir, "testtube-update.apk");
-		// GitHub computes a SHA-256 for every release asset. No hash, nothing to check against, no update.
-		String expected = release.sha256();
-		if (expected == null || !expected.matches("[0-9a-f]{64}")) throw new IOException("release has no SHA-256");
-		Call call = client.newCall(new Request.Builder().url(release.apkUrl())
-						.header("User-Agent", "TestTube").build());
-		activeDownload = call;
-		try (Response response = call.execute()) {
-			ResponseBody body = response.body();
-			if (!response.isSuccessful() || body == null) throw new IOException("HTTP " + response.code());
-			if (!response.request().url().isHttps()) throw new IOException("download left https");
-			long total = body.contentLength() > 0 ? body.contentLength() : release.size();
-			if (release.size() > 0 && body.contentLength() > 0 && body.contentLength() != release.size()) {
-				throw new IOException("size mismatch");
-			}
-			MessageDigest digest = sha256();
-			byte[] buffer = new byte[16 * 1024];
-			long done = 0;
-			long lastReport = 0;
-			try (InputStream in = body.byteStream(); OutputStream out = new FileOutputStream(part)) {
-				int read;
-				while ((read = in.read(buffer)) != -1) {
-					out.write(buffer, 0, read);
-					digest.update(buffer, 0, read);
-					done += read;
-					// never write more than the release says it has
-					if (release.size() > 0 && done > release.size()) throw new IOException("download too large");
-					long now = System.currentTimeMillis();
-					if (now - lastReport > 100) {
-						lastReport = now;
-						progress.onProgress(done, total);
-					}
+			File[] files = dir.listFiles();
+			if (files != null) {
+				for (File file : files) {
+					//noinspection ResultOfMethodCallIgnored
+					file.delete();
 				}
 			}
-			progress.onProgress(done, total);
-			if (!expected.equals(StringUtils.hex(digest.digest()))) throw new IOException("checksum mismatch");
-		} catch (IOException | RuntimeException e) {
-			// a half or wrong download must never get installed
 			//noinspection ResultOfMethodCallIgnored
-			part.delete();
-			throw e;
-		}
-		if (apk.exists() && !apk.delete()) throw new IOException("cannot replace old download");
-		if (!part.renameTo(apk)) throw new IOException("cannot finish download");
-		return apk;
-	}
-
-	private void install(Activity activity, File apk) {
-		PackageManager pm = activity.getPackageManager();
-		int flags = signatureFlags();
-		PackageInfo archive = pm.getPackageArchiveInfo(apk.getAbsolutePath(), flags);
-		try {
-			PackageInfo installed = pm.getPackageInfo(activity.getPackageName(), flags);
-			if (archive == null || !activity.getPackageName().equals(archive.packageName)
-							|| PackageInfoCompat.getLongVersionCode(archive)
-							<= PackageInfoCompat.getLongVersionCode(installed)
-							|| !sameSigner(archive, installed)) {
-				//noinspection ResultOfMethodCallIgnored
-				apk.delete();
-				Toast.makeText(activity, R.string.update_failed, Toast.LENGTH_LONG).show();
-				return;
-			}
-		} catch (PackageManager.NameNotFoundException e) {
-			return;
-		}
-		Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".provider", apk);
-		Intent intent = new Intent(Intent.ACTION_VIEW)
-						.setDataAndType(uri, "application/vnd.android.package-archive")
-						.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-		try {
-			activity.startActivity(intent);
-		} catch (ActivityNotFoundException e) {
-			Toast.makeText(activity, R.string.update_failed, Toast.LENGTH_LONG).show();
-		}
-	}
-
-	@SuppressWarnings("deprecation")
-	private static int signatureFlags() {
-		return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
-						? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
-	}
-
-	/**
-	 * APK is signed with the installed app's key (your release key), so anything built or re-signed
-	 * by someone else gets dropped before the installer shows up. Compared by each cert's SHA-256. The
-	 * installer checks again on its own.
-	 * <p>
-	 * One key change is allowed the way Android allows it (rotation, v3 scheme, Android 9+): a new key
-	 * carrying the installed key's signed approval. Only the installed key's holder can make that, and
-	 * after it only the new key counts. Android 8 never rotates, so there it has to be the installed
-	 * key, which rotated APKs still are for those versions.
-	 */
-	private static boolean sameSigner(PackageInfo archive, PackageInfo installed) {
-		Set<String> installedNow = currentSigners(installed);
-		Set<String> downloadedNow = currentSigners(archive);
-		if (installedNow.isEmpty() || downloadedNow.isEmpty()) return false;
-		if (downloadedNow.equals(installedNow)) return true;
-		return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && rotatedFrom(archive, installedNow);
-	}
-
-	/** Certs the package is signed with now. */
-	@SuppressWarnings("deprecation")
-	@NonNull
-	private static Set<String> currentSigners(@NonNull PackageInfo info) {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-			// several signers only for multi-key APKs, then all have to match
-			return hashes(info.signingInfo != null ? info.signingInfo.getApkContentsSigners() : null);
-		}
-		return hashes(info.signatures);
-	}
-
-	/**
-	 * APK's single key took over from {@code installedNow}: its signing history (each key signed
-	 * for the next) includes the installed key.
-	 */
-	@RequiresApi(Build.VERSION_CODES.P)
-	private static boolean rotatedFrom(@NonNull PackageInfo archive, @NonNull Set<String> installedNow) {
-		SigningInfo info = archive.signingInfo;
-		if (info == null || info.hasMultipleSigners() || !info.hasPastSigningCertificates()) return false;
-		if (installedNow.size() != 1) return false;
-		Set<String> history = hashes(info.getSigningCertificateHistory());
-		return history.size() > 1 && history.containsAll(installedNow);
-	}
-
-	@NonNull
-	private static Set<String> hashes(@Nullable Signature[] signers) {
-		Set<String> hashes = new HashSet<>();
-		if (signers == null) return hashes;
-		try {
-			MessageDigest digest = sha256();
-			for (Signature signer : signers) {
-				if (signer != null) hashes.add(StringUtils.hex(digest.digest(signer.toByteArray())));
-			}
-		} catch (IOException e) {
-			hashes.clear();
-		}
-		return hashes;
-	}
-
-	private void deleteOldDownloads(Activity activity) {
-		File[] files = new File(activity.getCacheDir(), UPDATE_DIR).listFiles();
-		if (files == null) return;
-		executor.execute(() -> {
-			for (File file : files) file.delete();
+			dir.delete();
 		});
-	}
-
-	private static MessageDigest sha256() throws IOException {
-		try {
-			return MessageDigest.getInstance("SHA-256");
-		} catch (NoSuchAlgorithmException e) {
-			throw new IOException(e);
-		}
-	}
-
-	private static String megabytes(long bytes) {
-		return String.format(Locale.getDefault(), "%.1f MB", bytes / 1_048_576.0);
 	}
 
 	private static void runOnUi(Activity activity, Runnable task) {

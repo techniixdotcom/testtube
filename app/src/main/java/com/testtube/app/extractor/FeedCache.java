@@ -5,12 +5,12 @@ import androidx.annotation.NonNull;
 import com.google.gson.reflect.TypeToken;
 import com.tencent.mmkv.MMKV;
 import com.testtube.app.util.Json;
+import com.testtube.app.util.Threads;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
 
 /** Last list per feed, shown when a reload fails (offline etc). */
 public final class FeedCache {
@@ -18,11 +18,7 @@ public final class FeedCache {
 	private static final String PREFIX = "feed_cache_";
 	private static final Type LIST_TYPE = new TypeToken<List<FeedItem>>() {
 	}.getType();
-	private static final Executor WRITER = Executors.newSingleThreadExecutor(task -> {
-		Thread thread = new Thread(task, "feed-cache");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private static final Executor WRITER = Threads.serial("feed-cache");
 
 	private FeedCache() {
 	}

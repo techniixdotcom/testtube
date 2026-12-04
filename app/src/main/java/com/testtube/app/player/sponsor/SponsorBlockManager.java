@@ -20,7 +20,6 @@ import okhttp3.Response;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -61,7 +60,7 @@ public final class SponsorBlockManager {
 		segments = Collections.emptyList();
 		try {
 			Set<String> cats = preferences.getSponsorBlockCategories();
-			String hash = sha256(videoId).substring(0, 4);
+			String hash = StringUtils.sha256Hex(videoId).substring(0, 4);
 			String categoriesJson = gson.toJson(cats);
 			HttpUrl url = HttpUrl.parse(API_URL + hash);
 			if (url == null) return;
@@ -109,11 +108,6 @@ public final class SponsorBlockManager {
 		if (token == loadToken.get()) {
 			segments = newSegments;
 		}
-	}
-
-	@NonNull
-	private String sha256(@NonNull String s) throws Exception {
-		return StringUtils.hex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	public List<long[]> getSegments() {

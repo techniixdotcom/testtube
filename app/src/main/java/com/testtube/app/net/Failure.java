@@ -57,7 +57,7 @@ public enum Failure {
 	}
 
 	/**
-	 * What to say when a playlist or queue skips a video for this ("Private video, skipped").
+	 * What to say when a video is skipped for this ("Private video, skipped").
 	 * Only for failures retrying can't fix.
 	 */
 	@StringRes

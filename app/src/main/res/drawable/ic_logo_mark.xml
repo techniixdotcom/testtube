@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Logo alone, used inside the app (top bar, settings, search-only Home): no tile, no black edges,
-    gap around the play cut out. Follows the text colour. The launcher icon keeps its tile.
+    gap around the play cut out. Follows the text colour, the play the theme accent. The launcher icon
+    keeps its tile.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -58,10 +59,10 @@
         android:scaleX="0.9"
         android:scaleY="0.9">
         <path
-            android:fillColor="@color/ic_launcher_play"
+            android:fillColor="?attr/colorPrimary"
             android:pathData="M42,36 V74 L74,55 Z"
             android:strokeWidth="4"
-            android:strokeColor="@color/ic_launcher_play"
+            android:strokeColor="?attr/colorPrimary"
             android:strokeLineJoin="round" />
     </group>
 </vector>

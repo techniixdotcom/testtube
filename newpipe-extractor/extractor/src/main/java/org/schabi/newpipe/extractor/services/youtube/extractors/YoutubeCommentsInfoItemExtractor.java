@@ -310,4 +310,34 @@ public class YoutubeCommentsInfoItemExtractor implements CommentsInfoItemExtract
         return commentRepliesRenderer.has("viewRepliesCreatorThumbnail");
     }
 
+
+    @Nullable
+    @Override
+    public String getLikeActionParams() {
+        return YoutubeCommentActions.action(likeButton(), "defaultServiceEndpoint");
+    }
+
+    @Nullable
+    @Override
+    public String getUnlikeActionParams() {
+        return YoutubeCommentActions.action(likeButton(), "toggledServiceEndpoint");
+    }
+
+    @Nullable
+    @Override
+    public String getReplyParams() {
+        return YoutubeCommentActions.replyParams(commentRenderer, "replyButton");
+    }
+
+    @Override
+    public boolean isLiked() {
+        final JsonObject button = likeButton();
+        return button != null && button.getBoolean("isToggled", false);
+    }
+
+    @Nullable
+    private JsonObject likeButton() {
+        final JsonObject button = YoutubeCommentActions.findObject(commentRenderer, "likeButton", 0);
+        return YoutubeCommentActions.findObject(button, "toggleButtonRenderer", 0);
+    }
 }

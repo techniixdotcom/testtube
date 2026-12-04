@@ -4,6 +4,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.google.gson.Gson;
+import com.testtube.app.AppSettings;
+import com.testtube.app.extractor.FeedItem;
 import com.tencent.mmkv.MMKV;
 
 import java.net.URI;
@@ -223,9 +225,40 @@ public final class ContentFilters {
 		return !normalized.isEmpty() && normalized.equals(normalizeName(item.name()));
 	}
 
-	public boolean isChannelBlocked(@Nullable String name, @Nullable String url) {
+	/** Where a list is shown, which decides the channel blocks that apply to it. */
+	public enum Scope {
+		/** Home, search, suggestions, Shorts and autoplay: your blocks and the AI list. */
+		EVERYWHERE,
+		/** Channels you follow were your choice: only your own blocks. */
+		FOLLOWED,
+		/** A channel's own page was opened on purpose and is all that channel: nothing. */
+		CHANNEL_PAGE
+	}
+
+	/** The one rule for whether a channel's videos are hidden in {@code scope}. */
+	public boolean hides(@Nullable String name, @Nullable String url, @NonNull Scope scope) {
+		return switch (scope) {
+			case EVERYWHERE -> aiChannels.matches(channelPath(url)) || isBlockedByUser(name, url);
+			case FOLLOWED -> isBlockedByUser(name, url);
+			case CHANNEL_PAGE -> false;
+		};
+	}
+
+	/** Cards to show in {@code scope}: drops Shorts when they're off, then hidden channels. */
+	@NonNull
+	public List<FeedItem> visible(@NonNull List<FeedItem> items, @NonNull Scope scope) {
+		boolean shorts = AppSettings.showShorts();
+		List<FeedItem> out = new ArrayList<>(items.size());
+		for (FeedItem item : items) {
+			if (item.shortForm() && !shorts) continue;
+			if (hides(item.author(), item.authorUrl(), scope)) continue;
+			out.add(item);
+		}
+		return out;
+	}
+
+	private boolean isBlockedByUser(@Nullable String name, @Nullable String url) {
 		String path = channelPath(url);
-		if (aiChannels.matches(path)) return true;
 		BlockedIndex index = blockedIndex();
 		if (path != null && index.paths().contains(path)) return true;
 		String normalized = normalizeName(name);

@@ -1,0 +1,9 @@
+{"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+  {"videoPrimaryInfoRenderer":{
+    "title":{"simpleText":"Live now"},
+    "viewCount":{"videoViewCountRenderer":{"viewCount":{"runs":[{"text":"512"},{"text":" watching"}]},"isLive":true}},
+    "dateText":{"simpleText":"Started streaming 5 minutes ago"}}},
+  {"videoSecondaryInfoRenderer":{"owner":{"videoOwnerRenderer":{
+    "title":{"simpleText":"No Handle"},
+    "navigationEndpoint":{"browseEndpoint":{"browseId":"UCzyxwvutsrqponmlkjihgfe"}},
+    "thumbnail":{"thumbnails":[]}}}}}]}}}}}

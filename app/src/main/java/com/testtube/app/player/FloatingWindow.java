@@ -25,6 +25,7 @@ import androidx.annotation.Nullable;
 
 import com.tencent.mmkv.MMKV;
 import com.testtube.app.R;
+import com.testtube.app.util.ViewUtils;
 
 /**
  * Video in a small window over the app. The player view itself gets scaled into a corner (no
@@ -146,10 +147,6 @@ final class FloatingWindow {
 			}
 		});
 		listenToTouches();
-	}
-
-	boolean isShowing() {
-		return showing;
 	}
 
 	/** Where the window is or would be, in parent coordinates. */
@@ -289,11 +286,11 @@ final class FloatingWindow {
 					downY = ev.getRawY();
 					startX = x;
 					startY = y;
-					track(ev);
+					velocity = ViewUtils.trackOnScreen(velocity, ev);
 					taps.onTouchEvent(ev);
 				}
 				case MotionEvent.ACTION_MOVE -> {
-					track(ev);
+					velocity = ViewUtils.trackOnScreen(velocity, ev);
 					float dx = ev.getRawX() - downX;
 					float dy = ev.getRawY() - downY;
 					if (!moving && Math.hypot(dx, dy) > touchSlop) {
@@ -311,7 +308,7 @@ final class FloatingWindow {
 					}
 				}
 				case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-					track(ev);
+					velocity = ViewUtils.trackOnScreen(velocity, ev);
 					float vx = 0f;
 					float vy = 0f;
 					if (velocity != null) {
@@ -393,14 +390,6 @@ final class FloatingWindow {
 		snap = null;
 		if (running != null) running.cancel();
 		moving = false;
-	}
-
-	private void track(@NonNull MotionEvent ev) {
-		if (velocity == null) velocity = VelocityTracker.obtain();
-		MotionEvent screen = MotionEvent.obtain(ev);
-		screen.setLocation(ev.getRawX(), ev.getRawY());
-		velocity.addMovement(screen);
-		screen.recycle();
 	}
 
 	private float playerWidth() {

@@ -224,6 +224,22 @@
     <string name="comment_failed">無法發布留言</string>
     <string name="comment_you">你</string>
     <string name="comment_just_now">剛剛</string>
+    <string name="comment_like">喜歡</string>
+    <string name="comment_reply">回覆</string>
+    <string name="comment_show_replies">查看回覆</string>
+    <string name="comment_hide_replies">隱藏回覆</string>
+    <string name="comment_more_replies">顯示更多回覆</string>
+    <string name="comment_loading_replies">正在載入回覆…</string>
+    <string name="comment_replying_to">回覆 %1$s</string>
+    <string name="comment_reply_hint">新增回覆…</string>
+    <string name="comment_cancel_reply">取消回覆</string>
+    <string name="comment_reply_posted">回覆已發布</string>
+    <string name="comment_reply_failed">無法發布回覆</string>
+    <string name="comment_like_failed">無法對這則留言表示喜歡</string>
+    <string name="comment_replies_failed">無法載入回覆</string>
+    <plurals name="comment_replies">
+        <item quantity="other">%d 則回覆</item>
+    </plurals>
     <string name="update_auto">自動檢查更新</string>
     <string name="update_auto_summary">啟動時檢查</string>
     <string name="player_brightness">亮度 %1$d%%</string>
@@ -288,18 +304,14 @@
         <item quantity="other">還會提醒 %d 次</item>
     </plurals>
     <string name="swipe_this_channel">這個頻道</string>
-    <string name="update_action">更新</string>
-    <string name="update_allow_install">請允許 TestTube 安裝應用程式，然後再次輕觸「更新」</string>
+    <string name="update_action">下載</string>
     <string name="update_check_failed">無法檢查更新</string>
     <string name="update_check_now">檢查更新</string>
     <string name="update_checking">正在檢查更新…</string>
     <string name="update_close">關閉</string>
-    <string name="update_downloading">正在下載更新</string>
-    <string name="update_failed">無法下載更新</string>
     <string name="update_later">稍後</string>
     <string name="update_message">TestTube %1$s 已準備就緒。你目前的版本是 %2$s。</string>
     <string name="update_none">TestTube 已是最新版本 (%1$s)</string>
-    <string name="update_progress">%1$s / %2$s</string>
     <string name="update_title">有可用的更新</string>
     <string name="watch_chat_hint">聊天室會在直播和首播期間開放。</string>
     <plurals name="watch_comment_likes">
@@ -323,8 +335,8 @@
     <string name="settings_section_content">內容</string>
     <string name="settings_section_appearance">外觀</string>
     <string name="setting_theme">主題</string>
-    <string name="theme_dark">深色</string>
-    <string name="theme_light">淺色</string>
+    <string name="theme_niix_light">NiiX 淺色</string>
+    <string name="theme_niix_dark">NiiX 深色</string>
     <string name="theme_system">跟隨系統</string>
     <string name="settings_section_watched">已觀看影片</string>
     <string name="settings_section_playback">播放</string>

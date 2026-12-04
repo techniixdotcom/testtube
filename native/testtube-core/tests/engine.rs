@@ -109,9 +109,8 @@ fn deep_recursion_is_an_error_not_a_crash() {
 #[test]
 fn the_shared_engine_works_across_threads() {
     let code = "function t(a){return a+'!'}";
-    let threads: Vec<_> = (0..8)
-        .map(|i| std::thread::spawn(move || testtube_core::run(code, "t", &[i.to_string()]).unwrap()))
-        .collect();
+    let threads: Vec<_> =
+        (0..8).map(|i| std::thread::spawn(move || testtube_core::run(code, "t", &[i.to_string()]).unwrap())).collect();
     let mut results: Vec<String> = threads.into_iter().map(|t| t.join().unwrap()).collect();
     results.sort();
     assert_eq!(results.len(), 8);

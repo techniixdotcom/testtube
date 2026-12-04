@@ -35,3 +35,5 @@ includeBuild("newpipe-extractor") {
 
 rootProject.name = "TestTube"
 include(":app")
+// records the startup profile on a phone (BUILD.sh --profile); never part of the APK
+include(":baselineprofile")

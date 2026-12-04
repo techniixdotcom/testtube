@@ -33,7 +33,6 @@ public final class PlaybackPlanner {
 	public static PlaybackPlan plan(@NonNull DeliveryCatalog deliveries,
 	                                @Nullable String preferredQuality) {
 		PlaybackPlan plan = new PlaybackPlan();
-		plan.setStreamType(deliveries.getStreamType());
 
 		boolean live = deliveries.getStreamType() == StreamType.LIVE_STREAM
 						|| deliveries.getStreamType() == StreamType.AUDIO_LIVE_STREAM;
@@ -92,7 +91,6 @@ public final class PlaybackPlanner {
 		List<VideoStream> streams = videoStreams(candidates);
 		VideoStream selected = PlayerUtils.selectVideoStream(streams, preferredQuality);
 		PlaybackPlan plan = new PlaybackPlan();
-		plan.setStreamType(deliveries.getStreamType());
 		plan.setMode(PlaybackMode.MUXED);
 		plan.setDelivery(muxed);
 		plan.setMuxedCandidate(findVideoCandidate(candidates, selected));
@@ -153,7 +151,7 @@ public final class PlaybackPlanner {
 	private static List<StreamCandidate> withoutSoftwareAv1(@NonNull List<StreamCandidate> video) {
 		List<StreamCandidate> kept = video.stream()
 						.filter(candidate -> candidate.getVideoStream() == null
-										|| !PlayerUtils.isSoftwareAv1(candidate.getVideoStream().getCodec()))
+										|| !PlayerUtils.isSoftwareAv1(candidate.getVideoStream()))
 						.collect(Collectors.toList());
 		return kept.isEmpty() ? video : kept;
 	}

@@ -156,4 +156,27 @@ public interface CommentsInfoItemExtractor extends InfoItemExtractor {
     default boolean isEdited() throws ParsingException {
         return false;
     }
+
+    /** Token to like the comment as the signed-in account, null if there's none. */
+    @Nullable
+    default String getLikeActionParams() throws ParsingException {
+        return null;
+    }
+
+    /** Token to take the signed-in account's like back, null if there's none. */
+    @Nullable
+    default String getUnlikeActionParams() throws ParsingException {
+        return null;
+    }
+
+    /** Token to reply as the signed-in account, null if there's none. */
+    @Nullable
+    default String getReplyParams() throws ParsingException {
+        return null;
+    }
+
+    /** The signed-in account likes the comment. */
+    default boolean isLiked() throws ParsingException {
+        return false;
+    }
 }

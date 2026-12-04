@@ -254,7 +254,7 @@ public final class YoutubeExtractor {
 		List<RelatedVideo> out = new ArrayList<>();
 		for (RelatedVideo item : related) {
 			if (item == null) continue;
-			if (filters.isChannelBlocked(item.uploaderName(), item.uploaderUrl())) continue;
+			if (filters.hides(item.uploaderName(), item.uploaderUrl(), ContentFilters.Scope.EVERYWHERE)) continue;
 			out.add(item);
 		}
 		return out;
@@ -505,8 +505,7 @@ public final class YoutubeExtractor {
 			int fps = Integer.compare(videoFps(second), videoFps(first));
 			if (fps != 0) return fps;
 			// same size: the codec playback prefers comes first, that's the one it picks
-			int codec = Integer.compare(PlayerUtils.getCodecPriority(second.getCodec()),
-							PlayerUtils.getCodecPriority(first.getCodec()));
+			int codec = Integer.compare(PlayerUtils.getCodecPriority(second), PlayerUtils.getCodecPriority(first));
 			if (codec != 0) return codec;
 			return Integer.compare(videoBitrate(second), videoBitrate(first));
 		});

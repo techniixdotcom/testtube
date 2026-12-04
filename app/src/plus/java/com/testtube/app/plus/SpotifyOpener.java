@@ -17,12 +17,12 @@ import com.testtube.app.R;
 import com.testtube.app.extractor.FeedClient;
 import com.testtube.app.extractor.FeedItem;
 import com.testtube.app.links.LinkTarget;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -38,11 +38,7 @@ public final class SpotifyOpener {
 	private static final String TAG = "SpotifyOpener";
 	/** Gap between an album's searches so YouTube doesn't see a burst. */
 	private static final long PAUSE_MS = 400L;
-	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "testtube-spotify");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private static final ExecutorService WORKER = Threads.serial("testtube-spotify");
 	/** A newer link replaces one still being looked up. */
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 

@@ -137,7 +137,7 @@ public final class GlassBackground extends Drawable {
 		if (bounds.isEmpty()) return;
 		drawnState = captureState().clone();
 		boolean blurred = false;
-		// a solid glass colour (Dark, Light) hides the blur anyway, skip it
+		// a solid glass colour hides the blur anyway, skip it
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated()
 						&& blurRadiusPx > 0f && Color.alpha(glassColor) < 255) {
 			if (blur == null) blur = new Blur(blurRadiusPx);

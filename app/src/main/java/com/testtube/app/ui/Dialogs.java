@@ -13,8 +13,7 @@ import com.testtube.app.R;
 import com.testtube.app.util.ViewUtils;
 
 /**
- * Every dialog starts here so it gets the theme's look: in NiiX the thin pink niixa.org edge
- * along the rounded outline.
+ * Every dialog starts here so it gets the theme's look: a thin accent edge along the rounded outline.
  */
 public final class Dialogs {
 	private static final float EDGE_DP = 1f;
@@ -37,7 +36,7 @@ public final class Dialogs {
 	private static MaterialAlertDialogBuilder withEdge(@NonNull MaterialAlertDialogBuilder builder) {
 		Drawable background = builder.getBackground();
 		Context themed = builder.getContext();
-		// only NiiX has an edge, others leave it transparent
+		// a theme can leave the edge transparent for none
 		int edge = ViewUtils.themeColor(themed, R.attr.ttGlassEdge);
 		if (Color.alpha(edge) != 0 && background instanceof MaterialShapeDrawable shape) {
 			shape.setStroke(EDGE_DP * themed.getResources().getDisplayMetrics().density, edge);

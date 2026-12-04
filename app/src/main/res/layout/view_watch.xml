@@ -48,6 +48,38 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
 
+            <!-- Shown while replying: who to, and a way out back to commenting on the video. -->
+            <LinearLayout
+                android:id="@+id/watch_reply_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="4dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/watch_reply_to"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="12sp" />
+
+                <ImageButton
+                    android:id="@+id/watch_reply_cancel"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/comment_cancel_reply"
+                    android:src="@drawable/ic_close"
+                    app:tint="?attr/colorOnSurfaceVariant" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/watch_comment_box"
                 android:layout_width="match_parent"
@@ -61,6 +93,7 @@
                 android:visibility="gone">
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/watch_comment_layout"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

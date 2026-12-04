@@ -222,6 +222,22 @@
     <string name="comment_failed">コメントを投稿できませんでした</string>
     <string name="comment_you">あなた</string>
     <string name="comment_just_now">たった今</string>
+    <string name="comment_like">高く評価</string>
+    <string name="comment_reply">返信</string>
+    <string name="comment_show_replies">返信を表示</string>
+    <string name="comment_hide_replies">返信を非表示</string>
+    <string name="comment_more_replies">他の返信を表示</string>
+    <string name="comment_loading_replies">返信を読み込んでいます…</string>
+    <string name="comment_replying_to">%1$s さんに返信</string>
+    <string name="comment_reply_hint">返信を追加…</string>
+    <string name="comment_cancel_reply">返信をキャンセル</string>
+    <string name="comment_reply_posted">返信を投稿しました</string>
+    <string name="comment_reply_failed">返信を投稿できませんでした</string>
+    <string name="comment_like_failed">コメントを高く評価できませんでした</string>
+    <string name="comment_replies_failed">返信を読み込めませんでした</string>
+    <plurals name="comment_replies">
+        <item quantity="other">%d 件の返信</item>
+    </plurals>
     <string name="update_auto">アップデートを自動で確認</string>
     <string name="update_auto_summary">起動時に確認</string>
     <string name="player_brightness">明るさ %1$d%%</string>
@@ -288,18 +304,14 @@
         <item quantity="other">あと %d 回お知らせします</item>
     </plurals>
     <string name="swipe_this_channel">このチャンネル</string>
-    <string name="update_action">アップデート</string>
-    <string name="update_allow_install">TestTube にアプリのインストールを許可してから、もう一度 [アップデート] をタップしてください</string>
+    <string name="update_action">ダウンロード</string>
     <string name="update_check_failed">アップデートを確認できませんでした</string>
     <string name="update_check_now">アップデートを確認</string>
     <string name="update_checking">アップデートを確認しています…</string>
     <string name="update_close">閉じる</string>
-    <string name="update_downloading">アップデートをダウンロードしています</string>
-    <string name="update_failed">アップデートをダウンロードできませんでした</string>
     <string name="update_later">後で</string>
     <string name="update_message">TestTube %1$s の準備ができました。現在のバージョンは %2$s です。</string>
     <string name="update_none">TestTube は最新です (%1$s)</string>
-    <string name="update_progress">%1$s / %2$s</string>
     <string name="update_title">アップデートがあります</string>
     <string name="watch_chat_hint">ライブチャットはライブ配信とプレミア公開の間に使えます。</string>
     <plurals name="watch_comment_likes">
@@ -323,8 +335,8 @@
     <string name="settings_section_content">コンテンツ</string>
     <string name="settings_section_appearance">外観</string>
     <string name="setting_theme">テーマ</string>
-    <string name="theme_dark">ダーク</string>
-    <string name="theme_light">ライト</string>
+    <string name="theme_niix_light">NiiX ライト</string>
+    <string name="theme_niix_dark">NiiX ダーク</string>
     <string name="theme_system">システムに従う</string>
     <string name="settings_section_watched">視聴済みの動画</string>
     <string name="settings_section_playback">再生</string>

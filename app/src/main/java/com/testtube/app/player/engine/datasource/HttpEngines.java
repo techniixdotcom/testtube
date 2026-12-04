@@ -14,7 +14,8 @@ import androidx.media3.datasource.HttpEngineDataSource;
 
 import java.io.File;
 import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
+
+import com.testtube.app.util.Threads;
 
 /**
  * Android's built-in Chromium stack (HttpEngine), shared by all players. Speaks HTTP/3 over
@@ -31,11 +32,7 @@ final class HttpEngines {
 
 	/** Callback thread. They only hand buffers over, one is plenty. */
 	@NonNull
-	private static final Executor CALLBACKS = Executors.newSingleThreadExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "testtube-http-engine");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private static final Executor CALLBACKS = Threads.serial("testtube-http-engine");
 
 	@Nullable
 	private static HttpEngine engine;

@@ -6,12 +6,15 @@ import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
+import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.AttrRes;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 
@@ -60,7 +63,7 @@ public final class ViewUtils {
 	}
 
 	/**
-	 * Theme typeface (ttFontRegular: system font, or JetBrains Mono in NiiX) in a style like
+	 * Theme typeface (ttFontRegular, JetBrains Mono) in a style like
 	 * {@link Typeface#BOLD}. For text styled in code, since {@code setTypeface(null, style)} quietly
 	 * falls back to the system font. Pain in the ass.
 	 */
@@ -97,6 +100,20 @@ public final class ViewUtils {
 		view.animate().cancel();
 		view.setAlpha(ALPHA_INVISIBLE);
 		view.animate().alpha(ALPHA_VISIBLE).setDuration(FADE_IN_MS).start();
+	}
+
+	/**
+	 * Adds a touch to {@code tracker} (made if null) in screen coordinates, so speeds stay right
+	 * while the view under the finger moves.
+	 */
+	@NonNull
+	public static VelocityTracker trackOnScreen(@Nullable VelocityTracker tracker, @NonNull MotionEvent event) {
+		VelocityTracker out = tracker != null ? tracker : VelocityTracker.obtain();
+		MotionEvent screen = MotionEvent.obtain(event);
+		screen.setLocation(event.getRawX(), event.getRawY());
+		out.addMovement(screen);
+		screen.recycle();
+		return out;
 	}
 
 	public static int dpToPx(@NonNull Context context, float dp) {

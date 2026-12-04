@@ -120,6 +120,15 @@ public final class CommentsInfoItemsCollector
             addError(e);
         }
 
+        // signed-in actions: missing ones just aren't offered
+        try {
+            resultItem.setLikeActionParams(extractor.getLikeActionParams());
+            resultItem.setUnlikeActionParams(extractor.getUnlikeActionParams());
+            resultItem.setReplyParams(extractor.getReplyParams());
+            resultItem.setLiked(extractor.isLiked());
+        } catch (final Exception ignored) {
+        }
+
         return resultItem;
     }
 

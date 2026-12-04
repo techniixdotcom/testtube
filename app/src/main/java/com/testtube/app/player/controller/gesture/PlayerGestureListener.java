@@ -21,6 +21,7 @@ import com.testtube.app.R;
 import com.testtube.app.player.TestTubePlayerView;
 import com.testtube.app.player.controller.Controller;
 import com.testtube.app.player.engine.Engine;
+import com.testtube.app.util.ViewUtils;
 
 /**
  * Tap toggles the controls. Everything else follows the gesture settings ({@link AppSettings}).
@@ -109,7 +110,7 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 			stopDragging();
 			return;
 		}
-		track(ev);
+		velocity = ViewUtils.trackOnScreen(velocity, ev);
 		switch (ev.getActionMasked()) {
 			case MotionEvent.ACTION_MOVE -> drag.moveBy(ev.getRawY() - dragStartY);
 			case MotionEvent.ACTION_UP -> {
@@ -128,14 +129,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 			default -> {
 			}
 		}
-	}
-
-	private void track(@NonNull MotionEvent ev) {
-		if (velocity == null) velocity = VelocityTracker.obtain();
-		MotionEvent screen = MotionEvent.obtain(ev);
-		screen.setLocation(ev.getRawX(), ev.getRawY());
-		velocity.addMovement(screen);
-		screen.recycle();
 	}
 
 	private void stopDragging() {
@@ -287,7 +280,7 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 			dragStartY = e2.getRawY();
 			controller.setControlsVisible(false);
 			controller.hideHint();
-			track(e2);
+			velocity = ViewUtils.trackOnScreen(velocity, e2);
 			return;
 		}
 		if (Math.abs(dy) < playerView.getHeight() * 0.12f) return;

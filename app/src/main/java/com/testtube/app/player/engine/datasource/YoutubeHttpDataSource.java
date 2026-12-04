@@ -22,7 +22,9 @@ import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.HttpUtil;
 
 import com.google.common.base.Preconditions;
+import com.google.common.base.Predicates;
 import com.google.common.collect.ImmutableMap;
+import com.google.common.collect.Maps;
 import com.google.common.net.HttpHeaders;
 import com.testtube.app.util.StreamIOUtils;
 
@@ -106,7 +108,8 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 	@Override
 	public Map<String, List<String>> getResponseHeaders() {
 		if (connection == null) return ImmutableMap.of();
-		return new NullFilteringHeadersMap(connection.getHeaderFields());
+		// HttpURLConnection keeps the status line under a null key, Media3 doesn't expect one
+		return Maps.filterKeys(connection.getHeaderFields(), Predicates.notNull());
 	}
 
 	@Override

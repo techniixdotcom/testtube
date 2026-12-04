@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCabcdefghijklmnopqrstuv"/>
+ <id>yt:channel:abcdefghijklmnopqrstuv</id>
+ <yt:channelId>abcdefghijklmnopqrstuv</yt:channelId>
+ <title>Kernel Channel</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv"/>
+ <author>
+  <name>Kernel Channel</name>
+  <uri>https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv</uri>
+ </author>
+ <published>2019-01-01T00:00:00+00:00</published>
+ <entry>
+  <id>yt:video:aaaaaaaaaaa</id>
+  <yt:videoId>aaaaaaaaaaa</yt:videoId>
+  <yt:channelId>UCabcdefghijklmnopqrstuv</yt:channelId>
+  <title>Compilers &amp; you</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=aaaaaaaaaaa"/>
+  <author>
+   <name>Kernel Channel</name>
+   <uri>https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv</uri>
+  </author>
+  <published>2026-12-01T15:00:05+00:00</published>
+  <updated>2026-12-02T08:00:00+00:00</updated>
+  <media:group>
+   <media:title>Compilers &amp; you</media:title>
+   <media:content url="https://www.youtube.com/v/aaaaaaaaaaa?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg" width="480" height="360"/>
+   <media:description>About compilers.</media:description>
+   <media:community>
+    <media:starRating count="120" average="5.00" min="1" max="5"/>
+    <media:statistics views="4321"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:bbbbbbbbbbb</id>
+  <yt:videoId>bbbbbbbbbbb</yt:videoId>
+  <title>A short one</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/bbbbbbbbbbb"/>
+  <published>2026-11-30T10:00:00+00:00</published>
+  <media:group>
+   <media:community>
+    <media:statistics views="not a number"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <yt:videoId>ccccccccccc</yt:videoId>
+  <title>Broken date</title>
+  <published>yesterday</published>
+ </entry>
+ <entry>
+  <title>No id</title>
+  <published>2026-11-29T10:00:00+00:00</published>
+ </entry>
+</feed>

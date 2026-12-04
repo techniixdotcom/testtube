@@ -50,6 +50,7 @@ import com.testtube.app.player.sponsor.SponsorOverlayView;
 import com.testtube.app.ui.Dialogs;
 import com.testtube.app.ui.FailureDialog;
 import com.testtube.app.util.NetworkWatcher;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
 
 import java.util.ArrayList;
@@ -59,7 +60,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
@@ -149,11 +149,7 @@ public class TestTubePlayer {
 	 * Reads other sites' links. Own thread: a SoundCloud preview waits on a YouTube search, which
 	 * mustn't wait on the pool it may be running in.
 	 */
-	private static final ExecutorService EXTERNAL_READER = Executors.newSingleThreadExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "testtube-external");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private static final ExecutorService EXTERNAL_READER = Threads.serial("testtube-external");
 
 	public TestTubePlayer(@NonNull Activity activity,
 	                  @NonNull YoutubeExtractor extractor,
@@ -234,7 +230,7 @@ public class TestTubePlayer {
 					return;
 				}
 				String failedId = activeId;
-				if (failedId != null && cannotEverPlay(error) && engine.skipUnavailable(failedId)) {
+				if (failedId != null && cannotEverPlay(error) && engine.skipUnplayable(failedId)) {
 					ToastUtils.show(activity, R.string.video_unplayable_skipped);
 					return;
 				}
@@ -293,30 +289,7 @@ public class TestTubePlayer {
 		String videoId = YoutubeExtractor.getVideoId(url);
 		if (videoId == null || Objects.equals(this.queuedId, videoId)) return;
 		this.queuedId = videoId;
-		activeDurationSeconds = 0L;
-		sponsor.clear();
-
-		activity.runOnUiThread(() -> {
-			engine.clear();
-			playerView.setTitle(null);
-			SponsorOverlayView layer = playerView.findViewById(R.id.sponsor_overlay);
-			layer.setData(null, 0, TimeUnit.MILLISECONDS);
-			DefaultTimeBar bar = playerView.findViewById(R.id.exo_progress);
-			bar.setAdGroupTimesMs(null, null, 0);
-			currentTitle = null;
-			currentAuthor = null;
-			currentDetails = null;
-			currentThumbnailUrl = "https://img.youtube.com/vi/" + videoId + "/hqdefault.jpg";
-			if (inMiniPlayer) {
-				updateMiniBar();
-			} else {
-				playerView.fitToWidth();
-				playerView.show();
-			}
-		});
-
-		cancelExtraction();
-		if (task != null) task.cancel(true);
+		startLoading("https://img.youtube.com/vi/" + videoId + "/hqdefault.jpg");
 		ExtractionSession session = new ExtractionSession();
 		extractSession = session;
 
@@ -366,9 +339,8 @@ public class TestTubePlayer {
 							Failure failure = Failure.report(cause);
 							activity.runOnUiThread(() -> {
 								if (!Objects.equals(this.queuedId, videoId)) return;
-								// removed, private, age-restricted, blocked…: in a playlist or the queue say why and move on
-								// instead of stopping
-								if (!failure.retryable && engine.skipUnavailable(videoId)) {
+								// removed, private, members-only, blocked…: say why and play the next one instead of stopping
+								if (!failure.retryable && engine.skipUnplayable(videoId)) {
 									ToastUtils.show(activity, failure.skippedMessage());
 									return;
 								}
@@ -387,9 +359,24 @@ public class TestTubePlayer {
 		if (id == null || Objects.equals(this.queuedId, id)) return;
 		this.queuedId = id;
 		this.externalUrl = url;
+		startLoading(null);
+		Context app = activity.getApplicationContext();
+		task = CompletableFuture.<ExternalVideo>supplyAsync(() -> readExternal(app, url), EXTERNAL_READER)
+						.thenAccept(video -> activity.runOnUiThread(() -> startExternal(id, video)))
+						.exceptionally(e -> {
+							Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
+							activity.runOnUiThread(() -> onExternalFailed(id, url, cause));
+							return null;
+						});
+	}
+
+	/**
+	 * Clears what the last video left (player, title, SponsorBlock marks) and shows the player for
+	 * the one now loading, with its picture if known. Stops whatever was still loading.
+	 */
+	private void startLoading(@Nullable String thumbnailUrl) {
 		activeDurationSeconds = 0L;
 		sponsor.clear();
-
 		activity.runOnUiThread(() -> {
 			engine.clear();
 			playerView.setTitle(null);
@@ -400,7 +387,7 @@ public class TestTubePlayer {
 			currentTitle = null;
 			currentAuthor = null;
 			currentDetails = null;
-			currentThumbnailUrl = null;
+			currentThumbnailUrl = thumbnailUrl;
 			if (inMiniPlayer) {
 				updateMiniBar();
 			} else {
@@ -408,17 +395,8 @@ public class TestTubePlayer {
 				playerView.show();
 			}
 		});
-
 		cancelExtraction();
 		if (task != null) task.cancel(true);
-		Context app = activity.getApplicationContext();
-		task = CompletableFuture.<ExternalVideo>supplyAsync(() -> readExternal(app, url), EXTERNAL_READER)
-						.thenAccept(video -> activity.runOnUiThread(() -> startExternal(id, video)))
-						.exceptionally(e -> {
-							Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
-							activity.runOnUiThread(() -> onExternalFailed(id, url, cause));
-							return null;
-						});
 	}
 
 	@NonNull
@@ -641,24 +619,12 @@ public class TestTubePlayer {
 		engine.pause();
 	}
 
-	public long getResumePosition(@Nullable String videoId) {
-		return prefs.getResumePosition(videoId);
-	}
-
 	public boolean isFullscreen() {
 		return controller.isFullscreen();
 	}
 
-	public void enterFullscreen() {
-		controller.enterFullscreen();
-	}
-
 	public void exitFullscreen() {
 		controller.exitFullscreen();
-	}
-
-	public void exitFullscreenImmediately() {
-		controller.exitFullscreenImmediately();
 	}
 
 	public void setVideoEnabled(boolean enabled) {
@@ -953,6 +919,13 @@ public class TestTubePlayer {
 		return activeId;
 	}
 
+	/** Jumps to a time in {@code videoId} and plays on. Ignored if another video is playing now. */
+	public void seekTo(@NonNull String videoId, long positionMs) {
+		if (!videoId.equals(activeId)) return;
+		engine.seekTo(positionMs);
+		engine.play();
+	}
+
 	@NonNull
 	public PlayerLoopMode getLoopMode() {
 		return controller.getLoopMode();
@@ -960,15 +933,6 @@ public class TestTubePlayer {
 
 	public void setLoopMode(@NonNull PlayerLoopMode mode) {
 		controller.setLoopMode(mode);
-	}
-
-	@Nullable
-	public String getSubtitleLanguage() {
-		return engine.getSubtitleLanguage();
-	}
-
-	public void setSubtitleLanguage(@Nullable String language) {
-		engine.setSubtitleLanguage(language);
 	}
 
 	public void release() {

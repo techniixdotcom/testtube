@@ -44,6 +44,9 @@ class YoutubeCommentsEUVMInfoItemExtractor implements CommentsInfoItemExtractor 
     private final JsonObject commentEntityPayload;
     @Nonnull
     private final JsonObject engagementToolbarStateEntityPayload;
+    /** Like, unlike and reply commands; null when YouTube left it out. */
+    @Nullable
+    private final JsonObject engagementToolbarSurfaceEntityPayload;
     @Nonnull
     private final String videoUrl;
     @Nonnull
@@ -54,12 +57,14 @@ class YoutubeCommentsEUVMInfoItemExtractor implements CommentsInfoItemExtractor 
             @Nullable final JsonObject commentRepliesRenderer,
             @Nonnull final JsonObject commentEntityPayload,
             @Nonnull final JsonObject engagementToolbarStateEntityPayload,
+            @Nullable final JsonObject engagementToolbarSurfaceEntityPayload,
             @Nonnull final String videoUrl,
             @Nonnull final TimeAgoParser timeAgoParser) {
         this.commentViewModel = commentViewModel;
         this.commentRepliesRenderer = commentRepliesRenderer;
         this.commentEntityPayload = commentEntityPayload;
         this.engagementToolbarStateEntityPayload = engagementToolbarStateEntityPayload;
+        this.engagementToolbarSurfaceEntityPayload = engagementToolbarSurfaceEntityPayload;
         this.videoUrl = videoUrl;
         this.timeAgoParser = timeAgoParser;
     }
@@ -268,5 +273,31 @@ class YoutubeCommentsEUVMInfoItemExtractor implements CommentsInfoItemExtractor 
         } catch (final Exception e) {
             throw new ParsingException("Could not check whether the comment is edited", e);
         }
+    }
+
+    @Nullable
+    @Override
+    public String getLikeActionParams() {
+        return YoutubeCommentActions.action(engagementToolbarSurfaceEntityPayload, "likeCommand");
+    }
+
+    @Nullable
+    @Override
+    public String getUnlikeActionParams() {
+        return YoutubeCommentActions.action(engagementToolbarSurfaceEntityPayload,
+                "unlikeCommand");
+    }
+
+    @Nullable
+    @Override
+    public String getReplyParams() {
+        return YoutubeCommentActions.replyParams(engagementToolbarSurfaceEntityPayload,
+                "replyCommand");
+    }
+
+    @Override
+    public boolean isLiked() {
+        return "TOOLBAR_LIKE_STATE_LIKED".equals(
+                engagementToolbarStateEntityPayload.getString("likeState"));
     }
 }

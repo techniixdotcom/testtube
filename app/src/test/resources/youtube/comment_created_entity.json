@@ -1,0 +1,6 @@
+{"responseContext":{},
+ "actions":[{"runAttestationCommand":{}},{"createCommentAction":{"contents":{"commentThreadRenderer":{"commentViewModel":{"commentViewModel":{"commentKey":"Eg0"}}}}}}],
+ "frameworkUpdates":{"entityBatchUpdate":{"mutations":[
+   {"entityKey":"Eg0","type":"ENTITY_MUTATION_TYPE_REPLACE","payload":{"commentEntityPayload":{
+     "properties":{"content":{"content":"Great video"},"publishedTime":"now"},
+     "author":{"channelId":"UCabcdefghijklmnopqrstuv","displayName":"@mychannel"}}}}]}}}

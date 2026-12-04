@@ -37,8 +37,4 @@ public class DeliveryCatalog {
 	public List<Delivery> getItems() {
 		return items;
 	}
-
-	public void setItems(@NonNull List<Delivery> items) {
-		this.items = items;
-	}
 }

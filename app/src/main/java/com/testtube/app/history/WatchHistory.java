@@ -46,35 +46,6 @@ public final class WatchHistory {
 		save(entries);
 	}
 
-	/**
-	 * Adds backup entries not listed yet, newest first.
-	 * @return how many were added
-	 */
-	public synchronized int merge(@NonNull List<Entry> incoming) {
-		List<Entry> entries = load();
-		int added = 0;
-		for (Entry entry : incoming) {
-			if (entry == null || !ContentFilters.isVideoId(entry.videoId())) continue;
-			boolean known = false;
-			for (Entry existing : entries) {
-				if (existing.videoId().equals(entry.videoId())) {
-					known = true;
-					break;
-				}
-			}
-			if (known) continue;
-			entries.add(new Entry(entry.videoId(), clip(entry.title()), clip(entry.author()),
-							safeThumbnail(entry.thumbnailUrl()), Math.max(0L, entry.watchedAt())));
-			added++;
-		}
-		if (added > 0) {
-			entries.sort((a, b) -> Long.compare(b.watchedAt(), a.watchedAt()));
-			while (entries.size() > MAX_ENTRIES) entries.remove(entries.size() - 1);
-			save(entries);
-		}
-		return added;
-	}
-
 	@NonNull
 	public synchronized List<Entry> entries() {
 		return new ArrayList<>(load());

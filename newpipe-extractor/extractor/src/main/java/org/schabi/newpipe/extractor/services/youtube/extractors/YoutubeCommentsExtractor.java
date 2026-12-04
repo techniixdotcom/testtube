@@ -129,6 +129,21 @@ public class YoutubeCommentsExtractor extends CommentsExtractor {
         }
     }
 
+    /** A payload that may be missing (signed out, or YouTube left it out). */
+    @Nullable
+    private static JsonObject optionalMutationPayload(@Nonnull final JsonArray mutations,
+                                                      @Nonnull final String entityKey,
+                                                      @Nonnull final String payloadKey) {
+        if (entityKey.isEmpty()) {
+            return null;
+        }
+        return mutations.streamAsJsonObjects()
+                .filter(mutation -> entityKey.equals(mutation.getString("entityKey")))
+                .findFirst()
+                .map(mutation -> mutation.getObject("payload").getObject(payloadKey, null))
+                .orElse(null);
+    }
+
     @Nonnull
     private JsonObject getMutationPayloadFromEntityKey(@Nonnull final JsonArray mutations,
                                                        @Nonnull final String commentKey)
@@ -312,6 +327,9 @@ public class YoutubeCommentsExtractor extends CommentsExtractor {
                         getMutationPayloadFromEntityKey(mutations,
                                 commentViewModel.getString("toolbarStateKey", ""))
                                 .getObject("engagementToolbarStateEntityPayload"),
+                        optionalMutationPayload(mutations,
+                                commentViewModel.getString("toolbarSurfaceKey", ""),
+                                "engagementToolbarSurfaceEntityPayload"),
                         videoUrl,
                         timeAgoParser));
             } else if (commentThreadRenderer.has("comment")) {
@@ -334,6 +352,9 @@ public class YoutubeCommentsExtractor extends CommentsExtractor {
                     getMutationPayloadFromEntityKey(mutations,
                             commentViewModel.getString("toolbarStateKey", ""))
                             .getObject("engagementToolbarStateEntityPayload"),
+                    optionalMutationPayload(mutations,
+                            commentViewModel.getString("toolbarSurfaceKey", ""),
+                            "engagementToolbarSurfaceEntityPayload"),
                     videoUrl,
                     timeAgoParser));
         } else if (content.has(COMMENT_RENDERER_KEY)) {

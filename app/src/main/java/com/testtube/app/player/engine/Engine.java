@@ -63,6 +63,7 @@ import com.testtube.app.player.queue.QueueNav;
 import com.testtube.app.player.queue.QueueRepository;
 import com.testtube.app.player.sponsor.SponsorBlockManager;
 import com.testtube.app.util.StringUtils;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.Timing;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.UrlUtils;
@@ -86,7 +87,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -204,12 +204,7 @@ public class Engine {
 	@NonNull
 	private final WatchHistory watchHistory;
 	/** One thread for history writes, keeps them ordered and out of the extraction pool. */
-	private static final ExecutorService HISTORY_WRITER =
-					Executors.newSingleThreadExecutor(runnable -> {
-						Thread thread = new Thread(runnable, "testtube-history");
-						thread.setDaemon(true);
-						return thread;
-					});
+	private static final ExecutorService HISTORY_WRITER = Threads.serial("testtube-history");
 	@NonNull
 	private final Context appContext;
 	/** "%1$s (auto-generated)" in the app's language, for subtitle labels */
@@ -219,6 +214,9 @@ public class Engine {
 	private static final int MAX_HISTORY = 50;
 	private static final int SUGGESTION_POOL = 5;
 	private static final int SUGGESTION_RETRIES = 3;
+	/** Unplayable videos skipped in a row before we give up and show the error. */
+	private static final int MAX_UNPLAYABLE_SKIPS = 5;
+	private static final long UNPLAYABLE_SKIP_WINDOW_MS = 60_000L;
 	private static final int RECENT_AUTHORS = 3;
 	private static final long SUGGESTION_RETRY_DELAY_MS = 1500L;
 	/** When the next video gets picked, extracted and its start cached. */
@@ -244,6 +242,10 @@ public class Engine {
 	private String returningToId;
 	private boolean watchedMarked;
 	private long autoplayToken;
+	private long lastUnplayableSkipAt;
+	/** Skipped since something last played, so a suggestion doesn't bring one back. */
+	@NonNull
+	private final Set<String> unplayableIds = new HashSet<>();
 	@Nullable
 	private FeedClient feedClient;
 	@NonNull
@@ -323,7 +325,10 @@ public class Engine {
 			@Override
 			public void onIsPlayingChanged(boolean isPlaying) {
 				handler.removeCallbacks(onTimeUpdate);
-				if (isPlaying) handler.post(onTimeUpdate);
+				if (isPlaying) {
+					unplayableIds.clear();
+					handler.post(onTimeUpdate);
+				}
 			}
 
 			@Override
@@ -611,11 +616,6 @@ public class Engine {
 		player.setPlayWhenReady(true);
 	}
 
-	@Nullable
-	public String getVideoId() {
-		return videoId;
-	}
-
 	/** Chapters and likes that came after the start. */
 	public void applyExtras(@NonNull PlaybackDetails details) {
 		if (!Objects.equals(details.video().getId(), videoId)) return;
@@ -768,11 +768,6 @@ public class Engine {
 						.build());
 	}
 
-	@Nullable
-	public String getSubtitleLanguage() {
-		return this.prefs.getSubtitleLanguage();
-	}
-
 	public void setSubtitleLanguage(@Nullable String language) {
 		if (language == null) return;
 		this.prefs.setSubtitleEnabled(true);
@@ -842,6 +837,53 @@ public class Engine {
 		skipToNext(false);
 		removeFromQueue(unavailableId);
 		return true;
+	}
+
+	/**
+	 * Like {@link #skipUnavailable}, but with no queue or playlist it plays a suggestion instead.
+	 * Gives up after a few in a row so a run of dead videos can't loop forever.
+	 * @return true if skipped
+	 */
+	public boolean skipUnplayable(@NonNull String unplayableId) {
+		if (skipUnavailable(unplayableId)) return true;
+		long now = SystemClock.elapsedRealtime();
+		if (now - lastUnplayableSkipAt > UNPLAYABLE_SKIP_WINDOW_MS) unplayableIds.clear();
+		if (unplayableIds.size() >= MAX_UNPLAYABLE_SKIPS) return false;
+		unplayableIds.add(unplayableId);
+		lastUnplayableSkipAt = now;
+		suggestionInsteadOf(unplayableId);
+		return true;
+	}
+
+	/**
+	 * Next suggestion for a video that never started. Uses the one played before it when there is
+	 * one, its suggestions are usually cached and the dead one's can't be fetched.
+	 */
+	private void suggestionInsteadOf(@NonNull String deadId) {
+		String previous = videoId;
+		String sourceId = previous != null && !previous.equals(deadId) ? previous : deadId;
+		Candidate prefetched = prefetchedPick;
+		prefetchedPick = null;
+		if (prefetched != null && sourceId.equals(prefetchedFor) && !unplayableIds.contains(prefetched.id())) {
+			startNext(prefetched);
+			return;
+		}
+		long token = ++autoplayToken;
+		gatherSuggestions(sourceId, token, found -> {
+			// user moved on meanwhile
+			if (!Objects.equals(deadId, watchVideoId())) return;
+			List<Candidate> rest = new ArrayList<>(found.size());
+			for (Candidate candidate : found) {
+				if (!unplayableIds.contains(candidate.id())) rest.add(candidate);
+			}
+			Candidate pick = pickSuggestion(sourceId, rest);
+			if (pick == null) {
+				Log.i(TAG, "no suggestion after unplayable videoId=" + deadId);
+				ToastUtils.show(appContext, R.string.no_suggestions);
+				return;
+			}
+			startNext(pick);
+		});
 	}
 
 	/**
@@ -956,7 +998,7 @@ public class Engine {
 				for (FeedItem item : page.items()) {
 					if (item.kind() != FeedItem.Kind.VIDEO || item.live() || item.videoId() == null) continue;
 					if (item.videoId().equals(sourceId)) continue;
-					if (item.author() != null && contentFilters.isChannelBlocked(item.author(), item.authorUrl())) continue;
+					if (contentFilters.hides(item.author(), item.authorUrl(), ContentFilters.Scope.EVERYWHERE)) continue;
 					found.add(new Candidate(item.videoId(), item.author()));
 				}
 			} else if (error != null) {

@@ -7,6 +7,7 @@ import com.tencent.mmkv.MMKV;
 import com.testtube.app.downloader.core.ProgressCallback;
 import com.testtube.app.downloader.core.StreamDownloader;
 import com.testtube.app.util.StringUtils;
+import com.testtube.app.util.Threads;
 
 import okhttp3.Dispatcher;
 import okhttp3.OkHttpClient;
@@ -27,8 +28,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -39,7 +39,7 @@ import java.util.stream.IntStream;
 public class StreamDownloaderImpl implements StreamDownloader {
 	private final OkHttpClient client;
 	private final MMKV mmkv;
-	private final ThreadPoolExecutor executor;
+	private final ExecutorService executor;
 	private final Map<String, TaskContext> tasks = new ConcurrentHashMap<>();
 	private static final long CHUNK_BYTES = 512L * 1024L;
 	private static final int MAX_THREADS = 8;
@@ -57,8 +57,7 @@ public class StreamDownloaderImpl implements StreamDownloader {
 						.readTimeout(60L, TimeUnit.SECONDS)
 						.build();
 		this.mmkv = mmkv;
-		this.executor = new ThreadPoolExecutor(8, 8, 60, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> new Thread(r, "dl-node"));
-		this.executor.allowCoreThreadTimeOut(true);
+		this.executor = Threads.fixed("dl-node", 8);
 		this.executor.execute(this::removeLegacyResumeData);
 	}
 

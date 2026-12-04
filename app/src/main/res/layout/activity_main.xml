@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Home, Subscriptions, Library and channel pages reach under the mini player and bottom bar
-    (frosted in NiiX, solid otherwise; BlurTarget, GlassBackground, BottomChrome). Shorts and the
+    (frosted glass; BlurTarget, GlassBackground, BottomChrome). Shorts and the
     video page end above the bars.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"

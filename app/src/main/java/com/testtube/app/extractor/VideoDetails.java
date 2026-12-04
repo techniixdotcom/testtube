@@ -53,10 +53,6 @@ public class VideoDetails {
 		return author;
 	}
 
-	public void setAuthor(String author) {
-		this.author = author;
-	}
-
 	public String getDescription() {
 		return description;
 	}
@@ -67,10 +63,6 @@ public class VideoDetails {
 
 	public String getThumbnailUrl() {
 		return thumbnailUrl;
-	}
-
-	public void setThumbnailUrl(String thumbnailUrl) {
-		this.thumbnailUrl = thumbnailUrl;
 	}
 
 	public long getLikeCount() {

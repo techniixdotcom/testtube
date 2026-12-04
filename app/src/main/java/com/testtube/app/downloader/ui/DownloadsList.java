@@ -48,6 +48,7 @@ import com.testtube.app.downloader.service.DownloadService;
 import com.testtube.app.extractor.YoutubeExtractor;
 import com.testtube.app.util.DownloadStorageUtils;
 import com.testtube.app.util.ImageUtils;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.ViewUtils;
 
@@ -60,7 +61,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Download records with open, pause, retry and delete. Used by Library > Downloads and, for one
@@ -101,7 +101,7 @@ public final class DownloadsList {
 	@NonNull
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	@NonNull
-	private final ExecutorService recordExecutor = Executors.newSingleThreadExecutor();
+	private final ExecutorService recordExecutor = Threads.serial("download-records");
 	@NonNull
 	private final Object refreshLock = new Object();
 	@NonNull

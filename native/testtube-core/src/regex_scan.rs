@@ -25,8 +25,15 @@ const DOTALL: i32 = 0x20;
 const UNICODE_CASE: i32 = 0x40;
 const CANON_EQ: i32 = 0x80;
 const UNICODE_CHARACTER_CLASS: i32 = 0x100;
-const KNOWN_FLAGS: i32 = UNIX_LINES | CASE_INSENSITIVE | COMMENTS | MULTILINE | LITERAL | DOTALL
-    | UNICODE_CASE | CANON_EQ | UNICODE_CHARACTER_CLASS;
+const KNOWN_FLAGS: i32 = UNIX_LINES
+    | CASE_INSENSITIVE
+    | COMMENTS
+    | MULTILINE
+    | LITERAL
+    | DOTALL
+    | UNICODE_CASE
+    | CANON_EQ
+    | UNICODE_CHARACTER_CLASS;
 
 /// Matches any text, used in place of a backreference.
 const ANY_TEXT: &str = "(?s:.*?)";
@@ -113,11 +120,7 @@ impl Translator<'_> {
                 }
             }
         }
-        if in_group {
-            None
-        } else {
-            Some(())
-        }
+        if in_group { None } else { Some(()) }
     }
 
     /// After a quantifier: keep lazy `?`, drop possessive `+` (a greedy one matches a superset).
@@ -463,8 +466,10 @@ mod tests {
 
     #[test]
     fn relaxes_java_only_syntax() {
-        assert_eq!(relax(r"([\w$]+)=function\((\w+)\)\{\2=\2\.split", 0).unwrap(),
-                   r"([0-9A-Za-z_\x{80}-\x{10FFFF}$]+)=function\(([0-9A-Za-z_\x{80}-\x{10FFFF}]+)\)\{(?s:.*?)=(?s:.*?)\.split");
+        assert_eq!(
+            relax(r"([\w$]+)=function\((\w+)\)\{\2=\2\.split", 0).unwrap(),
+            r"([0-9A-Za-z_\x{80}-\x{10FFFF}$]+)=function\(([0-9A-Za-z_\x{80}-\x{10FFFF}]+)\)\{(?s:.*?)=(?s:.*?)\.split"
+        );
         assert_eq!(relax(r"\bfoo(?=bar)baz", 0).unwrap(), "foobaz");
         assert_eq!(relax(r"a++b*+c?+", 0).unwrap(), "a+b*c?");
         assert_eq!(relax(r"(?>ab)", 0).unwrap(), "(?:ab)");

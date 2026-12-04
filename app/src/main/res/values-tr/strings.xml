@@ -230,6 +230,23 @@
     <string name="comment_failed">Yorum gönderilemedi</string>
     <string name="comment_you">Siz</string>
     <string name="comment_just_now">az önce</string>
+    <string name="comment_like">Beğen</string>
+    <string name="comment_reply">Yanıtla</string>
+    <string name="comment_show_replies">Yanıtları göster</string>
+    <string name="comment_hide_replies">Yanıtları gizle</string>
+    <string name="comment_more_replies">Daha fazla yanıt göster</string>
+    <string name="comment_loading_replies">Yanıtlar yükleniyor…</string>
+    <string name="comment_replying_to">%1$s adlı kişiye yanıt</string>
+    <string name="comment_reply_hint">Yanıt ekleyin…</string>
+    <string name="comment_cancel_reply">Yanıtı iptal et</string>
+    <string name="comment_reply_posted">Yanıt gönderildi</string>
+    <string name="comment_reply_failed">Yanıt gönderilemedi</string>
+    <string name="comment_like_failed">Yorum beğenilemedi</string>
+    <string name="comment_replies_failed">Yanıtlar yüklenemedi</string>
+    <plurals name="comment_replies">
+        <item quantity="one">%d yanıt</item>
+        <item quantity="other">%d yanıt</item>
+    </plurals>
     <string name="update_auto">Güncellemeleri otomatik denetle</string>
     <string name="update_auto_summary">Uygulama açılırken denetler</string>
     <string name="player_brightness">Parlaklık %%%1$d</string>
@@ -296,18 +313,14 @@
         <item quantity="other">%d hatırlatma daha</item>
     </plurals>
     <string name="swipe_this_channel">bu kanal</string>
-    <string name="update_action">Güncelle</string>
-    <string name="update_allow_install">TestTube\'un uygulama yüklemesine izin verin, ardından tekrar Güncelle\'ye dokunun</string>
+    <string name="update_action">İndir</string>
     <string name="update_check_failed">Güncellemeler denetlenemedi</string>
     <string name="update_check_now">Güncellemeleri denetle</string>
     <string name="update_checking">Güncellemeler denetleniyor…</string>
     <string name="update_close">Kapat</string>
-    <string name="update_downloading">Güncelleme indiriliyor</string>
-    <string name="update_failed">Güncelleme indirilemedi</string>
     <string name="update_later">Daha sonra</string>
     <string name="update_message">TestTube %1$s hazır. Sizdeki sürüm: %2$s.</string>
     <string name="update_none">TestTube güncel (%1$s)</string>
-    <string name="update_progress">%1$s / %2$s</string>
     <string name="update_title">Güncelleme var</string>
     <string name="watch_chat_hint">Canlı sohbet, canlı yayınlar ve galalar sırasında kullanılabilir.</string>
     <plurals name="watch_comment_likes">
@@ -332,8 +345,8 @@
     <string name="settings_section_content">İçerik</string>
     <string name="settings_section_appearance">Görünüm</string>
     <string name="setting_theme">Tema</string>
-    <string name="theme_dark">Koyu</string>
-    <string name="theme_light">Açık</string>
+    <string name="theme_niix_light">NiiX Açık</string>
+    <string name="theme_niix_dark">NiiX Koyu</string>
     <string name="theme_system">Sistem varsayılanı</string>
     <string name="settings_section_watched">İzlenen videolar</string>
     <string name="settings_section_playback">Oynatma</string>

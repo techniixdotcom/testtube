@@ -47,6 +47,7 @@ import com.testtube.app.extractor.PlaybackDetails;
 import com.testtube.app.extractor.YoutubeExtractor;
 import com.testtube.app.net.Failure;
 import com.testtube.app.util.DownloadStorageUtils;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.ViewUtils;
 
@@ -59,13 +60,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 @UnstableApi
 public final class PlaylistDownloadDialog {
 	private final Context context;
 	private final YoutubeExtractor youtubeExtractor;
-	private final ExecutorService executor = Executors.newSingleThreadExecutor();
+	private final ExecutorService executor = Threads.serial("playlist-download");
 	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final DownloadPrefs prefs = new DownloadPrefs(MMKV.defaultMMKV());
 	private final DownloadTaskFactory taskFactory = new DownloadTaskFactory();
@@ -500,36 +500,20 @@ public final class PlaylistDownloadDialog {
 					}
 				}
 				processedIndexes.add(playlistIndex);
-			} catch (final ExecutionException e) {
-				Throwable cause = e.getCause();
-				if (cause instanceof InterruptedIOException || cause instanceof InterruptedException) {
-					Thread.currentThread().interrupt();
-					if (batchCanceled || resourcesDisposed) {
-						postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.CANCELED, null);
-						processedIndexes.add(playlistIndex);
-						break;
-					}
-					failedRows++;
-					postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.FAILED, null);
-					processedIndexes.add(playlistIndex);
-					continue;
-				}
-				throw new RuntimeException(cause);
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-				if (batchCanceled || resourcesDisposed) {
+			} catch (Exception e) {
+				// one video failing (removed, private, age limit) fails its row, not the whole batch
+				Throwable cause = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
+				boolean interrupted = cause instanceof InterruptedException || cause instanceof InterruptedIOException;
+				if (interrupted) Thread.currentThread().interrupt();
+				if (interrupted && (batchCanceled || resourcesDisposed)) {
 					postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.CANCELED, null);
 					processedIndexes.add(playlistIndex);
 					break;
 				}
 				failedRows++;
-				postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.FAILED, null);
-				processedIndexes.add(playlistIndex);
-			} catch (Exception e) {
-				failedRows++;
 				// same translated reason the player gives
 				postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.FAILED,
-								context.getString(Failure.of(e).message));
+								interrupted ? null : context.getString(Failure.of(e).message));
 				processedIndexes.add(playlistIndex);
 			} finally {
 				batchPreparedCount++;

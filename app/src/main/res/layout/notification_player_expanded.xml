@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Expanded player notification: picture, title, channel, buttons. Colours set from the theme in
-    code; notification_player_expanded_niix is the same in JetBrains Mono.
+    Expanded player notification: picture, title, channel, buttons, in JetBrains Mono like the app.
+    Colours set from the theme in code.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -35,6 +35,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
+                android:fontFamily="@font/jetbrains_mono"
                 android:textAppearance="@style/TextAppearance.Compat.Notification.Title" />
 
             <TextView
@@ -43,6 +44,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/jetbrains_mono"
                 android:textAppearance="@style/TextAppearance.Compat.Notification.Line2" />
         </LinearLayout>
     </LinearLayout>

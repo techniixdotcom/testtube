@@ -40,6 +40,13 @@ public class CommentsInfoItem extends InfoItem {
     public static final int UNKNOWN_REPLY_COUNT = -1;
 
     private boolean isEdited;
+    @Nullable
+    private String likeActionParams;
+    @Nullable
+    private String unlikeActionParams;
+    @Nullable
+    private String replyParams;
+    private boolean liked;
 
     public CommentsInfoItem(final int serviceId, final String url, final String name) {
         super(InfoType.COMMENT, serviceId, url, name);
@@ -202,5 +209,44 @@ public class CommentsInfoItem extends InfoItem {
 
     public boolean isEdited() {
         return isEdited;
+    }
+
+    /** Token for liking this comment as the signed-in account; null when that isn't possible. */
+    @Nullable
+    public String getLikeActionParams() {
+        return likeActionParams;
+    }
+
+    public void setLikeActionParams(@Nullable final String likeActionParams) {
+        this.likeActionParams = likeActionParams;
+    }
+
+    /** Token for taking the like back. */
+    @Nullable
+    public String getUnlikeActionParams() {
+        return unlikeActionParams;
+    }
+
+    public void setUnlikeActionParams(@Nullable final String unlikeActionParams) {
+        this.unlikeActionParams = unlikeActionParams;
+    }
+
+    /** Token for replying to this comment as the signed-in account. */
+    @Nullable
+    public String getReplyParams() {
+        return replyParams;
+    }
+
+    public void setReplyParams(@Nullable final String replyParams) {
+        this.replyParams = replyParams;
+    }
+
+    /** The signed-in account likes this comment. */
+    public boolean isLiked() {
+        return liked;
+    }
+
+    public void setLiked(final boolean liked) {
+        this.liked = liked;
     }
 }

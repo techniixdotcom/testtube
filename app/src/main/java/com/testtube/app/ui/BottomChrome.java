@@ -13,8 +13,8 @@ import java.util.List;
 
 /**
  * Mini player and bottom bar float over Home, Subscriptions, Library and channel pages (frosted
- * glass in NiiX) and those screens reach under them. This pads list ends and centred messages by
- * whatever height the bars take right now, which changes as they show and hide.
+ * glass) and those screens reach under them. This pads list ends and centred messages by whatever
+ * height the bars take right now, which changes as they show and hide.
  */
 final class BottomChrome implements ViewTreeObserver.OnGlobalLayoutListener {
 	@NonNull

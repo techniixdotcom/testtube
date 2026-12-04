@@ -1,11 +1,8 @@
 package com.testtube.app;
 
-import androidx.annotation.ColorRes;
-import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.annotation.StyleRes;
 import androidx.appcompat.app.AppCompatDelegate;
 
 import com.tencent.mmkv.MMKV;
@@ -248,37 +245,31 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_VIDEO_CACHE, cache.name());
 	}
 
-	/** App colours. Video and Shorts stay dark in all of them. */
+	/** NiiX in light or dark (Theme.TestTube). Video and Shorts stay dark in both. */
 	public enum Theme {
-		/** Follows the phone's dark mode. */
-		SYSTEM(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, R.style.Theme_TestTube, R.drawable.ic_logo_mark, 0, R.string.theme_system),
-		LIGHT(AppCompatDelegate.MODE_NIGHT_NO, R.style.Theme_TestTube, R.drawable.ic_logo_mark, 0, R.string.theme_light),
-		/** Black and grey, black and white controls */
-		DARK(AppCompatDelegate.MODE_NIGHT_YES, R.style.Theme_TestTube, R.drawable.ic_logo_mark, 0, R.string.theme_dark),
-		/** niixa.org look: black, dark glass with a pink edge, pink accents, JetBrains Mono. Dark only. */
-		NIIX(AppCompatDelegate.MODE_NIGHT_YES, R.style.Theme_TestTube_Niix, R.drawable.ic_logo_mark_niix, R.color.niix_accent, R.string.theme_niix);
+		/** NiiX Light or NiiX Dark, following the phone's dark mode. */
+		SYSTEM(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, R.string.theme_system),
+		/** niixa.org look on white: light glass with a pink edge, pink accents, JetBrains Mono. */
+		NIIX_LIGHT(AppCompatDelegate.MODE_NIGHT_NO, R.string.theme_niix_light),
+		/** niixa.org look: black, dark glass with a pink edge, pink accents, JetBrains Mono. */
+		NIIX(AppCompatDelegate.MODE_NIGHT_YES, R.string.theme_niix_dark);
 
 		/** For {@link AppCompatDelegate#setDefaultNightMode(int)}. */
 		public final int nightMode;
-		/** Activity theme, set before the screen is built. */
-		@StyleRes
-		public final int style;
-		/** In-app logo (NiiX has the pink play). */
-		@DrawableRes
-		public final int logo;
-		/** Menu icon colour, 0 for the text colour. */
-		@ColorRes
-		public final int menuIcon;
 		@StringRes
 		public final int label;
 
-		Theme(int nightMode, @StyleRes int style, @DrawableRes int logo, @ColorRes int menuIcon,
-		      @StringRes int label) {
+		Theme(int nightMode, @StringRes int label) {
 			this.nightMode = nightMode;
-			this.style = style;
-			this.logo = logo;
-			this.menuIcon = menuIcon;
 			this.label = label;
+		}
+
+		/** Saved name, including themes that are gone: Light, Dark and the dark-only Green terminal. */
+		@NonNull
+		static Theme parse(@Nullable String name) {
+			if ("LIGHT".equals(name)) return NIIX_LIGHT;
+			if ("DARK".equals(name) || "TERMINAL".equals(name)) return NIIX;
+			return GestureAction.parse(Theme.class, name, SYSTEM);
 		}
 	}
 
@@ -443,7 +434,7 @@ public final class AppSettings {
 			subscriptions = store.decodeBool(KEY_SUBSCRIPTIONS, true);
 			greyWatched = store.decodeBool(KEY_GREY_WATCHED, true);
 			watchedDim = clampDim(store.decodeInt(KEY_WATCHED_DIM, DEFAULT_WATCHED_DIM));
-			theme = GestureAction.parse(Theme.class, store.decodeString(KEY_THEME, null), Theme.SYSTEM);
+			theme = Theme.parse(store.decodeString(KEY_THEME, null));
 			clearCacheOnExit = store.decodeBool(KEY_CLEAR_CACHE_ON_EXIT, false);
 			searchOnlyHome = store.decodeBool(KEY_SEARCH_ONLY_HOME, false);
 			allowHdr = store.decodeBool(KEY_ALLOW_HDR, false);

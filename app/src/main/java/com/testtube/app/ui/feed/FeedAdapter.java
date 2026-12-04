@@ -86,6 +86,37 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		void onMenu(@NonNull FeedItem item);
 	}
 
+	/** The usual row actions through the screen's host. Pages that differ override one. */
+	static class HostActions implements Listener {
+		@NonNull
+		private final NativeBrowser.Host host;
+
+		HostActions(@NonNull NativeBrowser.Host host) {
+			this.host = host;
+		}
+
+		@Override
+		public void onOpen(@NonNull FeedItem item) {
+			if (item.kind() == FeedItem.Kind.VIDEO) host.openVideo(item);
+			else host.openPage(item.url());
+		}
+
+		@Override
+		public void onOpenAuthor(@NonNull FeedItem item) {
+			if (item.authorUrl() != null) host.openPage(item.authorUrl());
+		}
+
+		@Override
+		public void onFollowAuthor(@NonNull FeedItem item) {
+			host.followChannel(item);
+		}
+
+		@Override
+		public void onMenu(@NonNull FeedItem item) {
+			if (item.kind() == FeedItem.Kind.VIDEO) host.showMenu(item);
+		}
+	}
+
 	@NonNull
 	private final ContentFilters filters;
 	@NonNull

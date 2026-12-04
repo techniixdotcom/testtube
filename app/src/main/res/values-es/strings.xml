@@ -234,6 +234,24 @@
     <string name="comment_failed">No se pudo publicar el comentario</string>
     <string name="comment_you">Tú</string>
     <string name="comment_just_now">ahora mismo</string>
+    <string name="comment_like">Me gusta</string>
+    <string name="comment_reply">Responder</string>
+    <string name="comment_show_replies">Ver respuestas</string>
+    <string name="comment_hide_replies">Ocultar respuestas</string>
+    <string name="comment_more_replies">Ver más respuestas</string>
+    <string name="comment_loading_replies">Cargando respuestas…</string>
+    <string name="comment_replying_to">Respondiendo a %1$s</string>
+    <string name="comment_reply_hint">Añade una respuesta…</string>
+    <string name="comment_cancel_reply">Cancelar respuesta</string>
+    <string name="comment_reply_posted">Respuesta publicada</string>
+    <string name="comment_reply_failed">No se pudo publicar la respuesta</string>
+    <string name="comment_like_failed">No se pudo dar me gusta al comentario</string>
+    <string name="comment_replies_failed">No se pudieron cargar las respuestas</string>
+    <plurals name="comment_replies">
+        <item quantity="one">%d respuesta</item>
+        <item quantity="many">%d respuestas</item>
+        <item quantity="other">%d respuestas</item>
+    </plurals>
     <string name="update_auto">Buscar actualizaciones automáticamente</string>
     <string name="update_auto_summary">Busca al abrir la app</string>
     <string name="player_brightness">Brillo %1$d%%</string>
@@ -302,18 +320,14 @@
         <item quantity="other">Quedan %d avisos</item>
     </plurals>
     <string name="swipe_this_channel">este canal</string>
-    <string name="update_action">Actualizar</string>
-    <string name="update_allow_install">Permite que TestTube instale apps y vuelve a tocar Actualizar</string>
+    <string name="update_action">Descargar</string>
     <string name="update_check_failed">No se pudieron buscar actualizaciones</string>
     <string name="update_check_now">Buscar actualizaciones</string>
     <string name="update_checking">Buscando actualizaciones…</string>
     <string name="update_close">Cerrar</string>
-    <string name="update_downloading">Descargando la actualización</string>
-    <string name="update_failed">No se pudo descargar la actualización</string>
     <string name="update_later">Más tarde</string>
     <string name="update_message">TestTube %1$s está listo. Tienes la %2$s.</string>
     <string name="update_none">TestTube está actualizado (%1$s)</string>
-    <string name="update_progress">%1$s de %2$s</string>
     <string name="update_title">Actualización disponible</string>
     <string name="watch_chat_hint">El chat en directo está activo durante las emisiones en directo y los estrenos.</string>
     <plurals name="watch_comment_likes">
@@ -339,8 +353,8 @@
     <string name="settings_section_content">Contenido</string>
     <string name="settings_section_appearance">Apariencia</string>
     <string name="setting_theme">Tema</string>
-    <string name="theme_dark">Oscuro</string>
-    <string name="theme_light">Claro</string>
+    <string name="theme_niix_light">NiiX Claro</string>
+    <string name="theme_niix_dark">NiiX Oscuro</string>
     <string name="theme_system">Según el sistema</string>
     <string name="settings_section_watched">Vídeos vistos</string>
     <string name="settings_section_playback">Reproducción</string>

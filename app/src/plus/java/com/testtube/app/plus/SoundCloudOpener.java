@@ -17,12 +17,12 @@ import com.testtube.app.AppGraph;
 import com.testtube.app.Constant;
 import com.testtube.app.R;
 import com.testtube.app.links.LinkTarget;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import okhttp3.OkHttpClient;
@@ -34,11 +34,7 @@ import okhttp3.OkHttpClient;
 @UnstableApi
 public final class SoundCloudOpener {
 	private static final String TAG = "SoundCloudOpener";
-	private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(runnable -> {
-		Thread thread = new Thread(runnable, "testtube-soundcloud");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private static final ExecutorService WORKER = Threads.serial("testtube-soundcloud");
 	/** A newer link replaces one still being read. */
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 

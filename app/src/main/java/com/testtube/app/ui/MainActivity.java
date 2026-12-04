@@ -19,7 +19,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
@@ -90,6 +89,7 @@ import com.testtube.app.update.UpdateManager;
 import com.testtube.app.util.CrashLog;
 import com.testtube.app.util.DeviceUtils;
 import com.testtube.app.util.PermissionUtils;
+import com.testtube.app.util.StoragePermissionRequest;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.UrlUtils;
 import com.testtube.app.util.ViewUtils;
@@ -181,8 +181,8 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	private boolean shortsVisible;
 	/** Between onStart and onStop; only a started activity plays Shorts. */
 	private boolean started;
-	@Nullable
-	private Runnable pendingPermissionAction;
+	@NonNull
+	private final StoragePermissionRequest storagePermission = new StoragePermissionRequest();
 	@Nullable
 	private String restoredUrl;
 	/** Rebuilding for a new theme; the new one makes its own player. */
@@ -217,9 +217,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 
 	@Override
 	protected void onCreate(@Nullable Bundle savedInstanceState) {
-		// chosen theme (NiiX has its own). Before super.onCreate or the damn thing gets built with the
-		// manifest's theme first
-		setTheme(AppSettings.theme().style);
 		EdgeToEdge.enable(this);
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.activity_main);
@@ -279,10 +276,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		aiChannels.start();
 		View.OnClickListener aboutClick = v -> SettingsDialog.showSettings(this, updates, aiChannels,
 						app.playerPreferences(), contentFilters, this::onShortsSettingChanged, this::onSettingsSaved);
-		// theme's logo (NiiX has the pink play); the layout has the standard one
-		int logo = AppSettings.theme().logo;
-		((ImageView) browserView.findViewById(R.id.browser_logo)).setImageResource(logo);
-		((ImageView) browserView.findViewById(R.id.browser_start_logo)).setImageResource(logo);
 		browserView.findViewById(R.id.browser_logo).setOnClickListener(aboutClick);
 		// search-only Home has no top bar, its big logo opens settings instead
 		browserView.findViewById(R.id.browser_start_logo).setOnClickListener(aboutClick);
@@ -396,7 +389,8 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		nativeBrowser = new NativeBrowser(browserView, app.feedClient(), contentFilters, feedHost);
 		watchContainer = findViewById(R.id.watch_container);
 		View watchView = getLayoutInflater().inflate(R.layout.view_watch, (ViewGroup) watchContainer, true);
-		watchPanel = new WatchPanel(watchView, youtubeExtractor, app.feedClient(), tabManager, contentFilters, feedHost);
+		watchPanel = new WatchPanel(watchView, youtubeExtractor, app.feedClient(), app.commentClient(), tabManager,
+						contentFilters, feedHost);
 		pageContainer = findViewById(R.id.page_container);
 		View pageView = getLayoutInflater().inflate(R.layout.view_page, (ViewGroup) pageContainer, true);
 		pageScreen = new PageScreen(pageView, app.pageSource(), contentFilters, feedHost, visible -> updateContainers());
@@ -817,7 +811,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 
 	/**
 	 * Mini player and bottom bar float over Home, Subscriptions, Library and channel pages (frosted
-	 * in NiiX, solid otherwise) and the lists scroll on under them.
+	 * glass) and the lists scroll on under them.
 	 */
 	private void setupGlassBars(@NonNull View root) {
 		View miniBar = findViewById(R.id.mini_bar);
@@ -1417,10 +1411,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	                                       @NonNull String[] permissions,
 	                                       @NonNull int[] grantResults) {
 		super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-		if (requestCode != PermissionUtils.REQUEST_STORAGE_PERMISSION) return;
-		Runnable action = pendingPermissionAction;
-		pendingPermissionAction = null;
-		if (action != null && PermissionUtils.allGranted(grantResults)) action.run();
+		storagePermission.onResult(requestCode, grantResults);
 	}
 
 	/**
@@ -1452,16 +1443,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 
 	@Override
 	public void requestDownloadStoragePermission(@NonNull Runnable onGranted) {
-		if (!PermissionUtils.needsLegacyStoragePermission()
-						|| PermissionUtils.hasDownloadStoragePermission(this)) {
-			onGranted.run();
-			return;
-		}
-		pendingPermissionAction = onGranted;
-		ActivityCompat.requestPermissions(
-						this,
-						PermissionUtils.downloadStoragePermissions(),
-						PermissionUtils.REQUEST_STORAGE_PERMISSION);
+		storagePermission.request(this, onGranted);
 	}
 
 	private static final class QueueSheet {

@@ -1,0 +1,1 @@
+NiiX and NiiX Light themes that follow the phone. Fixed channels showing no videos, tap a time in a comment to jump there, a hint when Pause at end stops playback, playlist downloads carry on past a failed video, the subtitle picker spinner, and suggestions that could stay empty. VP9 and AV1 only when the phone decodes that size in hardware. Idle threads close to save battery.

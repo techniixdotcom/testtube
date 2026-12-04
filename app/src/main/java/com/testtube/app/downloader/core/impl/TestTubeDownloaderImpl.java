@@ -11,6 +11,7 @@ import com.testtube.app.downloader.core.StreamDownloader;
 import com.testtube.app.downloader.core.Task;
 import com.testtube.app.downloader.core.TestTubeDownloader;
 import com.testtube.app.util.StreamIOUtils;
+import com.testtube.app.util.Threads;
 
 import org.schabi.newpipe.extractor.stream.Stream;
 
@@ -21,7 +22,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.IntConsumer;
 
@@ -29,11 +29,7 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 	private final Context context;
 	private final StreamDownloader streamDL;
 	private final MediaMerger mediaMerger;
-	private final ExecutorService executor = Executors.newFixedThreadPool(3, runnable -> {
-		Thread thread = new Thread(runnable, "testtube-download-file");
-		thread.setDaemon(true);
-		return thread;
-	});
+	private final ExecutorService executor = Threads.fixed("testtube-download-file", 3);
 	private final Map<String, Future<?>> sideTasks = new ConcurrentHashMap<>();
 	private final Map<String, Task> tasks = new ConcurrentHashMap<>();
 	private final Map<String, DownloadListener> callbacks = new ConcurrentHashMap<>();

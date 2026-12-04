@@ -1,0 +1,11 @@
+{"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+  {"videoPrimaryInfoRenderer":{
+    "title":{"runs":[{"text":"How kernels "},{"text":"compile"}]},
+    "viewCount":{"videoViewCountRenderer":{"viewCount":{"simpleText":"1,234,567 views"},"isLive":false}},
+    "relativeDateText":{"simpleText":"3 days ago"},
+    "dateText":{"simpleText":"Dec 1, 2026"}}},
+  {"videoSecondaryInfoRenderer":{"owner":{"videoOwnerRenderer":{
+    "title":{"runs":[{"text":"Kernel Channel"}]},
+    "navigationEndpoint":{"browseEndpoint":{"browseId":"UCabcdefghijklmnopqrstuv","canonicalBaseUrl":"/@kernelchannel"}},
+    "thumbnail":{"thumbnails":[{"url":"https://yt3.ggpht.com/a=s48"},{"url":"https://yt3.ggpht.com/a=s88"},{"url":"https://yt3.ggpht.com/a=s176"}]}}}}},
+  {"itemSectionRenderer":{"contents":[]}}]}}}}}

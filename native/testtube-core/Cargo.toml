@@ -1,7 +1,9 @@
 [package]
 name = "testtube-core"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
+# sha2 needs 1.88; `rustup update` if the build says rustc is too old
+rust-version = "1.88"
 description = "TestTube's native core: a QuickJS engine for YouTube's signature and n-parameter functions"
 license = "GPL-3.0-or-later"
 publish = false
@@ -13,10 +15,11 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 rquickjs = { version = "0.14", default-features = false, features = ["parallel"] }
-jni = { version = "0.21", default-features = false }
+jni = { version = "0.22", default-features = false }
 # linear-time, literal-prefiltered search. No Unicode tables (about 1.5 MB of library):
 # regex_scan writes \w \d \s as explicit ranges instead
 regex = { version = "1", default-features = false, features = ["std", "perf-literal", "perf-dfa"] }
+sha2 = { version = "0.11", default-features = false }
 
 [profile.release]
 opt-level = 3

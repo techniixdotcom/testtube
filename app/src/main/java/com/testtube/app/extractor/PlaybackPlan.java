@@ -3,13 +3,9 @@ package com.testtube.app.extractor;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import org.schabi.newpipe.extractor.stream.StreamType;
-
 public class PlaybackPlan {
 	@NonNull
 	private PlaybackMode mode = PlaybackMode.NONE;
-	@NonNull
-	private StreamType streamType = StreamType.VIDEO_STREAM;
 	@Nullable
 	private Delivery delivery;
 	@Nullable
@@ -31,15 +27,6 @@ public class PlaybackPlan {
 
 	public void setMode(@NonNull PlaybackMode mode) {
 		this.mode = mode;
-	}
-
-	@NonNull
-	public StreamType getStreamType() {
-		return streamType;
-	}
-
-	public void setStreamType(@NonNull StreamType streamType) {
-		this.streamType = streamType;
 	}
 
 	@Nullable

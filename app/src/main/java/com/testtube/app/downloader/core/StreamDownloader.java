@@ -8,12 +8,6 @@ import java.util.concurrent.CompletableFuture;
 
 /** Multi-threaded stream downloads. */
 public interface StreamDownloader {
-	int DEFAULT_THREADS = 4;
-
-	default CompletableFuture<File> download(@NonNull String url, @NonNull File output, @Nullable ProgressCallback callback) {
-		return download(url, output, callback, DEFAULT_THREADS);
-	}
-
 	/** Downloads one stream over up to {@code threads} connections. */
 	CompletableFuture<File> download(@NonNull String url, @NonNull File output, @Nullable ProgressCallback callback, int threads);
 

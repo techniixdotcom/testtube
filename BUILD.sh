@@ -12,6 +12,8 @@
 #   --debug                    debug APKs (debug key, installs next to release as com.testtube.app.debug)
 #   --install                  install an APK from dist/ over USB with all links enabled (12+)
 #   --test                     run the tests
+#   --profile                  record the startup profile on the connected phone (Android 13+);
+#                              release builds then start faster. Again after big changes
 #   --audit-zip                source zip in dist/ without keys, logs or build output
 #   --write-dependency-hashes  record every library's SHA-256; Gradle then refuses changed ones
 #   --push-source              push the source to GitHub as a normal commit (no release); README,
@@ -62,6 +64,8 @@ TESTTUBE_HOME="${TESTTUBE_HOME:-$HOME/.testtube}"
 JDK_MAJOR=21
 JDK_DIR="$TESTTUBE_HOME/jdk-$JDK_MAJOR"
 SDK_DIR="$TESTTUBE_HOME/android-sdk"
+# Rust for the native core (native/testtube-core); an existing rustup install is used if there is one
+RUST_TARGETS=(aarch64-linux-android armv7-linux-androideabi)
 # every key for every app lives in ~/.keys (see README.txt there and scripts/android-keys.sh)
 KEYS_HOME="${KEYS_HOME:-$HOME/.keys}"
 if [[ ! -f "$ROOT/scripts/android-keys.sh" ]]; then
@@ -191,7 +195,7 @@ set_mode() {
 
 show_menu() {
 	local choice
-	ask "$(printf 'What would you like to do?\n  1) Build signed release APKs (asks for the version and edition)\n  2) Build both editions and publish them to GitHub Releases (asks for the version)\n  3) Publish already-built release APKs to GitHub Releases\n  4) Build debug APKs (no signing key needed; asks for the version and edition)\n  5) Install the built APK to a connected phone (shows the real error if it fails)\n  6) Run the test suite\n  7) Package a source archive for a reviewer (no keys)\n  8) Record dependency hashes (supply-chain verification)\n  9) Push source to GitHub (no release; asks for the version)\n 10) Set the version for the next release\n 11) Create signing keys (once, before your first signed build)\n 12) Show the signing keys\n 13) Use a signing key from another folder\n 14) Switch to the shared Android key (one key for all apps)\n 15) Back up all signing keys (~/.keys)\n 16) Delete all build output\n 17) Give the project folder back to you (after a run with sudo)\nEnter a number [1-17]: ')" choice
+	ask "$(printf 'What would you like to do?\n  1) Build signed release APKs (asks for the version and edition)\n  2) Build both editions and publish them to GitHub Releases (asks for the version)\n  3) Publish already-built release APKs to GitHub Releases\n  4) Build debug APKs (no signing key needed; asks for the version and edition)\n  5) Install the built APK to a connected phone (shows the real error if it fails)\n  6) Run the test suite\n  7) Package a source archive for a reviewer (no keys)\n  8) Record dependency hashes (supply-chain verification)\n  9) Push source to GitHub (no release; asks for the version)\n 10) Set the version for the next release\n 11) Create signing keys (once, before your first signed build)\n 12) Show the signing keys\n 13) Use a signing key from another folder\n 14) Switch to the shared Android key (one key for all apps)\n 15) Back up all signing keys (~/.keys)\n 16) Delete all build output\n 17) Give the project folder back to you (after a run with sudo)\n 18) Record the startup profile on a connected phone (Android 13+; faster app start)\nEnter a number [1-18]: ')" choice
 	apply_choice "$choice"
 	MENU_CHOICE="$choice"
 }
@@ -215,6 +219,7 @@ apply_choice() {
 		15) set_mode backup-key ;;
 		16) set_mode clean ;;
 		17) set_mode fix-permissions ;;
+		18) set_mode profile ;;
 		*) die "'$1' isn't one of the options above." ;;
 	esac
 }
@@ -233,6 +238,7 @@ for arg in "$@"; do
 		--upload-only) set_mode upload-only ;;
 		--install-only) set_mode install-only ;;
 		--test) set_mode test ;;
+		--profile) set_mode profile ;;
 		--set-version) set_mode set-version ;;
 		--push-source) set_mode push-source ;;
 		--audit-zip|--source-zip) set_mode source-zip ;;
@@ -540,6 +546,81 @@ install_android_sdk() {
 	fi
 }
 
+# Newest stable version of an SDK package ("ndk", "build-tools") in sdkmanager's list. Reads the
+# old sdkmanager table and the newer Android CLI's output alike ("ndk;28.2.13676358" or
+# "ndk/28.2.13676358", anywhere on a line); skips -rc and other previews. Prints nothing if none.
+newest_sdk_package_version() {
+	local name="$1"
+	local sdkmanager="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+	{ "$sdkmanager" --sdk_root="$SDK_DIR" --list 2>&1 || true; } \
+		| grep -oE "(^|[^a-zA-Z-])${name}[;/][0-9]+\.[0-9]+\.[0-9]+([^-0-9.a-zA-Z]|$)" \
+		| grep -oE '[0-9]+\.[0-9]+\.[0-9]+' \
+		| sort -u -V | tail -n 1 || true
+}
+
+# Points ANDROID_NDK_HOME at the newest NDK under an SDK folder, if there is one there.
+use_ndk_in() {
+	local root="$1" dir
+	[[ -n "$root" && -d "$root/ndk" ]] || return 1
+	dir="$(find "$root/ndk" -mindepth 2 -maxdepth 2 -name source.properties 2>/dev/null \
+		| xargs -r -n1 dirname | sort -V | tail -n 1)"
+	[[ -n "$dir" ]] || return 1
+	export ANDROID_NDK_HOME="$dir"
+	log "Using the Android NDK in $dir"
+}
+
+# NDK versions installed by name when the package list can't be read, newest first
+NDK_FALLBACK_VERSIONS=(28.2.13676358 27.3.13750724)
+
+# An NDK for the Rust core: one already set or installed (also Android Studio's), otherwise the
+# newest stable one sdkmanager offers, otherwise a known version by name.
+install_android_ndk() {
+	if [[ -n "${ANDROID_NDK_HOME:-}" && -f "$ANDROID_NDK_HOME/source.properties" ]]; then
+		log "Using the Android NDK in $ANDROID_NDK_HOME"
+		return
+	fi
+	local root
+	for root in "$SDK_DIR" "${ANDROID_SDK_HOME_ORIG:-}" "$HOME/Android/Sdk" "$HOME/Library/Android/sdk"; do
+		use_ndk_in "$root" && return
+	done
+	local sdkmanager="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+	local listed version
+	listed="$(newest_sdk_package_version ndk)"
+	for version in $listed "${NDK_FALLBACK_VERSIONS[@]}"; do
+		log "Installing Android NDK $version (for the Rust core; about 1 GB, once)"
+		"$sdkmanager" --sdk_root="$SDK_DIR" --install "ndk;$version" >/dev/null 2>&1 || true
+		if [[ -f "$SDK_DIR/ndk/$version/source.properties" ]]; then
+			export ANDROID_NDK_HOME="$SDK_DIR/ndk/$version"
+			return
+		fi
+		warn "Android NDK $version didn't install"
+	done
+	use_ndk_in "$SDK_DIR" && return
+	die "Could not install an Android NDK for the Rust core. Install one in Android Studio (SDK Manager, SDK Tools, NDK (Side by side)) or set ANDROID_NDK_HOME, then run again. Or build without it (slower video starts): TESTTUBE_SKIP_RUST=1 ./BUILD.sh ..."
+}
+
+# cargo, the Android targets and cargo-ndk. Uses the user's rustup if there is one, otherwise
+# installs a private one into TESTTUBE_HOME (rustup checks what it downloads itself).
+install_rust() {
+	if ! command -v rustup >/dev/null 2>&1; then
+		export RUSTUP_HOME="$TESTTUBE_HOME/rustup"
+		export CARGO_HOME="$TESTTUBE_HOME/cargo"
+		export PATH="$CARGO_HOME/bin:$PATH"
+		if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
+			log "Downloading Rust (rustup, minimal profile)"
+			local installer="$TMP_DIR/rustup-init.sh"
+			download "https://sh.rustup.rs" "$installer"
+			sh "$installer" -y --no-modify-path --profile minimal --default-toolchain stable >/dev/null
+		fi
+	fi
+	log "Adding the Android Rust targets"
+	rustup target add "${RUST_TARGETS[@]}" >/dev/null
+	if ! cargo ndk --version >/dev/null 2>&1; then
+		log "Installing cargo-ndk"
+		cargo install cargo-ndk --locked >/dev/null
+	fi
+}
+
 write_local_properties() {
 	local escaped="${SDK_DIR//\\/\\\\}"
 	escaped="${escaped//:/\\:}"
@@ -554,9 +635,16 @@ setup_toolchain() {
 	install_jdk
 	export JAVA_HOME="$JDK_DIR"
 	export PATH="$JAVA_HOME/bin:$PATH"
+	ANDROID_SDK_HOME_ORIG="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 	export ANDROID_HOME="$SDK_DIR"
 	export ANDROID_SDK_ROOT="$SDK_DIR"
 	install_android_sdk
+	if [[ "${TESTTUBE_SKIP_RUST:-0}" == "1" ]]; then
+		warn "TESTTUBE_SKIP_RUST=1: building without the Rust core (YouTube's player code runs in Rhino, slower)"
+	else
+		install_android_ndk
+		install_rust
+	fi
 	write_local_properties
 }
 
@@ -909,6 +997,7 @@ gradle_args() {
 		"-Dorg.gradle.jvmargs=-Xmx${heap}m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8")
 	[[ "$VERBOSE" -eq 1 ]] && GRADLE_ARGS+=(--info)
 	[[ "$WRITE_CHECKSUMS" -eq 1 ]] && GRADLE_ARGS+=(--write-verification-metadata sha256)
+	[[ "${TESTTUBE_SKIP_RUST:-0}" == "1" ]] && GRADLE_ARGS+=(-Ptesttube.skipRust=true)
 	chmod +x "$ROOT/gradlew"
 }
 
@@ -1183,9 +1272,9 @@ ensure_build_tools() {
 	[[ -n "$(apksigner_bin)" ]] && return 0
 	local sdkmanager="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
 	local package
-	package="$("$sdkmanager" --sdk_root="$SDK_DIR" --list 2>/dev/null | awk '{print $1}' \
-		| grep -E '^build-tools;[0-9]+\.[0-9]+\.[0-9]+$' | sort -t';' -k2 -V | tail -n 1 || true)"
+	package="$(newest_sdk_package_version build-tools)"
 	[[ -n "$package" ]] || die "Could not find Android build tools to read APK signatures"
+	package="build-tools;$package"
 	log "Installing $package"
 	"$sdkmanager" --sdk_root="$SDK_DIR" --install "$package" >/dev/null
 }
@@ -1241,11 +1330,28 @@ collect_apk() {
 			find "$DIST_DIR" -maxdepth 1 -name "${prefix}[0-9]*-debug.apk" ! -name "$(basename "$out")" -delete 2>/dev/null || true
 		else
 			find "$DIST_DIR" -maxdepth 1 -name "${prefix}[0-9]*.apk" ! -name '*-debug.apk' ! -name "$(basename "$out")" -delete 2>/dev/null || true
+			find "$DIST_DIR" -maxdepth 1 -name "${prefix}[0-9]*.apk.mapping.txt" ! -name "$(basename "$out").mapping.txt" -delete 2>/dev/null || true
+		fi
+		if [[ "$VARIANT" == "release" ]]; then
+			keep_mapping "$edition" "$out"
 		fi
 		log "$(edition_label "$edition") SHA-256: $(sha256_of "$out")"
 		log "Done. $(edition_label "$edition"): $out"
 		APK_OUTS+=("$out")
 	done < <(selected_editions)
+}
+
+# R8 shortens names in release builds; this file turns a crash report's names back. One per APK,
+# next to it in dist/, because each build's names differ.
+keep_mapping() {
+	local edition="$1" apk="$2" mapping
+	mapping="$ROOT/app/build/outputs/mapping/${edition}Release/mapping.txt"
+	if [[ -f "$mapping" ]]; then
+		cp "$mapping" "$apk.mapping.txt"
+		log "$(edition_label "$edition"): mapping for crash reports in $(basename "$apk").mapping.txt"
+	else
+		warn "No R8 mapping found at $mapping; crash reports from this build can't be decoded"
+	fi
 }
 
 # which fresh APK goes on the phone: the only one, or the one asked for (TestTube without a terminal)
@@ -1265,6 +1371,29 @@ choose_install_apk() {
 }
 
 # ---- Phone -------------------------------------------------------------------------------------
+
+# Where the recorded startup profile goes (app/build.gradle.kts: baselineProfile, mergeIntoMain)
+PROFILE_DIR="app/src/main/generated/baselineProfiles"
+
+# Opens a separate copy of the app (com.testtube.app.profile, debug key) on the phone a few
+# times, scrolls Home and plays a video, and records the code that ran. The phone's own TestTube
+# isn't touched. The profile is saved in the source, so later builds don't need the phone.
+generate_profile() {
+	device_ready || die "No phone found. Connect one with USB debugging on (or start an emulator), unlock it, and run this again. With several connected, leave just one."
+	local api
+	api="$("$(adb_bin)" shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')"
+	[[ "$api" =~ ^[0-9]+$ ]] || die "Could not read the phone's Android version"
+	[[ "$api" -ge 33 ]] || die "Recording needs Android 13 or newer (this phone has API $api)"
+	log "Recording the startup profile on the phone. Keep it unlocked and on WiFi; a video plays now and then. Takes a few minutes."
+	# a copy left over from a run that was stopped half way
+	"$(adb_bin)" uninstall "$APP_ID.profile" >/dev/null 2>&1 || true
+	run_gradle_tasks ":app:generateBaselineProfile"
+	"$(adb_bin)" uninstall "$APP_ID.profile" >/dev/null 2>&1 || true
+	[[ -s "$ROOT/$PROFILE_DIR/baseline-prof.txt" ]] || die "Nothing was recorded (no $PROFILE_DIR/baseline-prof.txt)"
+	# the old hand-written one marked every class of every library as startup code
+	rm -f "$ROOT/app/src/main/baseline-prof.txt"
+	log "Startup profile saved in $PROFILE_DIR ($(wc -l < "$ROOT/$PROFILE_DIR/baseline-prof.txt") lines). The next release build uses it."
+}
 
 adb_bin() {
 	printf '%s' "$SDK_DIR/platform-tools/adb"
@@ -1755,6 +1884,10 @@ source_zip() {
 }
 
 run_tests() {
+	if [[ "${TESTTUBE_SKIP_RUST:-0}" != "1" ]]; then
+		log "Rust core tests (native/testtube-core)"
+		(cd "$ROOT/native/testtube-core" && cargo test --locked) || die "Rust core tests failed"
+	fi
 	# both editions: each compiles its own Edition and ExtraLinks
 	run_gradle_tasks ":app:testStandardDebugUnitTest" ":app:testPlusDebugUnitTest"
 	local edition reports tests failures errors skipped
@@ -1799,6 +1932,7 @@ remove_retired_files() {
 		"app/src/plus/java/com/testtube/app/plus/LinkPlayerService.java"
 		"app/src/plus/res/layout/activity_link_player.xml"
 		"app/src/test/java/com/testtube/app/browser"
+		"$main/res/layout/dialog_update_progress.xml"
 	)
 	local path
 	for path in "${retired[@]}"; do
@@ -1822,6 +1956,9 @@ build_apk() {
 	fi
 	remove_retired_files
 	pin_gradle_checksum
+	if [[ "$VARIANT" == "release" && ! -s "$ROOT/$PROFILE_DIR/baseline-prof.txt" ]]; then
+		warn "No recorded startup profile yet: this build works but starts slower than it could. Record one with option 18 (--profile) and build again."
+	fi
 	run_gradle_build
 	collect_apk
 	if [[ "$INSTALL" -eq 1 ]]; then
@@ -1876,6 +2013,12 @@ main() {
 			remove_retired_files
 			pin_gradle_checksum
 			run_tests
+			;;
+		profile)
+			setup_toolchain
+			remove_retired_files
+			pin_gradle_checksum
+			generate_profile
 			;;
 		set-version)
 			choose_version set

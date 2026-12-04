@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.testtube.app.player.controller.gesture.WatchDrag;
+import com.testtube.app.util.ViewUtils;
 
 /**
  * Drags the open video down into the bar, and the bar back up, with a finger. Only the video moves:
@@ -227,12 +228,12 @@ final class WatchDragger implements WatchDrag {
 					barTracking = !active;
 					barDragging = false;
 					barDownY = ev.getRawY();
-					trackBar(ev);
+					barVelocity = ViewUtils.trackOnScreen(barVelocity, ev);
 					return false;
 				}
 				case MotionEvent.ACTION_MOVE -> {
 					if (!barTracking) return false;
-					trackBar(ev);
+					barVelocity = ViewUtils.trackOnScreen(barVelocity, ev);
 					if (!barDragging) {
 						if (barDownY - ev.getRawY() <= touchSlop) return false;
 						cancelPress(v, ev);
@@ -248,7 +249,7 @@ final class WatchDragger implements WatchDrag {
 				}
 				case MotionEvent.ACTION_UP -> {
 					if (!barTracking) return false;
-					trackBar(ev);
+					barVelocity = ViewUtils.trackOnScreen(barVelocity, ev);
 					float speed = 0f;
 					if (barVelocity != null) {
 						barVelocity.computeCurrentVelocity(1000);
@@ -282,14 +283,6 @@ final class WatchDragger implements WatchDrag {
 				}
 			}
 		});
-	}
-
-	private void trackBar(@NonNull MotionEvent ev) {
-		if (barVelocity == null) barVelocity = VelocityTracker.obtain();
-		MotionEvent screen = MotionEvent.obtain(ev);
-		screen.setLocation(ev.getRawX(), ev.getRawY());
-		barVelocity.addMovement(screen);
-		screen.recycle();
 	}
 
 	private void stopBarTracking() {

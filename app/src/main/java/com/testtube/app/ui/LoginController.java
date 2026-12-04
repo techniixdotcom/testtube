@@ -47,29 +47,12 @@ public final class LoginController {
 		this.store = MMKV.mmkvWithID(STORE_ID);
 	}
 
-	/** Already signed in, or a Google session cookie exists. */
-	public boolean isSignedIn() {
-		if (store.decodeBool(KEY_DONE, false)) return true;
-		String cookies = CookieManager.getInstance().getCookie("https://accounts.google.com");
-		if (cookies != null && (cookies.contains("SID=") || cookies.contains("HSID="))) {
-			store.encode(KEY_DONE, true);
-			return true;
-		}
-		return false;
-	}
-
 	/** Signs out by removing the shared account cookies. */
 	public void signOut() {
 		store.encode(KEY_DONE, false);
 		CookieManager cookies = CookieManager.getInstance();
 		cookies.removeAllCookies(null);
 		cookies.flush();
-	}
-
-	/** Shows the overlay, calls back once signed in. */
-	@SuppressLint("SetJavaScriptEnabled")
-	public void show(@NonNull Runnable onComplete) {
-		show(onComplete, null);
 	}
 
 	/** @param onCancel user backed out without finishing */

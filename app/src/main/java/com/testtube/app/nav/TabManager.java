@@ -141,6 +141,11 @@ public class TabManager {
 		navigateWatch(url, true);
 	}
 
+	/** Jumps the playing video to a time (a time tapped in its comments). */
+	public void seekWatch(@NonNull String videoId, long positionMs) {
+		testtubePlayer().seekTo(videoId, positionMs);
+	}
+
 	/**
 	 * Replaces the watch screen's link without a Back step (a SoundCloud preview playing from
 	 * YouTube instead).

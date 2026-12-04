@@ -1,9 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!--
-        Dark and Light, following the phone unless one is picked in settings (colours from
-        values/colors.xml or values-notnight/colors.xml). NiiX builds on this (themes_niix.xml). Every
-        colour role, Material's and ours (attrs.xml), is mapped once here so everything shares the same
-        accent and surfaces without per-view colours.
+        NiiX, niixa.org look: NiiX Dark (values/colors.xml) or NiiX Light (values-notnight/colors.xml),
+        following the phone unless one is picked in settings. Every colour role, Material's and ours
+        (attrs.xml), is mapped once here so everything shares the same accent and surfaces without
+        per-view colours. JetBrains Mono everywhere.
     -->
     <style name="Base.Theme.TestTube" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
@@ -28,15 +28,15 @@
         <item name="colorOnBackground">@color/on_surface</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/on_surface</item>
-        <item name="colorSurfaceVariant">@color/surface_container_highest</item>
+        <item name="colorSurfaceVariant">@color/surface_control</item>
         <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
         <item name="colorSurfaceInverse">@color/inverse_surface</item>
         <item name="colorOnSurfaceInverse">@color/inverse_on_surface</item>
-        <item name="colorSurfaceContainerLowest">@color/surface_container_lowest</item>
-        <item name="colorSurfaceContainerLow">@color/surface_container_low</item>
-        <item name="colorSurfaceContainer">@color/surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/surface_container_high</item>
-        <item name="colorSurfaceContainerHighest">@color/surface_container_highest</item>
+        <item name="colorSurfaceContainerLowest">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
+        <item name="colorSurfaceContainer">@color/surface_raised</item>
+        <item name="colorSurfaceContainerHigh">@color/surface_raised</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_control</item>
         <item name="colorOutline">@color/outline</item>
         <item name="colorOutlineVariant">@color/outline_variant</item>
         <item name="elevationOverlayEnabled">false</item>
@@ -46,32 +46,49 @@
         <item name="android:colorControlActivated">@color/accent</item>
         <item name="android:textColorHighlight">@color/text_highlight</item>
         <item name="android:textColorLink">@color/link</item>
+        <item name="android:textColorHint">@color/on_surface_variant</item>
 
         <!-- Our own roles (attrs.xml) -->
-        <item name="ttBrand">@color/brand_red</item>
+        <item name="ttBrand">@color/brand</item>
         <item name="ttLogoWatermark">@color/logo_watermark</item>
         <item name="ttSponsorSegment">@color/sponsor_segment</item>
         <item name="ttGlassBar">@color/glass_bar</item>
         <item name="ttGlassBarSolid">@color/glass_bar_solid</item>
-        <item name="ttGlassHairline">@color/glass_hairline</item>
+        <item name="ttGlassHairline">@color/glass_edge</item>
         <item name="ttGlassEdge">@color/glass_edge</item>
         <item name="ttGlassDialog">@color/glass_dialog</item>
-        <item name="ttGlassSheet">@color/glass_sheet</item>
+        <item name="ttGlassSheet">@color/glass_dialog</item>
         <item name="ttGlassDialogPage">@color/glass_dialog_page</item>
         <item name="ttNavIndicator">@color/nav_indicator</item>
-        <item name="ttLibraryPage">@color/library_page</item>
-        <item name="ttSettingsGroup">@color/settings_group</item>
+        <item name="ttLibraryPage">@color/surface</item>
+        <item name="ttSettingsGroup">@android:color/transparent</item>
         <item name="ttSwipeBackground">@color/swipe_background</item>
-        <item name="ttSwipeContent">@color/swipe_content</item>
-        <item name="ttCommentAuthor">@color/on_surface_variant</item>
-        <item name="ttOnVideoAccent">@android:color/white</item>
+        <!-- Logo and Add / Follow on a swiped row, in the accent -->
+        <item name="ttSwipeContent">@color/accent</item>
+        <item name="ttCommentAuthor">@color/accent</item>
+        <item name="ttOnVideoAccent">@color/accent</item>
 
-        <!-- System font in Material's type scale weights -->
-        <item name="ttFontRegular">sans-serif</item>
-        <item name="ttFontMedium">sans-serif-medium</item>
-        <item name="ttFontMono">monospace</item>
-
-        <item name="android:textColorHint">@color/on_surface_variant</item>
+        <!-- JetBrains Mono everywhere: default, every type role and our own -->
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+        <item name="ttFontRegular">@font/jetbrains_mono</item>
+        <item name="ttFontMedium">@font/jetbrains_mono</item>
+        <item name="ttFontMono">@font/jetbrains_mono</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.TestTube.DisplayLarge</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.TestTube.DisplayMedium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.TestTube.DisplaySmall</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.TestTube.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.TestTube.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.TestTube.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.TestTube.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.TestTube.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.TestTube.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.TestTube.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.TestTube.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.TestTube.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.TestTube.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.TestTube.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.TestTube.LabelSmall</item>
 
         <item name="tabStyle">@style/Widget.TestTube.TabLayout</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.TestTube.AlertDialog</item>
@@ -79,13 +96,13 @@
 
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
         <!--
-            We have our own dark and light colours. Without this a dark mode phone darkens the light theme
+            We have our own dark and light colours. Without this a dark mode phone darkens NiiX Light
             itself (inverting cards, switches and dialog icons).
         -->
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
         <!--
             Android 16's "expanded dark theme" inverts every app whose theme says light and ignores
-            forceDarkAllowed. Like hell: Light was picked on purpose, it stays light.
+            forceDarkAllowed. Like hell: NiiX Light was picked on purpose, it stays light.
         -->
         <item name="android:isLightTheme" tools:targetApi="29">false</item>
     </style>
@@ -115,8 +132,8 @@
     </style>
 
     <!--
-        Dialogs: theme surface (see-through in NiiX), soft dim, short fade and grow (blurred behind on
-        12+, see values-v31)
+        Dialogs: see-through theme glass, soft dim, short fade and grow (blurred behind on 12+, see
+        values-v31)
     -->
     <style name="Base.ThemeOverlay.TestTube.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="alertDialogStyle">@style/MaterialAlertDialog.TestTube</item>
@@ -225,7 +242,7 @@
         <item name="android:maxLines">1</item>
     </style>
 
-    <!-- Menu row: icon and label, rounded highlight on touch (NiiX tints the icon in code) -->
+    <!-- Menu row: icon and label, rounded highlight on touch (the long-press menu tints its icons in code) -->
     <style name="Widget.TestTube.MenuRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">52dp</item>
@@ -258,8 +275,7 @@
     </style>
 
     <!--
-        Text. Our text appearances take the typeface from the theme (ttFontRegular, ttFontMedium) so
-        they follow NiiX's font too.
+        Text. Our text appearances take the typeface from the theme (ttFontRegular, ttFontMedium).
     -->
     <style name="TextAppearance.TestTube.NavLabel" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:fontFamily">?attr/ttFontMedium</item>
@@ -313,6 +329,82 @@
         <item name="fontFamily">?attr/ttFontRegular</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
         <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Material type scale in JetBrains Mono -->
+    <style name="TextAppearance.TestTube.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.DisplayMedium" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.DisplaySmall" parent="TextAppearance.Material3.DisplaySmall">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
+    </style>
+
+    <style name="TextAppearance.TestTube.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="fontFamily">@font/jetbrains_mono</item>
     </style>
 
     <!-- Shapes -->

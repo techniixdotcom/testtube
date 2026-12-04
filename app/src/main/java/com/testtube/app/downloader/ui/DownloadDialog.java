@@ -22,6 +22,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.media3.common.util.UnstableApi;
 
@@ -42,6 +43,7 @@ import com.testtube.app.player.common.PlayerUtils;
 import com.testtube.app.util.DownloadStorageUtils;
 import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.PermissionUtils;
+import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.ViewUtils;
 
@@ -61,7 +63,6 @@ import java.util.Map;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 @UnstableApi
 public class DownloadDialog {
@@ -94,7 +95,7 @@ public class DownloadDialog {
 	public DownloadDialog(String url, Context context, YoutubeExtractor youtubeExtractor) {
 		this.context = context;
 		this.dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_download, new FrameLayout(context), false);
-		executor = Executors.newCachedThreadPool();
+		executor = Threads.unbounded("download-dialog");
 		videoLatch = new CountDownLatch(1);
 		streamLatch = new CountDownLatch(1);
 
@@ -299,25 +300,7 @@ public class DownloadDialog {
 	}
 
 	private void showVideoQualityDialog(Button btn) {
-		View v = LayoutInflater.from(context).inflate(R.layout.quality_selector, new FrameLayout(context), false);
-		LinearLayout container = v.findViewById(R.id.quality_container);
-		ProgressBar loading = v.findViewById(R.id.loadingBar2);
-		AlertDialog d = Dialogs.builder(context).setTitle(R.string.video_quality).setView(v).create();
-		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
-
-		executor.submit(() -> {
-			try {
-				streamLatch.await();
-				new Handler(Looper.getMainLooper()).post(() -> {
-					loading.setVisibility(View.GONE);
-					setupVideoContainer(v, container, d, btn);
-				});
-			} catch (InterruptedException e) {
-				// dialog closed meanwhile
-				Thread.currentThread().interrupt();
-			}
-		});
-		d.show();
+		showPicker(R.string.video_quality, btn, this::setupVideoContainer);
 	}
 
 	private void setupVideoContainer(View dialogView, LinearLayout container, AlertDialog d, Button btn) {
@@ -377,33 +360,7 @@ public class DownloadDialog {
 		v.findViewById(R.id.loadingBar2).setVisibility(View.GONE);
 
 		AlertDialog d = Dialogs.builder(context).setTitle(R.string.audio_track).setView(v).setCancelable(false).create();
-		CheckBox[] refs = new CheckBox[1];
-		streams = audioTrackChoices(streams);
-		selectedAudio = prefs.restoreAudioSelection(streams);
-		if (selectedAudio == null && !streams.isEmpty())
-			selectedAudio = PlaybackPlanner.originalAudio(streams);
-
-		for (AudioStream s : streams) {
-			CheckBox cb = new CheckBox(context);
-			cb.setText(String.format(
-							Locale.US,
-							"%s%dkbps (%s)",
-							(s.getAudioTrackName() != null && !s.getAudioTrackName().isEmpty()) ? s.getAudioTrackName() + " - " : "",
-							s.getAverageBitrate(),
-							formatSize(s.getItagItem().getContentLength())));
-			cb.setOnCheckedChangeListener((v1, is) -> {
-				if (is) {
-					if (refs[0] != null) refs[0].setChecked(false);
-					selectedAudio = s;
-					refs[0] = cb;
-				}
-			});
-			container.addView(cb);
-			if (selectedAudio != null && selectedAudio.getItag() == s.getItag()) {
-				cb.setChecked(true);
-				refs[0] = cb;
-			}
-		}
+		addAudioChoices(container, audioTrackChoices(streams));
 
 		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
 		v.findViewById(R.id.button_confirm).setOnClickListener(v1 -> {
@@ -416,56 +373,44 @@ public class DownloadDialog {
 		d.show();
 	}
 
-	private void showAudioSelectionDialog(Button btn) {
-		View v = LayoutInflater.from(context).inflate(R.layout.quality_selector, new FrameLayout(context), false);
-		LinearLayout container = v.findViewById(R.id.quality_container);
-		ProgressBar loading = v.findViewById(R.id.loadingBar2);
-		AlertDialog d = Dialogs.builder(context).setTitle(R.string.audio_track).setView(v).create();
-		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
-
-		executor.submit(() -> {
-			try {
-				streamLatch.await();
-				new Handler(Looper.getMainLooper()).post(() -> {
-					loading.setVisibility(View.GONE);
-					setupAudioContainer(v, container, d, btn);
-				});
-			} catch (InterruptedException e) {
-				// dialog closed meanwhile
-				Thread.currentThread().interrupt();
+	/**
+	 * One check box per audio track, only one ticked at a time: the saved choice, else the original
+	 * audio. Ticking one makes it {@link #selectedAudio}.
+	 * @return holder of the ticked box, empty when none is
+	 */
+	@NonNull
+	private CheckBox[] addAudioChoices(@NonNull LinearLayout container, @NonNull List<AudioStream> streams) {
+		CheckBox[] ticked = new CheckBox[1];
+		selectedAudio = prefs.restoreAudioSelection(streams);
+		if (selectedAudio == null && !streams.isEmpty()) selectedAudio = PlaybackPlanner.originalAudio(streams);
+		for (AudioStream stream : streams) {
+			String track = stream.getAudioTrackName();
+			CheckBox box = new CheckBox(context);
+			box.setText(String.format(Locale.US, "%s%dkbps (%s)",
+							track != null && !track.isEmpty() ? track + " - " : "",
+							stream.getAverageBitrate(), formatSize(stream.getItagItem().getContentLength())));
+			box.setOnCheckedChangeListener((view, checked) -> {
+				if (!checked) return;
+				if (ticked[0] != null) ticked[0].setChecked(false);
+				selectedAudio = stream;
+				ticked[0] = box;
+			});
+			container.addView(box);
+			if (selectedAudio != null && selectedAudio.getItag() == stream.getItag()) {
+				box.setChecked(true);
+				ticked[0] = box;
 			}
-		});
-		d.show();
+		}
+		return ticked;
+	}
+
+	private void showAudioSelectionDialog(Button btn) {
+		showPicker(R.string.audio_track, btn, this::setupAudioContainer);
 	}
 
 	private void setupAudioContainer(View dialogView, LinearLayout container, AlertDialog d, Button btn) {
 		if (catalog == null) return;
-		CheckBox[] refs = new CheckBox[1];
-		List<AudioStream> audioStreams = audioChoices();
-		selectedAudio = prefs.restoreAudioSelection(audioStreams);
-		if (selectedAudio == null && !audioStreams.isEmpty())
-			selectedAudio = PlaybackPlanner.originalAudio(audioStreams);
-		for (AudioStream s : audioStreams) {
-			CheckBox cb = new CheckBox(context);
-			cb.setText(String.format(
-							Locale.US,
-							"%s%dkbps (%s)",
-							(s.getAudioTrackName() != null && !s.getAudioTrackName().isEmpty()) ? s.getAudioTrackName() + " - " : "",
-							s.getAverageBitrate(),
-							formatSize(s.getItagItem().getContentLength())));
-			cb.setOnCheckedChangeListener((v, is) -> {
-				if (is) {
-					if (refs[0] != null) refs[0].setChecked(false);
-					selectedAudio = s;
-					refs[0] = cb;
-				}
-			});
-			container.addView(cb);
-			if (selectedAudio != null && selectedAudio.getItag() == s.getItag()) {
-				cb.setChecked(true);
-				refs[0] = cb;
-			}
-		}
+		CheckBox[] refs = addAudioChoices(container, audioChoices());
 		dialogView.findViewById(R.id.button_confirm).setOnClickListener(v1 -> {
 			audioEnabled = refs[0] != null;
 			prefs.setSingleAudioEnabled(audioEnabled);
@@ -476,50 +421,68 @@ public class DownloadDialog {
 	}
 
 	private void showSubtitleSelectionDialog(Button btn) {
-		View v = LayoutInflater.from(context).inflate(R.layout.quality_selector, new FrameLayout(context), false);
-		LinearLayout container = v.findViewById(R.id.quality_container);
-		AlertDialog d = Dialogs.builder(context).setTitle(R.string.subtitles).setView(v).create();
-		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
+		showPicker(R.string.subtitles, btn, this::setupSubtitleContainer);
+	}
 
-		executor.submit(() -> {
-			try {
-				streamLatch.await();
-				new Handler(Looper.getMainLooper()).post(() -> {
-					if (videoDetails == null) return;
-					CheckBox[] refs = new CheckBox[1];
-					List<SubtitlesStream> subtitles = new ArrayList<>(this.subtitles);
-					selectedSubtitle = prefs.restoreSubtitleSelection(subtitles);
-					for (SubtitlesStream s : subtitles) {
-						CheckBox cb = new CheckBox(context);
-						cb.setText(s.getDisplayLanguageName());
-						cb.setOnCheckedChangeListener((v1, is) -> {
-							if (is) {
-								if (refs[0] != null) refs[0].setChecked(false);
-								selectedSubtitle = s;
-								refs[0] = cb;
-							}
-						});
-						container.addView(cb);
-						if (selectedSubtitle != null && selectedSubtitle.getDisplayLanguageName().equals(s.getDisplayLanguageName())) {
-							cb.setChecked(true);
-							refs[0] = cb;
-						}
+	private void setupSubtitleContainer(View dialogView, LinearLayout container, AlertDialog d, Button btn) {
+		if (videoDetails != null) {
+			CheckBox[] refs = new CheckBox[1];
+			List<SubtitlesStream> subtitles = new ArrayList<>(this.subtitles);
+			selectedSubtitle = prefs.restoreSubtitleSelection(subtitles);
+			for (SubtitlesStream s : subtitles) {
+				CheckBox cb = new CheckBox(context);
+				cb.setText(s.getDisplayLanguageName());
+				cb.setOnCheckedChangeListener((v1, is) -> {
+					if (is) {
+						if (refs[0] != null) refs[0].setChecked(false);
+						selectedSubtitle = s;
+						refs[0] = cb;
 					}
 				});
-			} catch (InterruptedException e) {
-				// dialog closed meanwhile
-				Thread.currentThread().interrupt();
+				container.addView(cb);
+				if (selectedSubtitle != null && selectedSubtitle.getDisplayLanguageName().equals(s.getDisplayLanguageName())) {
+					cb.setChecked(true);
+					refs[0] = cb;
+				}
 			}
-		});
-		v.findViewById(R.id.button_confirm).setOnClickListener(v1 -> {
+		}
+		dialogView.findViewById(R.id.button_confirm).setOnClickListener(v1 -> {
 			subtitleEnabled = selectedSubtitle != null;
 			prefs.setSubtitleEnabled(subtitleEnabled);
 			if (subtitleEnabled) prefs.saveSubtitleSelection(selectedSubtitle);
 			ViewUtils.paintToggle(btn, subtitleEnabled);
 			d.dismiss();
 		});
+	}
+
+	/** Fills a picker once the streams are known. Main thread. */
+	private interface PickerFiller {
+		void fill(@NonNull View dialogView, @NonNull LinearLayout container, @NonNull AlertDialog dialog,
+		          @NonNull Button button);
+	}
+
+	/** Picker dialog that shows a spinner until the streams are known, then {@code filler} adds the choices. */
+	private void showPicker(@StringRes int title, @NonNull Button button, @NonNull PickerFiller filler) {
+		View v = LayoutInflater.from(context).inflate(R.layout.quality_selector, new FrameLayout(context), false);
+		LinearLayout container = v.findViewById(R.id.quality_container);
+		ProgressBar loading = v.findViewById(R.id.loadingBar2);
+		AlertDialog d = Dialogs.builder(context).setTitle(title).setView(v).create();
+		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
+		executor.submit(() -> {
+			try {
+				streamLatch.await();
+				new Handler(Looper.getMainLooper()).post(() -> {
+					loading.setVisibility(View.GONE);
+					filler.fill(v, container, d, button);
+				});
+			} catch (InterruptedException e) {
+				// dialog closed meanwhile
+				Thread.currentThread().interrupt();
+			}
+		});
 		d.show();
 	}
+
 
 	private String formatSize(long bytes) {
 		return bytes <= 0 ? context.getString(R.string.unknown) : Formatter.formatShortFileSize(context, bytes);

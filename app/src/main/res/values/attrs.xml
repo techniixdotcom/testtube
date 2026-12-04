@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        Our own colour roles next to Material's. Every theme (themes.xml, themes_niix.xml) sets them,
-        so layouts, drawables and code use ?attr/… and follow the chosen theme.
+        Our own colour roles next to Material's. The theme (themes.xml) sets them, so layouts,
+        drawables and code use ?attr/… and follow light and dark.
     -->
 
     <!-- Brand fills: LIVE and "Now playing" badges, placeholders, video progress -->
@@ -35,7 +35,7 @@
     <attr name="ttSwipeBackground" format="color" />
     <attr name="ttSwipeContent" format="color" />
 
-    <!-- Accent on top of video (always dark): spinners. White, pink in NiiX -->
+    <!-- Accent on top of video (always dark): spinners, in the theme accent -->
     <attr name="ttOnVideoAccent" format="color" />
     <!-- Username above a comment -->
     <attr name="ttCommentAuthor" format="color" />

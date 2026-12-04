@@ -36,10 +36,6 @@ public final class QueueItem {
 		return videoId;
 	}
 
-	public void setVideoId(@Nullable String videoId) {
-		this.videoId = videoId;
-	}
-
 	@Nullable
 	public String getVideoUrl() {
 		return videoUrl;
@@ -50,25 +46,13 @@ public final class QueueItem {
 		return title;
 	}
 
-	public void setTitle(@Nullable String title) {
-		this.title = title;
-	}
-
 	@Nullable
 	public String getAuthor() {
 		return author;
 	}
 
-	public void setAuthor(@Nullable String author) {
-		this.author = author;
-	}
-
 	@Nullable
 	public String getThumbnailUrl() {
 		return thumbnailUrl;
-	}
-
-	public void setThumbnailUrl(@Nullable String thumbnailUrl) {
-		this.thumbnailUrl = thumbnailUrl;
 	}
 }

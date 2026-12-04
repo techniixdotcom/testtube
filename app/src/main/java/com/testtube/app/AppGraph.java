@@ -34,6 +34,7 @@ import com.testtube.app.downloader.core.impl.TestTubeDownloaderImpl;
 import com.testtube.app.extractor.AvatarCache;
 import com.testtube.app.extractor.DownloaderImpl;
 import com.testtube.app.extractor.ExtractionSessionScope;
+import com.testtube.app.extractor.CommentClient;
 import com.testtube.app.extractor.FeedClient;
 import com.testtube.app.extractor.InfoCache;
 import com.testtube.app.extractor.NativeAuth;
@@ -59,8 +60,11 @@ import com.testtube.app.player.sponsor.SponsorBlockManager;
 import com.testtube.app.update.UpdateManager;
 import com.testtube.app.util.Json;
 import com.testtube.app.util.NetworkWatcher;
+import com.testtube.app.util.Threads;
 
 import org.schabi.newpipe.extractor.services.youtube.YoutubeJavaScriptPlayerManager;
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper;
+import org.schabi.newpipe.extractor.utils.NativeJavaScript;
 
 import okhttp3.Cache;
 import okhttp3.ConnectionPool;
@@ -78,11 +82,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @UnstableApi
 public final class AppGraph {
@@ -117,6 +119,8 @@ public final class AppGraph {
 	private DownloaderImpl extractorDownloader;
 	private NativeAuth nativeAuth;
 	private FeedClient feedClient;
+	@Nullable
+	private CommentClient commentClient;
 	private UpdateManager updateManager;
 	private PlaylistSource playlistSource;
 	private PageSource pageSource;
@@ -177,6 +181,12 @@ public final class AppGraph {
 				}
 			});
 		}
+		background.execute(this::refreshClientVersion);
+		// stored sig/n functions into QuickJS now, not when the first video is tapped
+		background.execute(() -> {
+			youtubeExtractor(); // inits NewPipe and the function store
+			YoutubeJavaScriptPlayerManager.warmUp();
+		});
 		background.execute(() -> poTokenCoordinator().warmUp());
 		background.execute(() -> StreamHttp.warmUp(context));
 		background.execute(DecoderSupport::load);
@@ -184,18 +194,7 @@ public final class AppGraph {
 
 	@NonNull
 	public synchronized Executor executor() {
-		if (executor == null) {
-			AtomicInteger count = new AtomicInteger();
-			ThreadPoolExecutor pool = new ThreadPoolExecutor(6, 6, 30L, TimeUnit.SECONDS,
-							new LinkedBlockingQueue<>(),
-							runnable -> {
-								Thread thread = new Thread(runnable, "testtube-worker-" + count.incrementAndGet());
-								thread.setDaemon(true);
-								return thread;
-							});
-			pool.allowCoreThreadTimeOut(true);
-			executor = pool;
-		}
+		if (executor == null) executor = Threads.fixed("testtube-worker", 6);
 		return executor;
 	}
 
@@ -457,7 +456,7 @@ public final class AppGraph {
 	private void endProcessWhenClosed(int openedAtExit, int retriesLeft) {
 		// opened again, leave it
 		if (openedScreens != openedAtExit) return;
-		if (downloadsInProgress() || updateDownloading()) return;
+		if (downloadsInProgress()) return;
 		// give screens a moment to close and background work (history saves) a chance to finish.
 		// An open screen keeps us alive, slow background work doesn't, Android kills closed apps anyway.
 		if (liveScreens > 0 || backgroundBusy()) {
@@ -549,12 +548,10 @@ public final class AppGraph {
 		File[] files = context.getCacheDir().listFiles();
 		if (files != null) {
 			boolean downloading = downloadsInProgress();
-			boolean updating = updateDownloading();
 			for (File file : files) {
 				String name = file.getName();
 				// managed by their owners
 				if (SELF_MANAGED_CACHES.contains(name)) continue;
-				if (updating && UpdateManager.UPDATE_DIR.equals(name)) continue;
 				// download part files
 				if (downloading && file.isFile() && name.endsWith(".tmp")) continue;
 				deleteRecursively(file);
@@ -572,15 +569,6 @@ public final class AppGraph {
 			current = downloader;
 		}
 		return current != null && current.hasTasks();
-	}
-
-	/** An update is downloading into the cache dir. */
-	private boolean updateDownloading() {
-		UpdateManager current;
-		synchronized (this) {
-			current = updateManager;
-		}
-		return current != null && current.isDownloading();
 	}
 
 	/** Disk usage like App info counts it: whole blocks, folders too. */
@@ -722,7 +710,7 @@ public final class AppGraph {
 
 	@NonNull
 	public synchronized UpdateManager updateManager() {
-		if (updateManager == null) updateManager = new UpdateManager(okHttpClient());
+		if (updateManager == null) updateManager = new UpdateManager(context, okHttpClient());
 		return updateManager;
 	}
 
@@ -737,6 +725,15 @@ public final class AppGraph {
 			Originals.get().setLoader(feedClient::originals);
 		}
 		return feedClient;
+	}
+
+	@NonNull
+	public synchronized CommentClient commentClient() {
+		if (commentClient == null) {
+			youtubeExtractor(); // inits NewPipe
+			commentClient = new CommentClient(extractorDownloader(), nativeAuth(), executor());
+		}
+		return commentClient;
 	}
 
 	@NonNull
@@ -768,10 +765,34 @@ public final class AppGraph {
 		if (youtubeExtractor == null) {
 			youtubeExtractor = new YoutubeExtractor(extractorDownloader(), poTokenProvider(), nativeAuth(),
 							infoCache(), executor(), gson(), contentFilters());
-			// before any extraction, so the first video can use the stored functions
+			// before any extraction, so the first video can use the stored functions, and the
+			// player loads from its compiled copy instead of being parsed again
+			NativeJavaScript.setCacheDir(new File(context.getNoBackupFilesDir(), "quickjs").getAbsolutePath());
 			YoutubeJavaScriptPlayerManager.setPersistentCache(new PlayerFunctionStore(context));
+			// last launch's WEB client version: Home's first request doesn't wait for sw.js_data
+			String version = mmkv().decodeString(KEY_CLIENT_VERSION, null);
+			if (version != null && System.currentTimeMillis() - mmkv().decodeLong(KEY_CLIENT_VERSION_AT, 0L) < CLIENT_VERSION_MAX_AGE_MS) {
+				YoutubeParsingHelper.seedClientVersion(version);
+			}
 		}
 		return youtubeExtractor;
+	}
+
+	private static final String KEY_CLIENT_VERSION = "web_client_version";
+	private static final String KEY_CLIENT_VERSION_AT = "web_client_version_at";
+	/** YouTube accepts a client version for months; a few days keeps it close to current. */
+	private static final long CLIENT_VERSION_MAX_AGE_MS = 3L * 24 * 60 * 60 * 1000;
+
+	/** Extracts the current client version (one small request) and keeps it for next launch. */
+	@WorkerThread
+	private void refreshClientVersion() {
+		youtubeExtractor(); // inits NewPipe
+		YoutubeParsingHelper.refreshClientVersion();
+		String version = YoutubeParsingHelper.getExtractedClientVersion();
+		if (version != null) {
+			mmkv().encode(KEY_CLIENT_VERSION, version);
+			mmkv().encode(KEY_CLIENT_VERSION_AT, System.currentTimeMillis());
+		}
 	}
 
 	@NonNull
