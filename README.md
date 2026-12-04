@@ -48,13 +48,7 @@ Every release has two APKs. Pick one; either installs over the other and keeps y
 settings.
 
 - **TestTube** (`testtube<version>.apk`): YouTube, nothing else.
-- **TestTube+** (`testtubeplus<version>.apk`): YouTube, plus links people send you from
-  **Spotify**, **Facebook** and **SoundCloud**. A Spotify song, album or playlist plays from YouTube
-  (Spotify's own audio only plays in Spotify). Public Facebook videos and SoundCloud songs, sets and
-  albums play in the player itself, just like YouTube videos: no ads, background play, minimized or
-  in the floating window, the notification and the queue; when one ends, the queue goes on, or
-  autoplay picks a YouTube video like it. There's no browsing, searching or account on those sites:
-  only the links.
+- **TestTube+** (`testtubeplus<version>.apk`): YouTube, plus it allows you to open video/audio links from Spotify, Facebook and soundcloud.
 
 On Android 12 and newer, Android asks you once to let the app open links (Settings, Apps,
 TestTube, Open by default); the app takes you there on its first start.
