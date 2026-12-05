@@ -8,7 +8,7 @@
 
 An ad-free YouTube client for Android. No account needed: Home, search, subscriptions, the queue
 and history all work without logging in. Signing in is optional and only used if you want your own
-YouTube subscriptions.
+YouTube subscriptions or comment on videos.
 
 - **Ad-free playback**, with SponsorBlock skipping sponsor segments and an optional filter that
   hides AI-generated videos
