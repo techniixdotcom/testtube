@@ -44,21 +44,6 @@ YouTube subscriptions or comment on videos.
   <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
 </p>
 
-## Install
-
-Requires Android 8.0 or newer. Two ways to get it:
-
-- **[F-Droid](https://f-droid.org/packages/com.testtube.app/)** (once it's in F-Droid). F-Droid
-  builds TestTube from this source and keeps it up to date.
-- **[Releases](https://github.com/techniixdotcom/testtube/releases)** here on GitHub: download
-  `testtube<version>.apk`. This version says when a new release is out and opens its page.
-
-The two are signed with different keys, so switching between them means uninstalling first (which
-deletes your history and settings). A release also has `testtubeplus<version>.apk`: the same app,
-for phones that still have TestTube+, which updates to TestTube with everything kept.
-
-On Android 12 and newer, Android asks you once to let the app open links (Settings, Apps,
-TestTube, Open by default); the app takes you there on its first start.
 
 ## What it can't do
 
