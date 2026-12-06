@@ -1,5 +1,6 @@
 <h1 align="center">
-  <img src="screens/header.png" height="72" alt="TestTube" />
+  <img src="screens/testtube.png" height="72" alt="TestTube" />
+    <img src="screens/header.png" height="72" alt="TestTube" />
 </h1>
 
 <p align="center">
