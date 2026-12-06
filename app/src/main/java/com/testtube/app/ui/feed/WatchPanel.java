@@ -20,8 +20,10 @@ import com.testtube.app.extractor.VideoDetails;
 import com.testtube.app.extractor.YoutubeExtractor;
 import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.nav.TabManager;
+import com.testtube.app.player.common.PlayerPreferences;
 import com.testtube.app.util.UrlUtils;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -49,7 +51,7 @@ public final class WatchPanel {
 	@Nullable
 	private String videoId;
 	private boolean live;
-	/** External video (TestTube+): no YouTube comments, suggestions from a search. */
+	/** External video (Facebook, SoundCloud): no YouTube comments, suggestions from a search. */
 	private boolean external;
 	/** Second tab (comments or chat) selected. */
 	private boolean chatTab;
@@ -62,13 +64,15 @@ public final class WatchPanel {
 	                  @NonNull CommentClient commentClient,
 	                  @NonNull TabManager tabManager,
 	                  @NonNull ContentFilters filters,
+	                  @NonNull PlayerPreferences prefs,
 	                  @NonNull NativeBrowser.Host host) {
 		Handler handler = new Handler(Looper.getMainLooper());
 		list = root.findViewById(R.id.watch_list);
 		chatPanel = root.findViewById(R.id.watch_chat);
 		tabs = root.findViewById(R.id.watch_tabs);
 		header = new VideoDetailsSection(host);
-		suggestions = new SuggestionsSection(list, handler, extractor, feedClient, tabManager, filters, host, header);
+		suggestions = new SuggestionsSection(list, handler, extractor, feedClient, tabManager, filters, host, header,
+						id -> filters.isWatched(id) || prefs.wasRecentlyPlayed(id));
 		list.setAdapter(new ConcatAdapter(header.adapter(), suggestions.adapter()));
 		comments = new CommentsSection(root, handler, commentClient, tabManager);
 		chat = new LiveChatSection(root);
@@ -104,6 +108,7 @@ public final class WatchPanel {
 		if (!sameVideo) {
 			videoId = id;
 			header.clear();
+			suggestions.setVideo(id);
 		}
 		if (url == null || id == null) {
 			suggestions.clear();
@@ -147,6 +152,11 @@ public final class WatchPanel {
 	/** Blocked channels or watched marks changed. */
 	public void onFiltersChanged() {
 		suggestions.refreshStates();
+	}
+
+	/** The queue changed: when it plays next, the suggestions aren't labelled "Up next". */
+	public void setQueue(@NonNull List<String> videoIds) {
+		suggestions.setQueue(videoIds);
 	}
 
 	/** A channel got followed or unfollowed elsewhere. */

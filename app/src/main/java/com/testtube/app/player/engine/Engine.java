@@ -87,7 +87,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -212,12 +211,10 @@ public class Engine {
 	private final String autoSubtitleFormat;
 	private int recoveries;
 	private static final int MAX_HISTORY = 50;
-	private static final int SUGGESTION_POOL = 5;
 	private static final int SUGGESTION_RETRIES = 3;
 	/** Unplayable videos skipped in a row before we give up and show the error. */
 	private static final int MAX_UNPLAYABLE_SKIPS = 5;
 	private static final long UNPLAYABLE_SKIP_WINDOW_MS = 60_000L;
-	private static final int RECENT_AUTHORS = 3;
 	private static final long SUGGESTION_RETRY_DELAY_MS = 1500L;
 	/** When the next video gets picked, extracted and its start cached. */
 	private static final long PREFETCH_BEFORE_END_MS = 120_000L;
@@ -248,8 +245,6 @@ public class Engine {
 	private final Set<String> unplayableIds = new HashSet<>();
 	@Nullable
 	private FeedClient feedClient;
-	@NonNull
-	private final ArrayDeque<String> recentAuthors = new ArrayDeque<>();
 	@Nullable
 	private Candidate prefetchedPick;
 	@Nullable
@@ -257,7 +252,7 @@ public class Engine {
 	@Nullable
 	private String currentAuthor;
 	/**
-	 * Links of other sites' recent videos (TestTube+) by id; Back replays them from the link since
+	 * Links of other sites' recent videos by id; Back replays them from the link since
 	 * their ids aren't YouTube's.
 	 */
 	@NonNull
@@ -497,7 +492,7 @@ public class Engine {
 	}
 
 	/**
-	 * Plays a Facebook or SoundCloud item (TestTube+) in the same player with queue, autoplay, Back,
+	 * Plays a Facebook or SoundCloud item in the same player with queue, autoplay, Back,
 	 * resume position and notification working like YouTube. Not added to History, which opens
 	 * videos on YouTube.
 	 */
@@ -558,7 +553,7 @@ public class Engine {
 		player.setPlayWhenReady(playWhenReady);
 	}
 
-	/** An external video is playing (TestTube+). */
+	/** An external video (Facebook, SoundCloud) is playing. */
 	public boolean isExternal() {
 		return ExternalIds.isExternal(videoId);
 	}
@@ -887,12 +882,20 @@ public class Engine {
 	}
 
 	/**
-	 * Autoplay: next suggestion (extractor, YouTube's "next", a search, Home).
+	 * Autoplay: what the watch screen shows first under "Up next", else its own pick from the next
+	 * suggestion source that has any (extractor, YouTube's "next", a search, Home).
 	 * @param manual user pressed next; false when the video ended
 	 */
 	private void autoplaySuggestion(@Nullable String fromId, boolean manual) {
 		String sourceId = fromId != null ? fromId : videoId;
 		if (sourceId == null) return;
+		Candidate shown = shownNext(sourceId);
+		if (shown != null) {
+			// exactly what the watch screen shows under "Up next"
+			prefetchedPick = null;
+			startNext(shown);
+			return;
+		}
 		if (prefetchedPick != null && sourceId.equals(prefetchedFor)) {
 			// already picked and preloaded, go
 			Candidate pick = prefetchedPick;
@@ -905,7 +908,26 @@ public class Engine {
 	}
 
 	/** A possible next video. */
-	private record Candidate(@NonNull String id, @Nullable String author) {
+	private record Candidate(@NonNull String id) {
+	}
+
+	/**
+	 * The first video the watch screen lists under "Up next" for {@code sourceId}, or null when it
+	 * shows none (closed, a playlist, still loading). Its own pick is only for then.
+	 */
+	@Nullable
+	private Candidate shownNext(@NonNull String sourceId) {
+		for (FeedItem item : tabManager.upNext(sourceId)) {
+			String id = item.videoId();
+			if (id == null || id.equals(sourceId) || unplayableIds.contains(id) || seen(id)) continue;
+			return new Candidate(id);
+		}
+		return null;
+	}
+
+	/** Watched or played lately: never played next on its own. */
+	private boolean seen(@NonNull String id) {
+		return contentFilters.isWatched(id) || prefs.wasRecentlyPlayed(id);
 	}
 
 	public void setFeedClient(@Nullable FeedClient feedClient) {
@@ -950,10 +972,10 @@ public class Engine {
 			List<Candidate> found = new ArrayList<>();
 			if (related != null) {
 				for (RelatedVideo video : related) {
-					found.add(new Candidate(video.id(), video.uploaderName()));
+					found.add(new Candidate(video.id()));
 				}
 			}
-			if (hasOther(found, sourceId)) {
+			if (hasUnseen(found, sourceId)) {
 				done.accept(found);
 				return;
 			}
@@ -963,7 +985,7 @@ public class Engine {
 				return;
 			}
 			fromFeed(feed.related(sourceId), sourceId, token, related2 -> {
-				if (!related2.isEmpty()) {
+				if (hasUnseen(related2, sourceId)) {
 					done.accept(related2);
 					return;
 				}
@@ -981,7 +1003,7 @@ public class Engine {
 			return;
 		}
 		fromFeed(feed.search(query, null), sourceId, token, similar -> {
-			if (!similar.isEmpty()) {
+			if (hasUnseen(similar, sourceId)) {
 				done.accept(similar);
 				return;
 			}
@@ -999,7 +1021,7 @@ public class Engine {
 					if (item.kind() != FeedItem.Kind.VIDEO || item.live() || item.videoId() == null) continue;
 					if (item.videoId().equals(sourceId)) continue;
 					if (contentFilters.hides(item.author(), item.authorUrl(), ContentFilters.Scope.EVERYWHERE)) continue;
-					found.add(new Candidate(item.videoId(), item.author()));
+					found.add(new Candidate(item.videoId()));
 				}
 			} else if (error != null) {
 				Log.w(TAG, "feed suggestions unavailable videoId=" + sourceId, error);
@@ -1008,11 +1030,8 @@ public class Engine {
 		}));
 	}
 
-	private static boolean hasOther(@NonNull List<Candidate> found, @NonNull String sourceId) {
-		for (Candidate candidate : found) {
-			if (!candidate.id().equals(sourceId)) return true;
-		}
-		return false;
+	private boolean hasUnseen(@NonNull List<Candidate> found, @NonNull String sourceId) {
+		return pickSuggestion(sourceId, found) != null;
 	}
 
 	private void playSuggestion(@NonNull String sourceId, @NonNull List<Candidate> found, boolean manual) {
@@ -1028,48 +1047,16 @@ public class Engine {
 	}
 
 	private void startNext(@NonNull Candidate pick) {
-		recordAuthor(pick.author());
 		tabManager.playInWatch(Constant.HOME_URL + "/watch?v=" + pick.id());
 	}
 
-	private void recordAuthor(@Nullable String author) {
-		if (author == null || author.isBlank()) return;
-		recentAuthors.remove(author);
-		recentAuthors.addFirst(author);
-		while (recentAuthors.size() > RECENT_AUTHORS) recentAuthors.removeLast();
-	}
-
-	/**
-	 * Random pick from the top suggestions, preferring unwatched, not recently played, and another
-	 * channel. Falls back to anything.
-	 */
+	/** The most related suggestion not watched or played lately; null if every one was. */
 	@Nullable
 	private Candidate pickSuggestion(@NonNull String sourceId, @NonNull List<Candidate> found) {
-		List<Candidate> pool = new ArrayList<>();
-		Set<String> seen = new HashSet<>();
 		for (Candidate candidate : found) {
-			if (candidate.id().equals(sourceId) || !seen.add(candidate.id())) continue;
-			pool.add(candidate);
-			if (pool.size() >= SUGGESTION_POOL * 3) break;
+			if (!candidate.id().equals(sourceId) && !seen(candidate.id())) return candidate;
 		}
-		if (pool.isEmpty()) return null;
-		List<Candidate> fresh = new ArrayList<>();
-		List<Candidate> unwatched = new ArrayList<>();
-		List<Candidate> notRecent = new ArrayList<>();
-		for (Candidate candidate : pool) {
-			if (prefs.wasRecentlyPlayed(candidate.id())) continue;
-			notRecent.add(candidate);
-			if (contentFilters.isWatched(candidate.id())) continue;
-			unwatched.add(candidate);
-			String author = candidate.author();
-			boolean sameChannel = author != null && (recentAuthors.contains(author) || author.equals(currentAuthor));
-			if (!sameChannel) fresh.add(candidate);
-		}
-		List<Candidate> chosen = !fresh.isEmpty() ? fresh
-						: !unwatched.isEmpty() ? unwatched
-						: !notRecent.isEmpty() ? notRecent : pool;
-		List<Candidate> top = chosen.subList(0, Math.min(chosen.size(), SUGGESTION_POOL));
-		return top.get(ThreadLocalRandom.current().nextInt(top.size()));
+		return null;
 	}
 
 	/**
@@ -1090,6 +1077,11 @@ public class Engine {
 			return;
 		}
 		if (tabManager.watchHasPlaylist()) return;
+		Candidate shown = shownNext(sourceId);
+		if (shown != null) {
+			rememberPrefetch(sourceId, shown);
+			return;
+		}
 		gatherSuggestions(sourceId, autoplayToken, found -> rememberPrefetch(sourceId, pickSuggestion(sourceId, found)));
 	}
 
@@ -1112,7 +1104,7 @@ public class Engine {
 		// details are a few KB and always fetched; the first seconds only if the cache setting allows
 		extractor.getInfo(url, new ExtractionSession().setBackground(true)).whenComplete((details, error) -> {
 			if (error != null || details == null || !id.equals(preloadTarget)) return;
-			if (!AppSettings.videoCache().preloadsNext) return;
+			if (!AppSettings.cacheSize().preloadsNext()) return;
 			UnaryOperator<PlaybackDetails> selector = planSelector;
 			try {
 				preloader.preload(selector != null ? selector.apply(details) : details);

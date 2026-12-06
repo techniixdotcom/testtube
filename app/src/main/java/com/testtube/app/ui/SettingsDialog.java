@@ -20,6 +20,7 @@ import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -115,6 +116,14 @@ final class SettingsDialog {
 						R.string.setting_channel_pages_summary, AppSettings.fullChannelPages());
 		MaterialSwitch aiFilter = form.toggle(feeds, R.string.setting_ai_filter, R.string.setting_ai_filter_summary,
 						aiChannels.isEnabled());
+		if (!welcome) {
+			View aiAllowed = form.value(feeds, R.string.setting_ai_allowed, R.string.setting_ai_allowed_summary,
+							String.valueOf(filters.aiAllowedChannels().size()));
+			TextView aiAllowedCount = aiAllowed.findViewById(R.id.setting_value);
+			// applies right away; lists catch up when settings close
+			aiAllowed.setOnClickListener(v -> AiExceptionsDialog.show(activity, filters,
+							() -> aiAllowedCount.setText(String.valueOf(filters.aiAllowedChannels().size()))));
+		}
 
 		// 12+: whether other apps' links open here (system setting)
 		if (!welcome && LinkDefaults.supported()) {
@@ -149,26 +158,31 @@ final class SettingsDialog {
 						R.string.setting_minimize_summary, new Boolean[]{false, true},
 						new int[]{R.string.minimize_bottom_bar, R.string.minimize_floating}, AppSettings.floatingPlayer());
 
-		AppSettings.VideoCache[] cacheValues = AppSettings.VideoCache.values();
+		AppSettings.CacheSize[] cacheValues = AppSettings.CacheSize.values();
 		int[] cacheLabels = new int[cacheValues.length];
 		int[] cacheShortLabels = new int[cacheValues.length];
 		for (int i = 0; i < cacheValues.length; i++) {
 			cacheLabels[i] = cacheValues[i].label;
 			cacheShortLabels[i] = cacheValues[i].shortLabel;
 		}
-		ChoiceRow<AppSettings.VideoCache> videoCache = new ChoiceRow<>(form, playback, R.string.setting_video_cache,
-						R.string.setting_video_cache_summary, cacheValues, cacheLabels, cacheShortLabels,
-						AppSettings.videoCache());
+		ChoiceRow<AppSettings.CacheSize> cacheLimit = new ChoiceRow<>(form, playback, R.string.setting_cache_size,
+						R.string.setting_cache_size_summary, cacheValues, cacheLabels, cacheShortLabels,
+						AppSettings.cacheSize());
 
 		View clearCache = form.value(playback, R.string.setting_clear_cache, R.string.setting_clear_cache_summary,
 						PENDING_SIZE);
 		TextView cacheSize = clearCache.findViewById(R.id.setting_value);
-		showCacheSize(activity, cacheSize);
+		// last measured, main thread only; null while measuring
+		AppGraph.CacheUsage[] usage = new AppGraph.CacheUsage[1];
+		showCacheSize(activity, cacheSize, usage, false);
 		clearCache.setOnClickListener(v -> Dialogs.builder(activity)
 						.setTitle(R.string.setting_clear_cache)
-						.setMessage(activity.getString(R.string.clear_cache_confirm, cacheSize.getText()))
+						.setMessage(clearMessage(activity, cacheSize.getText(), usage[0]))
 						.setNegativeButton(R.string.cancel, null)
-						.setPositiveButton(R.string.clear, (dialog, which) -> clearCache(activity, cacheSize))
+						.setPositiveButton(R.string.clear, (dialog, which) -> {
+							clearHistory(activity, filters);
+							showCacheSize(activity, cacheSize, usage, true);
+						})
 						.show());
 		MaterialSwitch clearOnExit = form.toggle(playback, R.string.setting_clear_cache_on_exit,
 						R.string.setting_clear_cache_on_exit_summary, AppSettings.clearCacheOnExit());
@@ -205,15 +219,18 @@ final class SettingsDialog {
 		MaterialSwitch commenting = form.toggle(comments, R.string.setting_commenting,
 						R.string.setting_commenting_summary, AppSettings.commentingEnabled());
 
-		ViewGroup app = form.section(R.string.settings_section_updates);
-		MaterialSwitch autoUpdate = form.toggle(app, R.string.update_auto, R.string.update_auto_summary,
-						updates.autoCheckEnabled());
-		MaterialSwitch prereleases = form.toggle(app, R.string.setting_prereleases,
+		// F-Droid's builds get their updates from F-Droid
+		ViewGroup app = UpdateManager.available() ? form.section(R.string.settings_section_updates) : null;
+		MaterialSwitch autoUpdate = app == null ? null : form.toggle(app, R.string.update_auto,
+						R.string.update_auto_summary, updates.autoCheckEnabled());
+		MaterialSwitch prereleases = app == null ? null : form.toggle(app, R.string.setting_prereleases,
 						R.string.setting_prereleases_summary, updates.prereleasesEnabled());
-		// saved now so "Check for updates" below already uses it
-		prereleases.setOnCheckedChangeListener((button, checked) -> updates.setPrereleases(checked));
-		if (!welcome) {
-			form.value(app, R.string.update_check_now, 0, "").setOnClickListener(v -> updates.check(activity, true));
+		if (app != null) {
+			// saved now so "Check for updates" below already uses it
+			prereleases.setOnCheckedChangeListener((button, checked) -> updates.setPrereleases(checked));
+			if (!welcome) {
+				form.value(app, R.string.update_check_now, 0, "").setOnClickListener(v -> updates.check(activity, true));
+			}
 		}
 
 		View header = inflater.inflate(R.layout.dialog_settings_header, null, false);
@@ -240,9 +257,9 @@ final class SettingsDialog {
 							prefs.setQuality(false, wifi.quality);
 							prefs.setQuality(true, mobile.quality);
 							AppSettings.setFloatingPlayer(minimizeTo.value);
-							if (videoCache.value != AppSettings.videoCache()) {
-								AppSettings.setVideoCache(videoCache.value);
-								AppGraph.of(activity).applyVideoCacheSize();
+							if (cacheLimit.value != AppSettings.cacheSize()) {
+								AppSettings.setCacheSize(cacheLimit.value);
+								AppGraph.of(activity).applyCacheSize();
 							}
 							AppSettings.setClearCacheOnExit(clearOnExit.isChecked());
 							// applies from the next video (the current one keeps its streams)
@@ -251,8 +268,8 @@ final class SettingsDialog {
 							AppSettings.setGesturesEnabled(customGestures.isChecked());
 							AppSettings.setGestures(left.value, right.value, horizontal.value, doubleTap.value);
 							AppSettings.setCommentingEnabled(commenting.isChecked());
-							updates.setAutoCheck(autoUpdate.isChecked());
-							updates.setPrereleases(prereleases.isChecked());
+							if (autoUpdate != null) updates.setAutoCheck(autoUpdate.isChecked());
+							if (prereleases != null) updates.setPrereleases(prereleases.isChecked());
 							if (shortsChanged) onShortsChanged.run();
 							AppSettings.Theme previousTheme = AppSettings.theme();
 							AppSettings.setTheme(theme.value);
@@ -335,30 +352,46 @@ final class SettingsDialog {
 	private static final float MORE_ARROW_DP = 40f;
 	private static final float MORE_ARROW_PADDING_DP = 6f;
 
-	private static void showCacheSize(@NonNull Activity activity, @NonNull TextView view) {
+	/**
+	 * Measures the cache in the background and shows its size. With {@code clear} first clears the
+	 * WebView cache (main thread) and then our caches; downloads, history, queue, sign-in and
+	 * settings stay.
+	 */
+	private static void showCacheSize(@NonNull Activity activity, @NonNull TextView view,
+	                                  @NonNull AppGraph.CacheUsage[] usage, boolean clear) {
 		AppGraph app = AppGraph.of(activity);
+		if (clear) app.clearMainThreadCaches();
+		usage[0] = null;
+		view.setText(PENDING_SIZE);
 		app.executor().execute(() -> {
-			long bytes = app.cacheSize();
-			activity.runOnUiThread(() -> view.setText(Formatter.formatFileSize(activity, bytes)));
+			if (clear) app.clearCaches();
+			AppGraph.CacheUsage measured = app.cacheUsage();
+			activity.runOnUiThread(() -> {
+				usage[0] = measured;
+				view.setText(Formatter.formatFileSize(activity, measured.total()));
+				if (clear) ToastUtils.show(activity, R.string.cache_cleared);
+			});
 		});
 	}
 
-	/**
-	 * Clears the WebView cache (main thread) then our caches in the background. Downloads, history,
-	 * queue, sign-in and settings stay.
-	 */
-	private static void clearCache(@NonNull Activity activity, @NonNull TextView sizeView) {
+	/** Watch history, watched marks and the queue, which Clear cache empties too. Main thread. */
+	private static void clearHistory(@NonNull Activity activity, @NonNull ContentFilters filters) {
 		AppGraph app = AppGraph.of(activity);
-		app.clearMainThreadCaches();
-		sizeView.setText(PENDING_SIZE);
-		app.executor().execute(() -> {
-			app.clearCaches();
-			long bytes = app.cacheSize();
-			activity.runOnUiThread(() -> {
-				sizeView.setText(Formatter.formatFileSize(activity, bytes));
-				ToastUtils.show(activity, R.string.cache_cleared);
-			});
-		});
+		app.watchHistory().clear();
+		app.queueRepository().clear();
+		filters.clearWatched();
+	}
+
+	/** The total, and once measured what it's made of. */
+	@NonNull
+	private static String clearMessage(@NonNull Activity activity, @NonNull CharSequence total,
+	                                   @Nullable AppGraph.CacheUsage usage) {
+		String message = activity.getString(R.string.clear_cache_confirm, total);
+		if (usage == null) return message;
+		return message + "\n\n" + activity.getString(R.string.clear_cache_breakdown,
+						Formatter.formatFileSize(activity, usage.video()),
+						Formatter.formatFileSize(activity, usage.pictures()),
+						Formatter.formatFileSize(activity, usage.other()));
 	}
 
 	private static void enable(@NonNull View row, @NonNull Slider slider, boolean enabled) {

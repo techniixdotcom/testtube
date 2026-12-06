@@ -24,17 +24,6 @@ android {
     }
 
     targetProjectPath = ":app"
-
-    // the app's editions, so each one is recorded
-    flavorDimensions += "edition"
-    productFlavors {
-        create("standard") {
-            dimension = "edition"
-        }
-        create("plus") {
-            dimension = "edition"
-        }
-    }
 }
 
 baselineProfile {

@@ -189,7 +189,7 @@ public final class ShortsEngine {
 	/** Caches the first seconds of a Short further down. Skipped if the cache setting says no preload. */
 	public void warm(@NonNull PlaybackDetails details) {
 		String id = details.video().getId();
-		if (id == null || id.equals(standbyId) || !AppSettings.videoCache().preloadsNext) return;
+		if (id == null || id.equals(standbyId) || !AppSettings.cacheSize().preloadsNext()) return;
 		warmer.enqueue(id, plan(details));
 	}
 

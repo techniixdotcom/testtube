@@ -1,0 +1,17 @@
+{
+  "contents": {
+    "twoColumnWatchNextResults": {
+      "results": { "results": { "contents": [] } }
+    }
+  },
+  "playerOverlays": {
+    "playerOverlayRenderer": {
+      "autoplay": {
+        "playerOverlayAutoplayRenderer": {
+          "title": { "simpleText": "Next up" },
+          "videoId": "overlayVid02"
+        }
+      }
+    }
+  }
+}

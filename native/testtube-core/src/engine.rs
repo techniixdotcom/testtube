@@ -30,6 +30,12 @@ const CALL_TIMEOUT_MS: u64 = 3_000;
 /// Parsing and running a whole player file: a few hundred ms on a slow phone, so this only stops
 /// a stuck one, without failing a slow but healthy load over to Rhino.
 const LOAD_TIMEOUT_MS: u64 = 20_000;
+/// [`Engine::run_isolated`]: yt-dlp's solver parsing a whole player in JavaScript takes seconds
+/// on a desktop and several times that on a slow phone; this only stops a stuck one.
+const ISOLATED_TIMEOUT_MS: u64 = 180_000;
+/// The solver's parser recurses deeply; its own runtime gets more room than the shared one. The
+/// Java thread that calls it asks for a bigger stack to match.
+const ISOLATED_STACK_LIMIT: usize = 2 * 1024 * 1024;
 
 #[derive(Debug)]
 pub struct JsError(pub String);
@@ -62,9 +68,13 @@ pub struct Engine {
 
 impl Engine {
     pub fn new() -> JsResult<Self> {
+        Self::with_stack_limit(STACK_LIMIT)
+    }
+
+    fn with_stack_limit(stack_limit: usize) -> JsResult<Self> {
         let runtime = Runtime::new().map_err(err)?;
         runtime.set_memory_limit(MEMORY_LIMIT);
-        runtime.set_max_stack_size(STACK_LIMIT);
+        runtime.set_max_stack_size(stack_limit);
         let deadline = Arc::new(AtomicU64::new(0));
         let epoch = Instant::now();
         let watched = deadline.clone();
@@ -118,6 +128,18 @@ impl Engine {
         self.arm(CALL_TIMEOUT_MS);
         let result = Self::call_in(&self.sources[index], function_name, args);
         self.disarm();
+        result
+    }
+
+    /// A one-off run too slow for the shared engine (yt-dlp's solver parsing a whole player): its
+    /// own runtime, dropped right after, so it neither waits for nor blocks the shared one and
+    /// its memory is freed at once. Big code is still kept compiled on disk like any other.
+    pub fn run_isolated(code: &str, function_name: &str, args: &[String]) -> JsResult<String> {
+        let mut engine = Self::with_stack_limit(ISOLATED_STACK_LIMIT)?;
+        let index = engine.source_index(code)?;
+        engine.arm(ISOLATED_TIMEOUT_MS);
+        let result = Self::call_in(&engine.sources[index], function_name, args);
+        engine.disarm();
         result
     }
 
@@ -292,4 +314,52 @@ fn run_bytecode(ctx: &Ctx, compiled: &[u8]) -> JsResult<()> {
 
 fn err(e: impl std::fmt::Display) -> JsError {
     JsError(e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn isolated_run_returns_the_result() {
+        let out = Engine::run_isolated("function f(a, b) { return a + '-' + b; }", "f", &["x".into(), "y".into()]);
+        assert_eq!(out.unwrap(), "x-y");
+    }
+
+    #[test]
+    fn isolated_run_reports_exceptions() {
+        let out = Engine::run_isolated("function f() { throw new Error('nope'); }", "f", &[]);
+        assert!(out.unwrap_err().0.contains("nope"));
+    }
+
+    #[test]
+    fn isolated_run_leaves_the_shared_engine_alone() {
+        let mut shared = Engine::new().unwrap();
+        shared.load("function g() { return 'shared'; }").unwrap();
+        Engine::run_isolated("function f() { return 1; }", "f", &[]).unwrap();
+        assert_eq!(shared.loaded(), 1);
+        assert_eq!(shared.run("function g() { return 'shared'; }", "g", &[]).unwrap(), "shared");
+    }
+
+    #[test]
+    fn isolated_run_allows_deep_recursion() {
+        // deeper than the shared engine's stack allows, like the solver's parser on a big player;
+        // on a thread with room to spare, as Java gives it
+        let code = "function d(n) { return n === 0 ? 0 : 1 + d(n - 1); } function f(n) { return d(+n); }";
+        let (depth, isolated) = std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                let mut shared = Engine::new().unwrap();
+                // the first depth the shared engine refuses (frame sizes differ by build)
+                let mut depth = 250;
+                while depth < 1_000_000 && shared.run(code, "f", &[depth.to_string()]).is_ok() {
+                    depth *= 2;
+                }
+                (depth, Engine::run_isolated(code, "f", &[depth.to_string()]))
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+        assert_eq!(isolated.unwrap(), depth.to_string());
+    }
 }

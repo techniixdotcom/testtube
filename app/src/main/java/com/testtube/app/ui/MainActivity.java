@@ -243,6 +243,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		viewModel.getState().observe(this, state -> {
 			renderQueueSheet(state);
 			if (libraryScreen != null) libraryScreen.renderQueue(state.items(), state.videoId());
+			if (watchPanel != null) watchPanel.setQueue(queueIds(state.items()));
 		});
 
 		setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
@@ -390,7 +391,8 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		watchContainer = findViewById(R.id.watch_container);
 		View watchView = getLayoutInflater().inflate(R.layout.view_watch, (ViewGroup) watchContainer, true);
 		watchPanel = new WatchPanel(watchView, youtubeExtractor, app.feedClient(), app.commentClient(), tabManager,
-						contentFilters, feedHost);
+						contentFilters, app.playerPreferences(), feedHost);
+		watchPanel.setQueue(queueIds(uiState().items()));
 		pageContainer = findViewById(R.id.page_container);
 		View pageView = getLayoutInflater().inflate(R.layout.view_page, (ViewGroup) pageContainer, true);
 		pageScreen = new PageScreen(pageView, app.pageSource(), contentFilters, feedHost, visible -> updateContainers());
@@ -953,7 +955,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (url != null && url.regionMatches(true, 0, "http://", 0, 7)) {
 			url = "https://" + url.substring(7);
 		}
-		// TestTube+ also opens Spotify, Facebook and SoundCloud links
+		// Spotify, Facebook and SoundCloud links too
 		if (url != null && !isDownloadAction && !UrlUtils.isYoutubeLink(url) && ExtraLinks.isSupported(url)) {
 			ExtraLinks.open(this, url, linkTarget);
 			return;
@@ -1227,6 +1229,15 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 						player.getVideoId(),
 						player.getLoopMode(),
 						player.isInMiniPlayer());
+	}
+
+	@NonNull
+	private static List<String> queueIds(@NonNull List<QueueItem> items) {
+		List<String> ids = new ArrayList<>(items.size());
+		for (QueueItem item : items) {
+			if (item.getVideoId() != null) ids.add(item.getVideoId());
+		}
+		return ids;
 	}
 
 	private void renderQueueSheet(@NonNull MainActivityViewModel.UiState state) {

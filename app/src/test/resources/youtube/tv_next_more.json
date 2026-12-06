@@ -1,0 +1,180 @@
+{
+ "responseContext": {},
+ "continuationContents": {
+  "horizontalListContinuation": {
+   "items": [
+    {
+     "tileRenderer": {
+      "style": "TILE_STYLE_YTLR_DEFAULT",
+      "header": {
+       "tileHeaderRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "url": "https://i.ytimg.com/vi/tvMore00009/mqdefault.jpg",
+           "width": 320,
+           "height": 180
+          }
+         ]
+        },
+        "thumbnailOverlays": [
+         {
+          "thumbnailOverlayTimeStatusRenderer": {
+           "style": "DEFAULT",
+           "text": {
+            "simpleText": "7:41"
+           }
+          }
+         }
+        ]
+       }
+      },
+      "metadata": {
+       "tileMetadataRenderer": {
+        "title": {
+         "simpleText": "More one"
+        },
+        "lines": [
+         {
+          "lineRenderer": {
+           "items": [
+            {
+             "lineItemRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Music Channel",
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseId": "UC7eAfUjR9gdIjoaoQaS0W-A",
+                   "canonicalBaseUrl": "/@x"
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            }
+           ]
+          }
+         },
+         {
+          "lineRenderer": {
+           "items": [
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "1.2M views"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "•"
+              }
+             }
+            },
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "3 weeks ago"
+              }
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      "onSelectCommand": {
+       "watchEndpoint": {
+        "videoId": "tvMore00009"
+       }
+      },
+      "contentId": "tvMore00009",
+      "contentType": "TILE_CONTENT_TYPE_VIDEO"
+     }
+    },
+    {
+     "tileRenderer": {
+      "style": "TILE_STYLE_YTLR_DEFAULT",
+      "header": {
+       "tileHeaderRenderer": {
+        "thumbnail": {
+         "thumbnails": [
+          {
+           "url": "https://i.ytimg.com/vi/currentVid1/mqdefault.jpg",
+           "width": 320,
+           "height": 180
+          }
+         ]
+        },
+        "thumbnailOverlays": [
+         {
+          "thumbnailOverlayTimeStatusRenderer": {
+           "style": "DEFAULT",
+           "text": {
+            "simpleText": "1:00"
+           }
+          }
+         }
+        ]
+       }
+      },
+      "metadata": {
+       "tileMetadataRenderer": {
+        "title": {
+         "simpleText": "The video playing"
+        },
+        "lines": [
+         {
+          "lineRenderer": {
+           "items": [
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "x"
+              }
+             }
+            }
+           ]
+          }
+         },
+         {
+          "lineRenderer": {
+           "items": [
+            {
+             "lineItemRenderer": {
+              "text": {
+               "simpleText": "1 view"
+              }
+             }
+            }
+           ]
+          }
+         }
+        ]
+       }
+      },
+      "onSelectCommand": {
+       "watchEndpoint": {
+        "videoId": "currentVid1"
+       }
+      },
+      "contentId": "currentVid1",
+      "contentType": "TILE_CONTENT_TYPE_VIDEO"
+     }
+    }
+   ],
+   "continuations": [
+    {
+     "nextContinuationData": {
+      "continuation": "tvMoreToken2"
+     }
+    }
+   ]
+  }
+ }
+}

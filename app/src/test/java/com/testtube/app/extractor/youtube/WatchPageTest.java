@@ -39,4 +39,19 @@ public class WatchPageTest {
 	public void removedVideoHasNoSummary() throws Exception {
 		assertNull(WatchPage.parse(Fixtures.json("watch_removed.json")));
 	}
+
+	@Test
+	public void autoplayFromTheSetFirst() throws Exception {
+		assertEquals("nextVideo01", WatchPage.autoplayId(Fixtures.json("watch_autoplay_set.json")));
+	}
+
+	@Test
+	public void autoplayFromThePlayerOverlay() throws Exception {
+		assertEquals("overlayVid02", WatchPage.autoplayId(Fixtures.json("watch_autoplay_overlay.json")));
+	}
+
+	@Test
+	public void noAutoplayNamed() throws Exception {
+		assertNull(WatchPage.autoplayId(Fixtures.json("watch_next.json")));
+	}
 }

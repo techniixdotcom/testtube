@@ -69,6 +69,11 @@ pub fn run(code: &str, function_name: &str, args: &[String]) -> JsResult<String>
     engine()?.as_mut().expect("engine").run(code, function_name, args)
 }
 
+/// See [`Engine::run_isolated`]; doesn't touch the shared engine or its lock.
+pub fn run_isolated(code: &str, function_name: &str, args: &[String]) -> JsResult<String> {
+    Engine::run_isolated(code, function_name, args)
+}
+
 /// Where compiled player code is kept between app starts (see [`bytecode`]); `None` turns it off.
 pub fn set_cache_dir(dir: Option<std::path::PathBuf>) {
     bytecode::set_dir(dir);
@@ -162,6 +167,27 @@ pub extern "system" fn Java_org_schabi_newpipe_extractor_utils_NativeJavaScript_
                 Some(result) => Ok(env.new_string(result)?),
                 None => Ok(JString::null()),
             }
+        })
+        .resolve::<ThrowRuntimeExAndDefault>()
+}
+
+/// `static native String nativeRunIsolated(String code, String functionName, String[] args)`:
+/// a slow one-off run in its own runtime (see [`Engine::run_isolated`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_org_schabi_newpipe_extractor_utils_NativeJavaScript_nativeRunIsolated<'caller>(
+    mut unowned_env: EnvUnowned<'caller>,
+    _class: JClass<'caller>,
+    code: JString<'caller>,
+    function_name: JString<'caller>,
+    args: JObjectArray<'caller, JString<'caller>>,
+) -> JString<'caller> {
+    unowned_env
+        .with_env(|env| -> CoreResult<JString<'caller>> {
+            let code = string(env, &code)?;
+            let function_name = string(env, &function_name)?;
+            let values = string_array(env, &args)?;
+            let result = run_isolated(&code, &function_name, &values)?;
+            Ok(env.new_string(result)?)
         })
         .resolve::<ThrowRuntimeExAndDefault>()
 }
@@ -266,8 +292,8 @@ pub extern "system" fn Java_org_schabi_newpipe_extractor_utils_NativeJavaScript_
     _unowned_env: EnvUnowned<'caller>,
     _class: JClass<'caller>,
 ) -> jint {
-    // 2: nativeSetCacheDir
-    2
+    // 2: nativeSetCacheDir, 3: nativeRunIsolated
+    3
 }
 
 /// `static native int nativeVersion()` (NativeRegex)

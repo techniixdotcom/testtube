@@ -1,0 +1,1009 @@
+{
+ "responseContext": {},
+ "contents": {
+  "singleColumnWatchNextResults": {
+   "results": {
+    "results": {
+     "contents": [
+      {
+       "itemSectionRenderer": {
+        "contents": [
+         {
+          "videoMetadataRenderer": {
+           "title": {
+            "simpleText": "The video playing"
+           }
+          }
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "pivot": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "shelfRenderer": {
+        "headerRenderer": {
+         "shelfHeaderRenderer": {
+          "title": {
+           "simpleText": "Up next"
+          },
+          "icon": {
+           "iconType": "PLAYLISTS"
+          }
+         }
+        },
+        "content": {
+         "horizontalListRenderer": {
+          "items": [
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/plVideo0001/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "3:33"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "From the playlist"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Music Channel",
+                        "navigationEndpoint": {
+                         "browseEndpoint": {
+                          "browseId": "UC7eAfUjR9gdIjoaoQaS0W-A",
+                          "canonicalBaseUrl": "/@x"
+                         }
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "1K views"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "plVideo0001",
+               "playlistId": "PLxyz"
+              }
+             },
+             "contentId": "plVideo0001",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           }
+          ],
+          "continuations": [
+           {
+            "reloadContinuationData": {
+             "continuation": "plReload"
+            }
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "shelfRenderer": {
+        "headerRenderer": {
+         "shelfHeaderRenderer": {
+          "title": {
+           "simpleText": "Suggestions"
+          }
+         }
+        },
+        "content": {
+         "horizontalListRenderer": {
+          "items": [
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvVideo0001/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "4:36:02"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Full album live"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Music Channel",
+                        "navigationEndpoint": {
+                         "browseEndpoint": {
+                          "browseId": "UC7eAfUjR9gdIjoaoQaS0W-A",
+                          "canonicalBaseUrl": "/@x"
+                         }
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "badge": {
+                      "metadataBadgeRenderer": {
+                       "style": "BADGE_STYLE_TYPE_SIMPLE",
+                       "label": "x"
+                      }
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "81K views"
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "•"
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "4 months ago"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvVideo0001"
+              }
+             },
+             "contentId": "tvVideo0001",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/currentVid1/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "3:00"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "The video playing"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Music Channel",
+                        "navigationEndpoint": {
+                         "browseEndpoint": {
+                          "browseId": "UC7eAfUjR9gdIjoaoQaS0W-A",
+                          "canonicalBaseUrl": "/@x"
+                         }
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "1M views"
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "•"
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "1 year ago"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "currentVid1"
+              }
+             },
+             "contentId": "currentVid1",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvLive00002/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "LIVE"
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Radio stream"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Radio"
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "2.5K watching"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvLive00002"
+              }
+             },
+             "contentId": "tvLive00002",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_SHORTS",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvShort0003/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "SHORTS"
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "A Short"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Shorts maker"
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "5M views"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "reelWatchEndpoint": {
+               "videoId": "tvShort0003"
+              }
+             },
+             "contentId": "tvShort0003",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvMember004/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "10:00"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Members only"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Club"
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "badge": {
+                      "metadataBadgeRenderer": {
+                       "style": "BADGE_STYLE_TYPE_MEMBERS_ONLY",
+                       "label": "x"
+                      }
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "3 days ago"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvMember004"
+              }
+             },
+             "contentId": "tvMember004",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/RDtvMix0005/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": []
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "My mix"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "YouTube"
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvVideo0001",
+               "playlistId": "RDtvMix0005"
+              }
+             },
+             "contentId": "RDtvMix0005",
+             "contentType": "TILE_CONTENT_TYPE_PLAYLIST"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_ROUND",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/UCchannel06/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": []
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Some channel"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "@channel"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "1.36M subscribers"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "browseEndpoint": {
+               "browseId": "UCchannel06"
+              }
+             },
+             "contentId": "UCchannel06",
+             "contentType": "TILE_CONTENT_TYPE_CHANNEL"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvVideo0001/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "4:36:02"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Full album live (again)"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Music Channel",
+                        "navigationEndpoint": {
+                         "browseEndpoint": {
+                          "browseId": "UC7eAfUjR9gdIjoaoQaS0W-A",
+                          "canonicalBaseUrl": "/@x"
+                         }
+                        }
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "81K views"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvVideo0001"
+              }
+             },
+             "contentId": "tvVideo0001",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvVideo0007/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "12:05"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Second song"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "Plain Author"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "98K views"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvVideo0007"
+              }
+             },
+             "contentId": "tvVideo0007",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           },
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "onSelectCommand": {
+              "openPopupAction": {}
+             }
+            }
+           }
+          ],
+          "continuations": [
+           {
+            "nextContinuationData": {
+             "continuation": "tvMoreToken1"
+            }
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "shelfRenderer": {
+        "headerRenderer": {
+         "shelfHeaderRenderer": {
+          "title": {
+           "simpleText": "Related"
+          }
+         }
+        },
+        "content": {
+         "horizontalListRenderer": {
+          "items": [
+           {
+            "tileRenderer": {
+             "style": "TILE_STYLE_YTLR_DEFAULT",
+             "header": {
+              "tileHeaderRenderer": {
+               "thumbnail": {
+                "thumbnails": [
+                 {
+                  "url": "https://i.ytimg.com/vi/tvRelated08/mqdefault.jpg",
+                  "width": 320,
+                  "height": 180
+                 }
+                ]
+               },
+               "thumbnailOverlays": [
+                {
+                 "thumbnailOverlayTimeStatusRenderer": {
+                  "style": "DEFAULT",
+                  "text": {
+                   "simpleText": "5:00"
+                  }
+                 }
+                }
+               ]
+              }
+             },
+             "metadata": {
+              "tileMetadataRenderer": {
+               "title": {
+                "simpleText": "Other shelf"
+               },
+               "lines": [
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "runs": [
+                       {
+                        "text": "Other"
+                       }
+                      ]
+                     }
+                    }
+                   }
+                  ]
+                 }
+                },
+                {
+                 "lineRenderer": {
+                  "items": [
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "1K views"
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "•"
+                     }
+                    }
+                   },
+                   {
+                    "lineItemRenderer": {
+                     "text": {
+                      "simpleText": "2 days ago"
+                     }
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              }
+             },
+             "onSelectCommand": {
+              "watchEndpoint": {
+               "videoId": "tvRelated08"
+              }
+             },
+             "contentId": "tvRelated08",
+             "contentType": "TILE_CONTENT_TYPE_VIDEO"
+            }
+           }
+          ],
+          "continuations": [
+           {
+            "nextContinuationData": {
+             "continuation": "tvRelatedToken"
+            }
+           }
+          ]
+         }
+        }
+       }
+      },
+      {
+       "itemSectionRenderer": {
+        "contents": []
+       }
+      }
+     ]
+    }
+   },
+   "autoplay": {
+    "autoplay": {
+     "sets": [
+      {
+       "mode": "NORMAL",
+       "autoplayVideoRenderer": {
+        "autoplayEndpointRenderer": {
+         "endpoint": {
+          "watchEndpoint": {
+           "videoId": "tvVideo0007"
+          }
+         }
+        }
+       },
+       "nextVideoRenderer": {
+        "maybeHistoryEndpointRenderer": {
+         "endpoint": {
+          "watchEndpoint": {
+           "videoId": "tvVideo0001"
+          }
+         }
+        }
+       }
+      }
+     ],
+     "replayVideoRenderer": {
+      "pivotVideoRenderer": {
+       "videoId": "currentVid1"
+      }
+     }
+    }
+   }
+  }
+ }
+}

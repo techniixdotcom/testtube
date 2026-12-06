@@ -6,7 +6,7 @@ import androidx.annotation.Nullable;
 import com.testtube.app.extractor.VideoDetails;
 
 /**
- * A Facebook or SoundCloud item (TestTube+) that plays like a YouTube video: minimized,
+ * A Facebook or SoundCloud item that plays like a YouTube video: minimized,
  * floating, background, queue.
  * @param id         prefixed id ("fb:…", "sc:…"), can't be mistaken for a YouTube id
  * @param pageUrl    link it came from, what the queue and Back return to

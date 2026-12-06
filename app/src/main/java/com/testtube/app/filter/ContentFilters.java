@@ -12,16 +12,18 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Watch progress per video (for greying out), blocked channels and, if enabled, the AI list. */
+/**
+ * Watch progress per video (for greying out), blocked channels and, if enabled, the AI list with
+ * the channels allowed past it.
+ */
 public final class ContentFilters {
 	private static final String WATCH_STORE_ID = "testtube_watch_history";
 	private static final String KEY_BLOCKED_CHANNELS = "blocked_channels";
+	private static final String KEY_AI_ALLOWED_CHANNELS = "ai_allowed_channels";
 	private static final String KEY_WATCHED_THRESHOLD = "watched_threshold_percent";
 	public static final int DEFAULT_WATCHED_THRESHOLD = 75;
 	public static final int MIN_WATCHED_THRESHOLD = 50;
@@ -32,7 +34,7 @@ public final class ContentFilters {
 	private static final long PERCENT_MASK = (1L << PERCENT_BITS) - 1L;
 	private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
 	/** What YouTube puts between a channel name and extra text ("Name • 1M views"). */
-	private static final Pattern NAME_SEPARATOR = Pattern.compile("[•·|]");
+	static final Pattern NAME_SEPARATOR = Pattern.compile("[•·|]");
 	private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
 	@NonNull
@@ -40,19 +42,20 @@ public final class ContentFilters {
 	@NonNull
 	private final MMKV mmkv;
 	@NonNull
-	private final Gson gson;
-	@NonNull
 	private final AiChannelList aiChannels;
+	@NonNull
+	private final ChannelList blocked;
+	/** Channels shown even when on the AI list. */
+	@NonNull
+	private final ChannelList aiAllowed;
 	/** Read once, -1 until then. Every row asks. */
 	private volatile int threshold = -1;
-	/** Blocked channels ready for lookups, rebuilt on change. Every row asks. */
-	@Nullable
-	private volatile BlockedIndex blockedIndex;
 
 	public ContentFilters(@NonNull MMKV mmkv, @NonNull Gson gson, @NonNull AiChannelList aiChannels) {
 		this.mmkv = mmkv;
-		this.gson = gson;
 		this.aiChannels = aiChannels;
+		this.blocked = new ChannelList(mmkv, gson, KEY_BLOCKED_CHANNELS);
+		this.aiAllowed = new ChannelList(mmkv, gson, KEY_AI_ALLOWED_CHANNELS);
 		this.watchStore = MMKV.mmkvWithID(WATCH_STORE_ID);
 	}
 
@@ -88,6 +91,11 @@ public final class ContentFilters {
 		if (!isVideoId(videoId)) return;
 		watchStore.encode(videoId, pack(100, System.currentTimeMillis() / 1000L));
 		pruneIfNeeded();
+	}
+
+	/** Forgets every watched mark and how far each video was played. */
+	public synchronized void clearWatched() {
+		watchStore.clearAll();
 	}
 
 	public synchronized void markUnwatched(@Nullable String videoId) {
@@ -172,62 +180,49 @@ public final class ContentFilters {
 		return WHITESPACE.matcher(first.trim()).replaceAll(" ").toLowerCase(Locale.ROOT);
 	}
 
+	/** Blocks a channel. False if there's neither a usable name nor a link. */
+	public boolean blockChannel(@Nullable String name, @Nullable String url, @Nullable String altUrl) {
+		return blocked.add(name, url, altUrl);
+	}
+
+	/** Whether the AI filter is on. */
+	public boolean aiFilterEnabled() {
+		return aiChannels.isEnabled();
+	}
+
+	/** On the AI list (whether or not it's allowed past it). */
+	public boolean isAiListed(@Nullable String url) {
+		return aiChannels.matches(channelPath(url));
+	}
+
+	/** Allowed past the AI filter: shows even when on the AI list. */
+	public boolean isAiAllowed(@Nullable String name, @Nullable String url) {
+		return aiAllowed.contains(name, url);
+	}
+
+	/** Lets a channel past the AI filter. False if there's neither a usable name nor a link. */
+	public boolean allowPastAi(@Nullable String name, @Nullable String url, @Nullable String altUrl) {
+		return aiAllowed.add(name, url, altUrl);
+	}
+
+	/** The AI filter applies to the channel again. */
+	public void removeAiAllowed(@Nullable String name, @Nullable String url) {
+		aiAllowed.remove(name, url);
+	}
+
+	/** Channels allowed past the AI filter, in the order they were added. */
 	@NonNull
-	public synchronized List<BlockedChannel> blockedChannels() {
-		String json = mmkv.decodeString(KEY_BLOCKED_CHANNELS, null);
-		List<BlockedChannel> out = new ArrayList<>();
-		if (json == null || json.isBlank()) return out;
-		try {
-			BlockedChannel[] items = gson.fromJson(json, BlockedChannel[].class);
-			if (items == null) return out;
-			for (BlockedChannel item : items) {
-				if (item != null && item.name() != null && !item.name().isBlank()) {
-					out.add(item);
-				}
-			}
-		} catch (RuntimeException e) {
-			mmkv.removeValueForKey(KEY_BLOCKED_CHANNELS);
-		}
-		return out;
+	public List<ListedChannel> aiAllowedChannels() {
+		return aiAllowed.all();
 	}
 
-	private void writeBlocked(@NonNull List<BlockedChannel> items) {
-		mmkv.encode(KEY_BLOCKED_CHANNELS, gson.toJson(items.toArray(new BlockedChannel[0])));
-		blockedIndex = null;
-	}
-
-	/** Blocks a channel. False if the name is unusable. */
-	public synchronized boolean blockChannel(@Nullable String name, @Nullable String url, @Nullable String altUrl) {
-		String display = name == null ? "" : NAME_SEPARATOR.split(name, 2)[0].trim();
-		if (display.isEmpty()) return false;
-		String path = channelPath(url);
-		String altPath = channelPath(altUrl);
-		if (path == null) {
-			path = altPath;
-			altPath = null;
-		} else if (path.equals(altPath)) {
-			altPath = null;
-		}
-		String finalPath = path;
-		String finalAltPath = altPath;
-		List<BlockedChannel> items = blockedChannels();
-		items.removeIf(item -> matches(item, display, finalPath) || matches(item, display, finalAltPath));
-		items.add(new BlockedChannel(display, path, altPath));
-		writeBlocked(items);
-		return true;
-	}
-
-	private static boolean matches(@NonNull BlockedChannel item,
-	                               @Nullable String name,
-	                               @Nullable String path) {
-		if (path != null && (path.equals(item.path()) || path.equals(item.altPath()))) return true;
-		String normalized = normalizeName(name);
-		return !normalized.isEmpty() && normalized.equals(normalizeName(item.name()));
+	public void removeAiAllowed(@NonNull List<ListedChannel> channels) {
+		aiAllowed.removeAll(channels);
 	}
 
 	/** Where a list is shown, which decides the channel blocks that apply to it. */
 	public enum Scope {
-		/** Home, search, suggestions, Shorts and autoplay: your blocks and the AI list. */
+		/** Home, search, suggestions, Shorts and autoplay: your blocks and the AI list (minus exceptions). */
 		EVERYWHERE,
 		/** Channels you follow were your choice: only your own blocks. */
 		FOLLOWED,
@@ -238,7 +233,8 @@ public final class ContentFilters {
 	/** The one rule for whether a channel's videos are hidden in {@code scope}. */
 	public boolean hides(@Nullable String name, @Nullable String url, @NonNull Scope scope) {
 		return switch (scope) {
-			case EVERYWHERE -> aiChannels.matches(channelPath(url)) || isBlockedByUser(name, url);
+			case EVERYWHERE -> (aiChannels.matches(channelPath(url)) && !aiAllowed.contains(name, url))
+							|| isBlockedByUser(name, url);
 			case FOLLOWED -> isBlockedByUser(name, url);
 			case CHANNEL_PAGE -> false;
 		};
@@ -258,33 +254,6 @@ public final class ContentFilters {
 	}
 
 	private boolean isBlockedByUser(@Nullable String name, @Nullable String url) {
-		String path = channelPath(url);
-		BlockedIndex index = blockedIndex();
-		if (path != null && index.paths().contains(path)) return true;
-		String normalized = normalizeName(name);
-		return !normalized.isEmpty() && index.names().contains(normalized);
-	}
-
-	@NonNull
-	private BlockedIndex blockedIndex() {
-		BlockedIndex index = blockedIndex;
-		if (index != null) return index;
-		synchronized (this) {
-			if (blockedIndex != null) return blockedIndex;
-			Set<String> paths = new HashSet<>();
-			Set<String> names = new HashSet<>();
-			for (BlockedChannel item : blockedChannels()) {
-				if (item.path() != null) paths.add(item.path());
-				if (item.altPath() != null) paths.add(item.altPath());
-				String normalized = normalizeName(item.name());
-				if (!normalized.isEmpty()) names.add(normalized);
-			}
-			index = new BlockedIndex(Set.copyOf(paths), Set.copyOf(names));
-			blockedIndex = index;
-			return index;
-		}
-	}
-
-	private record BlockedIndex(@NonNull Set<String> paths, @NonNull Set<String> names) {
+		return blocked.contains(name, url);
 	}
 }

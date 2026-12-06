@@ -11,8 +11,8 @@ import java.util.TreeSet;
 
 /**
  * Keeps the player cache under a size limit, dropping least recently used, like media3's
- * LeastRecentlyUsedCacheEvictor but the limit can change at runtime (Video cache setting).
- * Lowering it frees space right away.
+ * LeastRecentlyUsedCacheEvictor but the limit can change at runtime (Cache size setting, and
+ * whatever else is cached). Lowering it frees space right away.
  */
 @UnstableApi
 public final class VideoCacheEvictor implements CacheEvictor {
@@ -20,11 +20,15 @@ public final class VideoCacheEvictor implements CacheEvictor {
 		long diff = a.lastTouchTimestamp - b.lastTouchTimestamp;
 		return diff == 0 ? a.compareTo(b) : diff < 0 ? -1 : 1;
 	});
+	/** Told when a new file starts, so the limit can be checked again. Must return quickly. */
+	@NonNull
+	private final Runnable onGrowth;
 	private volatile long maxBytes;
 	private long currentSize;
 
-	public VideoCacheEvictor(long maxBytes) {
+	public VideoCacheEvictor(long maxBytes, @NonNull Runnable onGrowth) {
 		this.maxBytes = maxBytes;
+		this.onGrowth = onGrowth;
 	}
 
 	/** New limit; if lower, drops the oldest until it fits. File work, off the main thread. */
@@ -47,6 +51,7 @@ public final class VideoCacheEvictor implements CacheEvictor {
 	@Override
 	public void onStartFile(@NonNull Cache cache, @NonNull String key, long position, long length) {
 		if (length != C.LENGTH_UNSET) evict(cache, length);
+		onGrowth.run();
 	}
 
 	@Override

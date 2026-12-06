@@ -4,6 +4,7 @@ import static org.schabi.newpipe.extractor.utils.Utils.isNullOrEmpty;
 
 import org.schabi.newpipe.extractor.exceptions.ParsingException;
 import org.schabi.newpipe.extractor.utils.JavaScript;
+import org.schabi.newpipe.extractor.utils.NativeJavaScript;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -35,6 +36,13 @@ import java.util.Objects;
  * </p>
  *
  * <p>
+ * Signatures and n parameters are solved with yt-dlp's solver ({@link YoutubeEjsSolver}) once it
+ * has read the current player, which happens once per player version in the background; until
+ * then, and whenever it can't, the regular extraction below is used. If the regular extraction
+ * fails before the solver is ready, the solver is waited for instead.
+ * </p>
+ *
+ * <p>
  * All methods are synchronized: extractions run in parallel and used to share these caches with
  * no locking at all.
  * </p>
@@ -54,6 +62,8 @@ public final class YoutubeJavaScriptPlayerManager {
     private static final String KEY_SIGNATURE_TIMESTAMP = "signature_timestamp";
     private static final String KEY_SIGNATURE_FUNCTION = "signature_function";
     private static final String KEY_THROTTLING_FUNCTION = "throttling_function";
+    /** The player as yt-dlp's solver prepared it (see {@link YoutubeEjsSolver#prepare}). */
+    private static final String KEY_EJS_PLAYER = "ejs_player";
     private static final char URL_SEPARATOR = '\n';
 
     @Nonnull
@@ -80,6 +90,19 @@ public final class YoutubeJavaScriptPlayerManager {
     private static ParsingException sigDeobFuncExtractionEx;
     @Nullable
     private static ParsingException sigTimestampExtractionEx;
+
+    /** yt-dlp's solver for the current player, ready to run; null until it has read it. */
+    @Nullable
+    private static String cachedEjsRuntime;
+    /** Player URL yt-dlp's solver failed on: not tried again for that player. */
+    @Nullable
+    private static String ejsFailedFor;
+    /** Player URL yt-dlp's solver is reading in the background, if any. */
+    @Nullable
+    private static String ejsPreparingFor;
+
+    /** How long a regular extraction that failed waits for yt-dlp's solver to finish reading. */
+    private static final long EJS_WAIT_MS = 120_000;
 
     private YoutubeJavaScriptPlayerManager() {
     }
@@ -187,6 +210,30 @@ public final class YoutubeJavaScriptPlayerManager {
     public static synchronized String deobfuscateSignature(
             @Nonnull final String videoId,
             @Nonnull final String obfuscatedSignature) throws ParsingException {
+        final String ejs = ejsRuntime(videoId, false);
+        if (ejs != null) {
+            final String solved = runEjs(ejs, YoutubeEjsSolver.SIG_FUNCTION, obfuscatedSignature);
+            if (solved != null) {
+                return solved;
+            }
+        }
+        try {
+            return regularSignature(videoId, obfuscatedSignature);
+        } catch (final ParsingException regularFailed) {
+            final String waited = ejs == null ? ejsRuntime(videoId, true) : null;
+            final String solved = waited == null ? null
+                    : runEjs(waited, YoutubeEjsSolver.SIG_FUNCTION, obfuscatedSignature);
+            if (solved != null) {
+                return solved;
+            }
+            throw regularFailed;
+        }
+    }
+
+    @Nonnull
+    private static String regularSignature(
+            @Nonnull final String videoId,
+            @Nonnull final String obfuscatedSignature) throws ParsingException {
         // If the signature deobfuscation function has been not extracted on a previous call, this
         // means that we will fail to extract it on next calls too if the player code has been not
         // changed
@@ -289,6 +336,29 @@ public final class YoutubeJavaScriptPlayerManager {
             return streamingUrl.replace(obfuscatedThrottlingParameter, cacheResult);
         }
 
+        final String ejs = ejsRuntime(videoId, false);
+        String deobfuscated = ejs == null ? null
+                : runEjs(ejs, YoutubeEjsSolver.N_FUNCTION, obfuscatedThrottlingParameter);
+        if (deobfuscated == null) {
+            try {
+                deobfuscated = regularThrottlingParameter(videoId, obfuscatedThrottlingParameter);
+            } catch (final ParsingException regularFailed) {
+                final String waited = ejs == null ? ejsRuntime(videoId, true) : null;
+                deobfuscated = waited == null ? null : runEjs(
+                        waited, YoutubeEjsSolver.N_FUNCTION, obfuscatedThrottlingParameter);
+                if (deobfuscated == null) {
+                    throw regularFailed;
+                }
+            }
+        }
+        CACHED_THROTTLING_PARAMETERS.put(obfuscatedThrottlingParameter, deobfuscated);
+        return streamingUrl.replace(obfuscatedThrottlingParameter, deobfuscated);
+    }
+
+    @Nonnull
+    private static String regularThrottlingParameter(
+            @Nonnull final String videoId,
+            @Nonnull final String obfuscatedThrottlingParameter) throws ParsingException {
         // If the throttling parameter deobfuscation function has been not extracted on a previous
         // call, this means that we will fail to extract it on next calls too if the player code
         // has not been changed.
@@ -330,12 +400,7 @@ public final class YoutubeJavaScriptPlayerManager {
             if (isNullOrEmpty(deobfuscatedThrottlingParameter)) {
                 throw new IllegalStateException("Extracted n-parameter is empty");
             }
-
-            CACHED_THROTTLING_PARAMETERS.put(
-                    obfuscatedThrottlingParameter, deobfuscatedThrottlingParameter);
-
-            return streamingUrl.replace(
-                    obfuscatedThrottlingParameter, deobfuscatedThrottlingParameter);
+            return deobfuscatedThrottlingParameter;
         } catch (final Exception e) {
             // This shouldn't happen as the function validity is checked when it is extracted
             throw new ParsingException(
@@ -373,6 +438,8 @@ public final class YoutubeJavaScriptPlayerManager {
         cachedSignatureDeobfuscationFunction = null;
         cachedThrottlingDeobfuscationFunction = null;
         cachedSignatureTimestamp = null;
+        cachedEjsRuntime = null;
+        ejsFailedFor = null;
         clearThrottlingParametersCache();
 
         // Clear cached extraction exceptions, if applicable
@@ -383,14 +450,20 @@ public final class YoutubeJavaScriptPlayerManager {
 
     /**
      * Gets the stored signature and throttling functions ready ahead of the first video: looks up
-     * the player URL (one small request) and, if functions were kept for that player, loads them
-     * into the JavaScript engine. Never downloads the player file itself; if nothing is stored,
-     * the first video extracts as before. Meant for a background thread at startup.
+     * the player URL (one small request) and, if yt-dlp's solver or the functions were kept for
+     * that player, loads them into the JavaScript engine. Never downloads the player file
+     * itself; if nothing is stored, the first video extracts as before. Meant for a background
+     * thread at startup.
      */
     public static synchronized void warmUp() {
         try {
             resolvePlayerUrlIfNeeded("");
         } catch (final ParsingException | RuntimeException offline) {
+            return;
+        }
+        // yt-dlp's solver covers both; the regular n function is the whole player too, so only
+        // one of them is loaded
+        if (storedEjsRuntime() != null) {
             return;
         }
         if (cachedSignatureDeobfuscationFunction == null && sigDeobFuncExtractionEx == null) {
@@ -417,6 +490,172 @@ public final class YoutubeJavaScriptPlayerManager {
      */
     public static synchronized void clearThrottlingParametersCache() {
         CACHED_THROTTLING_PARAMETERS.clear();
+    }
+
+    /**
+     * yt-dlp's solver for the current player, ready to run: kept from earlier, or (with
+     * {@code wait}) read from the player now. Without {@code wait} it starts reading it in the
+     * background for next time and returns null; reading takes seconds and only happens once
+     * per player version.
+     */
+    @Nullable
+    private static String ejsRuntime(@Nonnull final String videoId, final boolean wait) {
+        if (cachedEjsRuntime != null) {
+            return cachedEjsRuntime;
+        }
+        if (!YoutubeEjsSolver.isAvailable()) {
+            return null;
+        }
+        try {
+            resolvePlayerUrlIfNeeded(videoId);
+        } catch (final ParsingException | RuntimeException offline) {
+            return null;
+        }
+        final String playerUrl = Objects.requireNonNull(cachedPlayerUrl);
+        if (playerUrl.equals(ejsFailedFor)) {
+            return null;
+        }
+        final String stored = storedEjsRuntime();
+        if (stored != null) {
+            return stored;
+        }
+        if (!wait) {
+            prepareEjsInBackground(playerUrl, videoId);
+            return null;
+        }
+        if (playerUrl.equals(ejsPreparingFor)) {
+            return waitForEjs(playerUrl);
+        }
+        try {
+            final String player = playerCode(videoId);
+            // the player may have come from another URL; keep it under the one it came from
+            finishEjs(cachedPlayerUrl, YoutubeEjsSolver.prepare(player));
+        } catch (final ParsingException | RuntimeException e) {
+            ejsFailedFor = cachedPlayerUrl;
+            return null;
+        }
+        return storedEjsRuntime();
+    }
+
+    /** yt-dlp's solver kept for the current player, loaded into the engine; null if none. */
+    @Nullable
+    private static String storedEjsRuntime() {
+        if (cachedEjsRuntime != null) {
+            return cachedEjsRuntime;
+        }
+        final String prepared = readStored(KEY_EJS_PLAYER);
+        if (prepared == null) {
+            return null;
+        }
+        final String runtime = YoutubeEjsSolver.runtime(prepared);
+        try {
+            NativeJavaScript.prepare(runtime);
+        } catch (final RuntimeException corrupt) {
+            // read the player again rather than keep failing on this
+            writeStored(KEY_EJS_PLAYER, "");
+            return null;
+        }
+        cachedEjsRuntime = runtime;
+        return runtime;
+    }
+
+    /** Has yt-dlp's solver read the player on a thread of its own, for the next extraction. */
+    private static void prepareEjsInBackground(@Nonnull final String playerUrl,
+                                               @Nonnull final String videoId) {
+        if (ejsPreparingFor != null) {
+            return;
+        }
+        ejsPreparingFor = playerUrl;
+        final String knownCode = cachedJavaScriptPlayerCode;
+        final Thread thread = new Thread(() -> {
+            String url = playerUrl;
+            String prepared = null;
+            try {
+                String code = knownCode;
+                if (code == null) {
+                    final YoutubeJavaScriptExtractor.PlayerCode player =
+                            YoutubeJavaScriptExtractor.extractJavaScriptPlayerCode(
+                                    playerUrl, videoId);
+                    url = player.url;
+                    code = player.code;
+                }
+                prepared = YoutubeEjsSolver.prepare(code);
+            } catch (final ParsingException | RuntimeException failed) {
+                // stays null: the regular way keeps going for this player
+            }
+            finishEjsInBackground(playerUrl, url, prepared);
+        }, "ejs-prepare");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
+    }
+
+    private static synchronized void finishEjsInBackground(@Nonnull final String requestedUrl,
+                                                           @Nonnull final String playerUrl,
+                                                           @Nullable final String prepared) {
+        ejsPreparingFor = null;
+        YoutubeJavaScriptPlayerManager.class.notifyAll();
+        // a player change or clearAllCaches meanwhile makes this one stale
+        if (!requestedUrl.equals(cachedPlayerUrl)) {
+            return;
+        }
+        if (prepared == null || !playerUrl.equals(requestedUrl)) {
+            ejsFailedFor = requestedUrl;
+            return;
+        }
+        finishEjs(playerUrl, prepared);
+    }
+
+    /** Keeps what yt-dlp's solver made of the player at {@code playerUrl}, if still current. */
+    private static void finishEjs(@Nullable final String playerUrl,
+                                  @Nonnull final String prepared) {
+        if (playerUrl != null && playerUrl.equals(cachedPlayerUrl)) {
+            writeStored(KEY_EJS_PLAYER, prepared);
+            cachedEjsRuntime = null;
+            if (persistentCache == null) {
+                // nowhere to keep it: load it straight away
+                final String runtime = YoutubeEjsSolver.runtime(prepared);
+                try {
+                    NativeJavaScript.prepare(runtime);
+                    cachedEjsRuntime = runtime;
+                } catch (final RuntimeException failed) {
+                    ejsFailedFor = playerUrl;
+                }
+            }
+        }
+    }
+
+    /** Waits (lock released) for the background reading of {@code playerUrl} to end. */
+    @Nullable
+    private static String waitForEjs(@Nonnull final String playerUrl) {
+        final long until = System.currentTimeMillis() + EJS_WAIT_MS;
+        try {
+            while (playerUrl.equals(ejsPreparingFor)) {
+                final long left = until - System.currentTimeMillis();
+                if (left <= 0) {
+                    return null;
+                }
+                YoutubeJavaScriptPlayerManager.class.wait(left);
+            }
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        return playerUrl.equals(cachedPlayerUrl) && !playerUrl.equals(ejsFailedFor)
+                ? storedEjsRuntime() : null;
+    }
+
+    /** Runs one of yt-dlp's solver functions; null if it failed, so the regular way takes over. */
+    @Nullable
+    private static String runEjs(@Nonnull final String runtime,
+                                 @Nonnull final String function,
+                                 @Nonnull final String value) {
+        try {
+            final String solved = NativeJavaScript.run(runtime, function, value);
+            return YoutubeEjsSolver.isUsable(solved) ? solved : null;
+        } catch (final RuntimeException failed) {
+            return null;
+        }
     }
 
     /**

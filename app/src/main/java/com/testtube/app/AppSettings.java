@@ -23,7 +23,8 @@ public final class AppSettings {
 	private static final String KEY_COMMENTING = "commenting";
 	/** Old key: true was large cache, false small. Read once to migrate. */
 	private static final String KEY_FAST_VIDEO_CACHE = "fast_video_cache";
-	private static final String KEY_VIDEO_CACHE = "video_cache";
+	/** Named for when it only covered video; stays so the choice carries over. */
+	private static final String KEY_CACHE_SIZE = "video_cache";
 	private static final String KEY_SUBSCRIPTIONS = "show_subscriptions";
 	private static final String KEY_GREY_WATCHED = "grey_out_watched";
 	private static final String KEY_WATCHED_DIM = "watched_dim_percent";
@@ -56,7 +57,7 @@ public final class AppSettings {
 	private static volatile GestureAction.DoubleTap gestureDoubleTap = GestureAction.DoubleTap.SKIP;
 	private static volatile boolean commenting;
 	@NonNull
-	private static volatile VideoCache videoCache = VideoCache.LARGE;
+	private static volatile CacheSize cacheSize = CacheSize.LARGE;
 	private static volatile boolean subscriptions = true;
 	private static volatile boolean greyWatched = true;
 	private static volatile int watchedDim = DEFAULT_WATCHED_DIM;
@@ -190,18 +191,25 @@ public final class AppSettings {
 		store.encode(KEY_GESTURE_DOUBLE_TAP, doubleTap.name());
 	}
 
-	/** How much video stays on the phone and whether the next one preloads. */
-	public enum VideoCache {
+	/**
+	 * How much the app keeps in its cache in total, and whether the next video preloads. Pictures,
+	 * web requests and the WebView (live chat, sign-in) get fixed shares; video gets what's left
+	 * after everything else in the cache ({@link CacheBudget}). Unlimited sets no total but leaves
+	 * the phone {@link CacheBudget#KEEP_FREE_BYTES} free.
+	 */
+	public enum CacheSize {
+		/** No total; video stops short of filling the phone. */
+		UNLIMITED(0, R.string.cache_size_unlimited, R.string.cache_size_unlimited_short),
 		/** Keeps a lot, preloads the next start. */
-		LARGE(150, true, R.string.video_cache_large, R.string.video_cache_large_short),
+		LARGE(400, R.string.cache_size_large, R.string.cache_size_large_short),
 		/** Keeps less, still preloads. */
-		MEDIUM(100, true, R.string.video_cache_medium, R.string.video_cache_medium_short),
+		MEDIUM(200, R.string.cache_size_medium, R.string.cache_size_medium_short),
 		/** Keeps little, no preload. */
-		SMALL(50, false, R.string.video_cache_small, R.string.video_cache_small_short);
+		SMALL(100, R.string.cache_size_small, R.string.cache_size_small_short);
 
 		/** Also accepts the old names. */
 		@NonNull
-		static VideoCache parse(@Nullable String name) {
+		static CacheSize parse(@Nullable String name) {
 			if (name == null) return LARGE;
 			switch (name) {
 				case "FAST":
@@ -211,12 +219,12 @@ public final class AppSettings {
 				case "SAVER":
 					return SMALL;
 				default:
-					return GestureAction.parse(VideoCache.class, name, LARGE);
+					return GestureAction.parse(CacheSize.class, name, LARGE);
 			}
 		}
 
-		public final long maxBytes;
-		public final boolean preloadsNext;
+		/** The most the whole cache may hold, or {@link CacheBudget#UNLIMITED} for no limit. */
+		public final long totalBytes;
 		/** With the size, for the list. */
 		@StringRes
 		public final int label;
@@ -224,25 +232,46 @@ public final class AppSettings {
 		@StringRes
 		public final int shortLabel;
 
-		VideoCache(int megabytes, boolean preloadsNext, @StringRes int label, @StringRes int shortLabel) {
-			this.maxBytes = megabytes * 1024L * 1024L;
-			this.preloadsNext = preloadsNext;
+		CacheSize(int megabytes, @StringRes int label, @StringRes int shortLabel) {
+			this.totalBytes = megabytes > 0 ? megabytes * MEGABYTE : CacheBudget.UNLIMITED;
 			this.label = label;
 			this.shortLabel = shortLabel;
 		}
+
+		/** Small keeps too little to preload the next video. */
+		public boolean preloadsNext() {
+			return this != SMALL;
+		}
+
+		/** Thumbnails and avatars. */
+		public long imageBytes() {
+			return CacheBudget.share(totalBytes, CacheBudget.IMAGE_PERCENT);
+		}
+
+		/** YouTube's answers and scripts that may be reused. */
+		public long httpBytes() {
+			return CacheBudget.share(totalBytes, CacheBudget.HTTP_PERCENT);
+		}
+
+		/** The WebView's own cache, cleared when it grows past this. */
+		public long webViewBytes() {
+			return CacheBudget.share(totalBytes, CacheBudget.WEBVIEW_PERCENT);
+		}
 	}
 
-	/** Video cache setting, Large by default. */
+	private static final long MEGABYTE = 1024L * 1024L;
+
+	/** Cache size setting, Large by default. */
 	@NonNull
-	public static VideoCache videoCache() {
+	public static CacheSize cacheSize() {
 		load();
-		return videoCache;
+		return cacheSize;
 	}
 
-	public static void setVideoCache(@NonNull VideoCache cache) {
+	public static void setCacheSize(@NonNull CacheSize size) {
 		load();
-		videoCache = cache;
-		MMKV.defaultMMKV().encode(KEY_VIDEO_CACHE, cache.name());
+		cacheSize = size;
+		MMKV.defaultMMKV().encode(KEY_CACHE_SIZE, size.name());
 	}
 
 	/** NiiX in light or dark (Theme.TestTube). Video and Shorts stay dark in both. */
@@ -428,9 +457,9 @@ public final class AppSettings {
 			gestureDoubleTap = GestureAction.parse(GestureAction.DoubleTap.class,
 							store.decodeString(KEY_GESTURE_DOUBLE_TAP, null), GestureAction.DoubleTap.SKIP);
 			commenting = store.decodeBool(KEY_COMMENTING, false);
-			videoCache = store.containsKey(KEY_VIDEO_CACHE)
-							? VideoCache.parse(store.decodeString(KEY_VIDEO_CACHE, null))
-							: store.decodeBool(KEY_FAST_VIDEO_CACHE, true) ? VideoCache.LARGE : VideoCache.SMALL;
+			cacheSize = store.containsKey(KEY_CACHE_SIZE)
+							? CacheSize.parse(store.decodeString(KEY_CACHE_SIZE, null))
+							: store.decodeBool(KEY_FAST_VIDEO_CACHE, true) ? CacheSize.LARGE : CacheSize.SMALL;
 			subscriptions = store.decodeBool(KEY_SUBSCRIPTIONS, true);
 			greyWatched = store.decodeBool(KEY_GREY_WATCHED, true);
 			watchedDim = clampDim(store.decodeInt(KEY_WATCHED_DIM, DEFAULT_WATCHED_DIM));

@@ -1,6 +1,5 @@
 <h1 align="center">
-  <img src="screens/testtube.png" height="72" alt="TestTube" />
-    <img src="screens/header1.png" height="72" alt="TestTube" />
+  <img src="screens/header.png" height="72" alt="TestTube" />
 </h1>
 
 <p align="center">
@@ -29,8 +28,10 @@ YouTube subscriptions or comment on videos.
 - **Built-in downloader** for single videos and whole queues
 - **Fast and light on data:** videos start before the rest of the page is in, Shorts load ahead,
   and streams use HTTP/3 where the phone supports it
-- **Update notices:** says when a new version is on GitHub and opens its page. The app never
-  installs anything itself; Android only takes the new APK if it has the same signing key
+- **Links from Spotify, Facebook and SoundCloud.** A Spotify song, album or playlist plays the
+  matching songs from YouTube. Public Facebook videos and SoundCloud songs and sets play in the
+  player itself, just like YouTube videos. There's no browsing, searching or account on those
+  sites: only the links people send you
 - **9 languages:** English, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese
   (simplified and traditional)
 
@@ -43,13 +44,18 @@ YouTube subscriptions or comment on videos.
   <img src="screens/4.jpeg" width="200" alt="TestTube screenshot 4" />
 </p>
 
-### Two editions
+## Install
 
-Every release has two APKs. Pick one; either installs over the other and keeps your history and
-settings.
+Requires Android 8.0 or newer. Two ways to get it:
 
-- **TestTube**: YouTube, nothing else.
-- **TestTube+**: YouTube, plus it allows you to open video/audio links from Spotify, Facebook and soundcloud.
+- **[F-Droid](https://f-droid.org/packages/com.testtube.app/)** (once it's in F-Droid). F-Droid
+  builds TestTube from this source and keeps it up to date.
+- **[Releases](https://github.com/techniixdotcom/testtube/releases)** here on GitHub: download
+  `testtube<version>.apk`. This version says when a new release is out and opens its page.
+
+The two are signed with different keys, so switching between them means uninstalling first (which
+deletes your history and settings). A release also has `testtubeplus<version>.apk`: the same app,
+for phones that still have TestTube+, which updates to TestTube with everything kept.
 
 On Android 12 and newer, Android asks you once to let the app open links (Settings, Apps,
 TestTube, Open by default); the app takes you there on its first start.
@@ -59,15 +65,34 @@ TestTube, Open by default); the app takes you there on its first start.
 - **It can't hide you from YouTube.** YouTube and Google still see your IP address and the videos
   you watch, as with any YouTube client.
 - **YouTube changes can break playback** until TestTube gets an update for them. The same goes
-  for Facebook in TestTube+, which changes its pages often. Private, friends-only and group
-  Facebook videos never play: TestTube+ doesn't log in to Facebook.
+  for Facebook, which changes its pages often. Private, friends-only and group Facebook videos
+  never play: TestTube doesn't log in to Facebook.
 - **A Spotify song is matched on YouTube**, usually the right one but not always (a live take or
   a cover can come up); when nothing is close enough, you get YouTube's search results instead.
   The same goes for SoundCloud songs that SoundCloud only has as a 30-second preview (Go+).
-  SoundCloud can also break playback with a change on its side, until TestTube+ is updated.
+  SoundCloud can also break playback with a change on its side, until TestTube is updated.
 - **No casting** to a TV or Chromecast, and it's **Android only**.
 - **On Android 13 and older a playing notification can't be swiped away**; pause first, or tap
   Close.
+
+## Building it
+
+What F-Droid does, on Linux:
+
+1. Install a JDK (17 or newer), the Android SDK and NDK, and Rust with the Android targets and
+   cargo-ndk:
+   ```
+   rustup target add aarch64-linux-android armv7-linux-androideabi
+   cargo install cargo-ndk --locked
+   ```
+2. Point `ANDROID_HOME` at the SDK and `ANDROID_NDK_HOME` at the NDK.
+3. Build:
+   ```
+   ./gradlew assembleRelease -Ptesttube.fdroid=true
+   ```
+   The unsigned APK is in `app/build/outputs/apk/release/`. Gradle builds the Rust core
+   (`native/testtube-core`) with cargo-ndk on the way. `-Ptesttube.fdroid=true` turns off the
+   app's GitHub update check.
 
 ## Licence
 

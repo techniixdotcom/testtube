@@ -1,11 +1,18 @@
-TestTube is an ad-free YouTube client. Home, search, queue and history work without an account; signing in is optional and only used for Subscriptions.
+TestTube is an ad-free YouTube client. Home, search, subscriptions, the queue and history all work without an account; signing in is optional and only used for your own YouTube subscriptions or to comment.
+
+It also opens links people send you from Spotify, Facebook and SoundCloud. A Spotify song, album or playlist plays the matching songs from YouTube. Public Facebook videos and SoundCloud tracks and sets play in the same player as YouTube videos.
 
 <b>Features</b>
-* <b>Ad-free playback</b>
-* <b>Suggested videos and a next video that always plays</b>
-* <b>Description and Comments tabs under the player</b>
-* <b>Mini-player support</b>
-* <b>Local queue support</b>
-* <b>Background & Picture-in-Picture support</b>
-* <b>Built-in video downloader</b>
-* <b>Live stream chat support, etc.</b>
+* <b>Ad-free playback</b>, with SponsorBlock skipping sponsor segments and an optional filter that hides AI-generated videos
+* <b>Suggested videos</b> about the video you're watching, and a next video that always plays
+* <b>Description and comments</b> under the player, and live chat for live streams
+* <b>Background playback, picture-in-picture and a mini-player</b>
+* <b>Local queue, history and playlists</b>, kept on the phone
+* <b>Built-in downloader</b> for single videos and whole queues
+* <b>Two themes</b>, dark and light, following the phone by default
+* <b>9 languages</b>: English, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese (simplified and traditional)
+
+<b>What it can't do</b>
+* It can't hide you from YouTube: YouTube and Google still see your IP address and the videos you watch, as with any YouTube client.
+* Changes on YouTube, Facebook or SoundCloud can break playback until TestTube is updated.
+* Private, friends-only and group Facebook videos don't play: TestTube doesn't log in to Facebook.

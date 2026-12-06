@@ -7,22 +7,22 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-val appVersionName = "v3.1.1"
-val appVersionCode = 30101
+val appVersionName = "v3.1.4"
+val appVersionCode = 30104
+// testtube3.1.2.apk: the updater looks for this name (UpdateManager.APK_PREFIX)
 val apkBaseName = "testtube" + appVersionName.removePrefix("v")
 val appMinSdk = 26
 // ARM only to keep it small; add "x86_64" for emulators and Intel Chromebooks. The Rust core
 // (native/testtube-core) is built for the same list.
 val shippedAbis = listOf("armeabi-v7a", "arm64-v8a")
 
-// standard = TestTube (YouTube only), plus = TestTube+ (Spotify, Facebook, SoundCloud too). Same id
-// and key so either installs over the other. The updater matches these names (Edition.APK_PREFIX);
-// testtube<version>.apk has to stay the standard one, old updaters grab the first APK of a release.
-val editionApkPrefix = mapOf("standard" to "testtube", "plus" to "testtubeplus")
-
 base {
     archivesName.set(apkBaseName)
 }
+
+// F-Droid's builds (-Ptesttube.fdroid=true): F-Droid signs and updates them, so no GitHub update
+// checks
+val fdroidBuild = providers.gradleProperty("testtube.fdroid").map { it.toBoolean() }.getOrElse(false)
 
 // release signing comes from BUILD.sh via env vars, no secrets in the repo
 val releaseKeystoreFile: String? = System.getenv("TESTTUBE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
@@ -44,6 +44,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        buildConfigField("boolean", "GITHUB_UPDATES", (!fdroidBuild).toString())
 
         ndk {
             abiFilters.addAll(shippedAbis)
@@ -60,17 +61,6 @@ android {
                 enableV2Signing = true
                 enableV3Signing = true
             }
-        }
-    }
-
-    flavorDimensions += "edition"
-    productFlavors {
-        create("standard") {
-            dimension = "edition"
-            isDefault = true
-        }
-        create("plus") {
-            dimension = "edition"
         }
     }
 
@@ -113,6 +103,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -132,7 +126,7 @@ android {
 }
 
 baselineProfile {
-    // one profile for both editions, kept in src/main/generated/baselineProfiles
+    // kept in src/main/generated/baselineProfiles
     mergeIntoMain = true
     saveInSrc = true
     // recording needs a phone, so only when asked (BUILD.sh --profile)
@@ -266,13 +260,10 @@ val rustCrate = rootProject.layout.projectDirectory.dir("native/testtube-core")
 androidComponents {
     onVariants { variant ->
         val variantName = variant.name.replaceFirstChar { it.uppercase() }
-        val edition = variant.productFlavors.firstOrNull { it.first == "edition" }?.second ?: "standard"
-        val prefix = editionApkPrefix[edition] ?: throw GradleException("Unknown edition $edition")
-        val baseName = prefix + appVersionName.removePrefix("v")
         val fileName = if (variant.buildType == "release") {
-            "$baseName.apk"
+            "$apkBaseName.apk"
         } else {
-            "$baseName-${variant.buildType}.apk"
+            "$apkBaseName-${variant.buildType}.apk"
         }
         // the profile plugin's build types (nonMinifiedRelease, benchmarkRelease) stay out of dist/
         if (variant.buildType == "release" || variant.buildType == "debug") {

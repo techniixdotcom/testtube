@@ -95,7 +95,7 @@ public final class NativeBrowser {
 		/** A channel was followed or unfollowed from the watch screen. */
 		void onFollowChanged();
 
-		/** Opens a link from another site this edition plays (TestTube+). False if it doesn't. */
+		/** Opens a link from another site TestTube plays (Spotify, Facebook, SoundCloud). False if it doesn't. */
 		boolean openLink(@NonNull String url);
 	}
 

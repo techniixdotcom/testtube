@@ -243,6 +243,14 @@
     </style>
 
     <!-- Menu row: icon and label, rounded highlight on touch (the long-press menu tints its icons in code) -->
+    <!-- Text over the video: a thin black outline keeps it readable on white -->
+    <style name="Widget.TestTube.PlayerText" parent="">
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">0</item>
+        <item name="android:shadowDy">0</item>
+        <item name="android:shadowRadius">1.5</item>
+    </style>
+
     <style name="Widget.TestTube.MenuRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">52dp</item>

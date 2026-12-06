@@ -486,20 +486,31 @@ public final class FeedClient {
 		return tasks.submit(false, () -> ChannelFeeds.lookup(input));
 	}
 
-	/** Suggested videos from YouTube's "next" response. */
+	/**
+	 * A video's suggestions from YouTube's "next" response, most related first: the TV app's,
+	 * the web page's if it has none. The page's {@code next} continues the same list
+	 * ({@link #moreRelated}).
+	 */
 	@NonNull
 	public Call related(@NonNull String videoId) {
-		return run(signedIn -> new FeedPage(relatedItems(videoId), null, signedIn));
+		return run(signedIn -> relatedPage(videoId, null, signedIn));
 	}
 
-	/** More watch screen suggestions: related videos of a few random ones, minus what's shown. */
+	/** The next page of a video's own suggestions. @param continuation previous page's {@code next} */
 	@NonNull
-	public Call moreRelated(@NonNull List<String> seedIds, @NonNull Set<String> exclude) {
+	public Call moreRelated(@NonNull String videoId, @NonNull String continuation) {
+		return run(signedIn -> relatedPage(videoId, continuation, signedIn));
+	}
+
+	/**
+	 * When a video's own suggestions run out: suggestions of the first few, in order so the most
+	 * related lead, minus what's shown.
+	 */
+	@NonNull
+	public Call relatedOf(@NonNull List<String> seedIds, @NonNull Set<String> exclude) {
 		return run(signedIn -> {
-			List<String> seeds = new ArrayList<>(seedIds);
-			Collections.shuffle(seeds);
 			List<Future<List<FeedItem>>> lookups = new ArrayList<>();
-			for (String seed : seeds.subList(0, Math.min(seeds.size(), RELATED_LOOKUPS))) {
+			for (String seed : seedIds.subList(0, Math.min(seedIds.size(), RELATED_LOOKUPS))) {
 				lookups.add(FEED_POOL.submit(() -> relatedItems(seed)));
 			}
 			Set<String> seen = new HashSet<>(exclude);
@@ -514,14 +525,51 @@ public final class FeedClient {
 					Log.w(TAG, "more suggestions failed", e);
 				}
 			}
-			Collections.shuffle(out);
 			return new FeedPage(out, null, signedIn);
 		});
 	}
 
+	/** The TV app's suggestions for the video, the web page's if it has none. */
 	@NonNull
 	private static List<FeedItem> relatedItems(@NonNull String videoId) throws IOException, ExtractionException {
+		FeedPage tv = TvSuggestions.first(videoId, false);
+		if (tv != null) return tv.items();
 		return relatedItems(videoId, nextResponse(videoId));
+	}
+
+	/**
+	 * The TV app's suggestions first: asked for signed out, they follow the video rather than the
+	 * account. The web page's if the TV app has none.
+	 */
+	@NonNull
+	private static FeedPage relatedPage(@NonNull String videoId, @Nullable String continuation, boolean signedIn)
+					throws IOException, ExtractionException {
+		if (continuation == null) {
+			FeedPage tv = TvSuggestions.first(videoId, signedIn);
+			return tv != null ? tv : suggestions(videoId, nextResponse(videoId), signedIn);
+		}
+		if (TvSuggestions.isToken(continuation)) return TvSuggestions.more(videoId, continuation, signedIn);
+		// only the appended suggestions come back
+		FeedWalker parser = new FeedWalker();
+		parser.walk(nextContinuation(continuation), 0);
+		return new FeedPage(onlyRelated(videoId, parser.items), parser.continuation, signedIn);
+	}
+
+	/** The suggestions part of a watch page; null if YouTube sent none. */
+	@Nullable
+	private static JsonObject secondaryResults(@NonNull JsonObject response) {
+		JsonObject secondary = response.getObject("contents").getObject("twoColumnWatchNextResults")
+						.getObject("secondaryResults");
+		return secondary.isEmpty() ? null : secondary;
+	}
+
+	@NonNull
+	private static JsonObject nextContinuation(@NonNull String continuation) throws IOException, ExtractionException {
+		Localization localization = NewPipe.getPreferredLocalization();
+		ContentCountry country = NewPipe.getPreferredContentCountry();
+		byte[] body = JsonWriter.string(YoutubeParsingHelper.prepareDesktopJsonBuilder(localization, country)
+						.value("continuation", continuation).done()).getBytes(StandardCharsets.UTF_8);
+		return YoutubeParsingHelper.getJsonPostResponse("next", body, localization);
 	}
 
 	/** YouTube's watch page data for a video: its details and suggestions. */
@@ -536,10 +584,37 @@ public final class FeedClient {
 
 	@NonNull
 	private static List<FeedItem> relatedItems(@NonNull String videoId, @NonNull JsonObject response) {
+		return suggestions(videoId, response, false).items();
+	}
+
+	/**
+	 * The suggestions on a watch page in YouTube's order, with the token for more of them. The video
+	 * YouTube itself would autoplay next comes first.
+	 */
+	@NonNull
+	private static FeedPage suggestions(@NonNull String videoId, @NonNull JsonObject response, boolean signedIn) {
+		JsonObject secondary = secondaryResults(response);
 		FeedWalker parser = new FeedWalker();
-		parser.walk(response, 0);
+		parser.walk(secondary != null ? secondary : response, 0);
+		List<FeedItem> items = onlyRelated(videoId, parser.items);
+		String autoplay = WatchPage.autoplayId(response);
+		if (autoplay != null) {
+			for (int i = 1; i < items.size(); i++) {
+				if (autoplay.equals(items.get(i).videoId())) {
+					items.add(0, items.remove(i));
+					break;
+				}
+			}
+		}
+		// a token from elsewhere on the page (comments) isn't more suggestions
+		return new FeedPage(items, secondary != null ? parser.continuation : null, signedIn);
+	}
+
+	/** Videos only: no Shorts under the player, not the video itself. */
+	@NonNull
+	private static List<FeedItem> onlyRelated(@NonNull String videoId, @NonNull List<FeedItem> items) {
 		List<FeedItem> out = new ArrayList<>();
-		for (FeedItem item : parser.items) {
+		for (FeedItem item : items) {
 			// no Shorts under the player
 			if (item.kind() == FeedItem.Kind.VIDEO && !item.shortForm() && !videoId.equals(item.videoId())) {
 				out.add(item);

@@ -19,6 +19,23 @@ public final class WatchPage {
 	                      @Nullable String channelName, @Nullable String channelUrl, @Nullable String avatarUrl) {
 	}
 
+	/**
+	 * The video YouTube itself would autoplay next, from the page's autoplay set or the player
+	 * overlay; null if it names none.
+	 */
+	@Nullable
+	public static String autoplayId(@NonNull JsonObject response) {
+		for (Object set : response.getObject("contents").getObject("twoColumnWatchNextResults")
+						.getObject("autoplay").getObject("autoplay").getArray("sets")) {
+			if (!(set instanceof JsonObject object)) continue;
+			String id = object.getObject("autoplayVideo").getObject("watchEndpoint").getString("videoId");
+			if (id != null && !id.isBlank()) return id;
+		}
+		String id = response.getObject("playerOverlays").getObject("playerOverlayRenderer").getObject("autoplay")
+						.getObject("playerOverlayAutoplayRenderer").getString("videoId");
+		return id == null || id.isBlank() ? null : id;
+	}
+
 	/** Null if the page has no title (removed, private, or not a watch page). */
 	@Nullable
 	public static Summary parse(@NonNull JsonObject response) {

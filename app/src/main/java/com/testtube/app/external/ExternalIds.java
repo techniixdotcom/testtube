@@ -6,7 +6,7 @@ import androidx.annotation.Nullable;
 import com.testtube.app.extractor.YoutubeExtractor;
 
 /**
- * Id of whatever a watch link plays: a YouTube id, or for other sites (TestTube+) their id with
+ * Id of whatever a watch link plays: a YouTube id, or for other sites their id with
  * a prefix ("fb:…", "sc:…").
  * <p>
  * Other sites go first: {@link YoutubeExtractor#getVideoId} grabs "v=" plus 11 chars from any
@@ -29,7 +29,7 @@ public final class ExternalIds {
 		return id != null && id.indexOf(':') > 0;
 	}
 
-	/** Link plays from another site (TestTube+). */
+	/** Link plays from another site (Facebook, SoundCloud). */
 	public static boolean isExternalUrl(@Nullable String url) {
 		return url != null && ExternalSources.handles(url);
 	}

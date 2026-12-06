@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import android.os.storage.StorageManager;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -85,14 +86,16 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 @UnstableApi
 public final class AppGraph {
-	private static final long HTTP_CACHE_BYTES = 64L * 1024L * 1024L;
 	/** Video cache folder. */
 	private static final String PLAYER_DIR = "player";
 	/** OkHttp cache folder. */
 	private static final String OKHTTP_DIR = "okhttp";
+	/** The WebView's cache folder, made by Android's WebView. */
+	private static final String WEBVIEW_DIR = "WebView";
 	/** Last run's cache gets renamed in here at start and deleted in the background. */
 	private static final String WIPE_DIR = ".wipe";
 
@@ -155,7 +158,7 @@ public final class AppGraph {
 			dispatcher.setMaxRequests(128);
 			dispatcher.setMaxRequestsPerHost(24);
 			okHttpClient = new OkHttpClient.Builder()
-							.cache(new Cache(new File(context.getCacheDir(), OKHTTP_DIR), HTTP_CACHE_BYTES))
+							.cache(new Cache(new File(context.getCacheDir(), OKHTTP_DIR), AppSettings.cacheSize().httpBytes()))
 							.dispatcher(dispatcher)
 							.retryOnConnectionFailure(true)
 							.connectTimeout(20L, TimeUnit.SECONDS)
@@ -219,19 +222,84 @@ public final class AppGraph {
 	@NonNull
 	public synchronized SimpleCache simpleCache() {
 		if (simpleCache == null) {
-			cacheEvictor = new VideoCacheEvictor(playerCacheBytes());
+			// a safe guess until the first check has measured the rest of the cache
+			long guess = CacheBudget.videoBytes(AppSettings.cacheSize().totalBytes, 0L, 0L,
+							context.getCacheDir().getUsableSpace());
+			cacheEvictor = new VideoCacheEvictor(guess, () -> checkCacheBudget(false));
 			simpleCache = new SimpleCache(new File(context.getCacheDir(), PLAYER_DIR), cacheEvictor,
 							databaseProvider());
+			checkCacheBudget(true);
 		}
 		return simpleCache;
 	}
 
-	private static long playerCacheBytes() {
-		return AppSettings.videoCache().maxBytes;
+	/** Least time between two cache budget checks while video is being cached. */
+	private static final long BUDGET_CHECK_MS = 60_000L;
+	private final AtomicLong lastBudgetCheck = new AtomicLong(Long.MIN_VALUE / 2);
+	private final AtomicBoolean budgetCheckWanted = new AtomicBoolean();
+	private final AtomicBoolean budgetCheckRunning = new AtomicBoolean();
+
+	/**
+	 * Measures the cache in the background and sets the video limit so the whole cache stays within
+	 * the Cache size setting ({@link CacheBudget}). Unless {@code now}, at most once a minute. Asked
+	 * while one runs, that one goes again.
+	 */
+	private void checkCacheBudget(boolean now) {
+		long time = SystemClock.elapsedRealtime();
+		if (!now && time - lastBudgetCheck.get() < BUDGET_CHECK_MS) return;
+		lastBudgetCheck.set(time);
+		budgetCheckWanted.set(true);
+		if (!budgetCheckRunning.compareAndSet(false, true)) return;
+		try {
+			executor().execute(this::runBudgetChecks);
+		} catch (RuntimeException rejected) {
+			budgetCheckRunning.set(false);
+		}
+	}
+
+	@WorkerThread
+	private void runBudgetChecks() {
+		do {
+			try {
+				while (budgetCheckWanted.getAndSet(false)) {
+					try {
+						applyCacheBudget();
+					} catch (RuntimeException e) {
+						Log.w("AppGraph", "could not check the cache size", e);
+					}
+				}
+			} finally {
+				budgetCheckRunning.set(false);
+			}
+		} while (budgetCheckWanted.get() && budgetCheckRunning.compareAndSet(false, true));
+	}
+
+	@WorkerThread
+	private void applyCacheBudget() {
+		SimpleCache cache;
+		VideoCacheEvictor evictor;
+		synchronized (this) {
+			cache = simpleCache;
+			evictor = cacheEvictor;
+		}
+		if (cache == null || evictor == null) return;
+		AppSettings.CacheSize size = AppSettings.cacheSize();
+		File dir = context.getCacheDir();
+		long total = cacheSize();
+		long video = allocatedSize(new File(dir, PLAYER_DIR));
+		long pictures = allocatedSize(new File(dir, TestTubeGlideModule.CACHE_DIR));
+		long http = allocatedSize(new File(dir, OKHTTP_DIR));
+		long web = allocatedSize(new File(dir, WEBVIEW_DIR));
+		// its share stays reserved either way; clearing brings it back under
+		if (web > size.webViewBytes()) mainHandler.post(this::clearWebViewCache);
+		// anything past a share (pictures and web requests shrink at the next start) comes out of video
+		long unmanaged = Math.max(0L, total - video - Math.min(pictures, size.imageBytes())
+						- Math.min(http, size.httpBytes()) - Math.min(web, size.webViewBytes()));
+		evictor.setMaxBytes(cache, CacheBudget.videoBytes(size.totalBytes, unmanaged, video, dir.getUsableSpace()));
 	}
 
 	/** Emptied through their own APIs, not by deleting files. */
-	private static final Set<String> SELF_MANAGED_CACHES = Set.of(PLAYER_DIR, OKHTTP_DIR, TestTubeGlideModule.CACHE_DIR, "WebView", WIPE_DIR);
+	private static final Set<String> SELF_MANAGED_CACHES = Set.of(PLAYER_DIR, OKHTTP_DIR, TestTubeGlideModule.CACHE_DIR, WEBVIEW_DIR, WIPE_DIR);
 	/** How long an exit waits for screens and background work. */
 	private static final long EXIT_RETRY_MS = 100L;
 	private static final int EXIT_RETRIES = 30;
@@ -280,6 +348,25 @@ public final class AppGraph {
 		};
 	}
 
+	/** What the cache holds: everything (as App info counts it) and its video and picture parts. */
+	public record CacheUsage(long total, long video, long pictures) {
+		/** Web requests, the WebView and Android's code cache. */
+		public long other() {
+			return Math.max(0L, total - video - pictures);
+		}
+	}
+
+	/** {@link #cacheSize()} with its video and picture parts. Slow, worker thread. */
+	@WorkerThread
+	@NonNull
+	public CacheUsage cacheUsage() {
+		long total = cacheSize();
+		File cache = context.getCacheDir();
+		long video = Math.min(total, allocatedSize(new File(cache, PLAYER_DIR)));
+		long pictures = Math.min(total - video, allocatedSize(new File(cache, TestTubeGlideModule.CACHE_DIR)));
+		return new CacheUsage(total, video, pictures);
+	}
+
 	/** Same number as App info (cache, code cache, external cache, whole blocks). Slow, worker thread. */
 	@WorkerThread
 	public long cacheSize() {
@@ -305,14 +392,20 @@ public final class AppGraph {
 	 */
 	@MainThread
 	public void clearMainThreadCaches() {
+		clearWebViewCache();
+		Glide.get(context).clearMemory();
+	}
+
+	/** The WebView's disk cache, shared by every WebView in the app. Main thread. */
+	@MainThread
+	private void clearWebViewCache() {
 		try {
 			WebView web = new WebView(context);
 			web.clearCache(true);
 			web.destroy();
 		} catch (RuntimeException e) {
-			// no WebView, clear the rest anyway
+			// no WebView, nothing to clear
 		}
-		Glide.get(context).clearMemory();
 	}
 
 	/** Suffix of a moved video cache, deleted with its DB index. */
@@ -597,17 +690,12 @@ public final class AppGraph {
 		if (!file.delete() && file.exists()) Log.w("AppGraph", "could not delete " + file);
 	}
 
-	/** Video cache setting changed; a smaller limit frees space now. */
-	public void applyVideoCacheSize() {
-		SimpleCache cache;
-		VideoCacheEvictor evictor;
-		synchronized (this) {
-			cache = simpleCache;
-			evictor = cacheEvictor;
-		}
-		if (cache == null || evictor == null) return;
-		long limit = playerCacheBytes();
-		executor().execute(() -> evictor.setMaxBytes(cache, limit));
+	/**
+	 * Cache size setting changed. Video and the WebView follow now, a smaller limit freeing space
+	 * right away; pictures and web requests follow at the next start (sized when created).
+	 */
+	public void applyCacheSize() {
+		checkCacheBudget(true);
 	}
 
 	@NonNull

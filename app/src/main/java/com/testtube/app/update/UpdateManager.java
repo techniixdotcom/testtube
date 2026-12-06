@@ -19,7 +19,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.tencent.mmkv.MMKV;
-import com.testtube.app.Edition;
+import com.testtube.app.BuildConfig;
 import com.testtube.app.R;
 import com.testtube.app.ui.Dialogs;
 import com.testtube.app.util.Threads;
@@ -39,7 +39,8 @@ import java.util.regex.Pattern;
 
 /**
  * Says when GitHub has a newer release and opens its page; the APK is downloaded and installed
- * there, by the browser and Android's installer. The app never installs anything itself.
+ * there, by the browser and Android's installer. The app never installs anything itself. Off in
+ * F-Droid's builds ({@link #available}).
  */
 public final class UpdateManager {
 	private static final String LATEST_URL =
@@ -55,6 +56,8 @@ public final class UpdateManager {
 	/** Built from the tag, not taken from the response. */
 	private static final String RELEASE_PAGE_PREFIX =
 					"https://github.com/techniixdotcom/testtube/releases/tag/";
+	/** APK name before the version in a release: testtube3.0.4.apk (BUILD.sh names it the same). */
+	static final String APK_PREFIX = "testtube";
 	private static final String KEY_AUTO = "update_auto_check";
 	private static final String KEY_PRERELEASES = "update_prereleases";
 	private static final String KEY_SNOOZED_TAG = "update_snoozed_tag";
@@ -92,6 +95,14 @@ public final class UpdateManager {
 		}
 	}
 
+	/**
+	 * False in F-Droid's builds: F-Droid signs them with its own key and updates them itself, so a
+	 * GitHub release couldn't install over them.
+	 */
+	public static boolean available() {
+		return BuildConfig.GITHUB_UPDATES;
+	}
+
 	public boolean autoCheckEnabled() {
 		return store.decodeBool(KEY_AUTO, false);
 	}
@@ -112,7 +123,7 @@ public final class UpdateManager {
 	/** Quiet check 5 s after start, only shows up if there's an update. */
 	public void checkOnStart(@NonNull Activity activity) {
 		deleteOldDownloads(activity);
-		if (!autoCheckEnabled()) return;
+		if (!available() || !autoCheckEnabled()) return;
 		new Handler(Looper.getMainLooper()).postDelayed(() -> {
 			if (!activity.isFinishing() && !activity.isDestroyed() && autoCheckEnabled()) check(activity, false);
 		}, START_DELAY_MS);
@@ -120,6 +131,7 @@ public final class UpdateManager {
 
 	/** Manual check, also says "up to date" and errors. */
 	public void check(@NonNull Activity activity, boolean manual) {
+		if (!available()) return;
 		if (manual) Toast.makeText(activity, R.string.update_checking, Toast.LENGTH_SHORT).show();
 		executor.execute(() -> {
 			Release release;
@@ -178,7 +190,7 @@ public final class UpdateManager {
 		}
 	}
 
-	/** A release with this edition's APK on it; one without isn't announced. */
+	/** A release with TestTube's APK on it; one without isn't announced. */
 	@Nullable
 	private static Release parseRelease(@NonNull JsonObject json) {
 		if (json.has("draft") && json.get("draft").getAsBoolean()) return null;
@@ -190,7 +202,7 @@ public final class UpdateManager {
 		for (JsonElement element : assets) {
 			if (!element.isJsonObject()) continue;
 			JsonObject asset = element.getAsJsonObject();
-			if (isOwnEditionApk(string(asset, "name"))
+			if (isTestTubeApk(string(asset, "name"))
 							&& string(asset, "browser_download_url").startsWith(DOWNLOAD_PREFIX)) {
 				return new Release(tag, string(json, "body").trim(), prerelease);
 			}
@@ -199,11 +211,12 @@ public final class UpdateManager {
 	}
 
 	/**
-	 * Release file is this edition's APK: testtube3.0.4.apk for TestTube, testtubeplus3.0.4.apk for
-	 * TestTube+. Installing the other one would switch editions without asking.
+	 * Release file is TestTube's APK: testtube3.0.4.apk. Releases also carry a copy named
+	 * testtubeplus3.0.4.apk for installs from when TestTube+ was separate, whose updater looks for
+	 * that name.
 	 */
-	static boolean isOwnEditionApk(@NonNull String name) {
-		String prefix = Edition.APK_PREFIX;
+	static boolean isTestTubeApk(@NonNull String name) {
+		String prefix = APK_PREFIX;
 		return name.length() > prefix.length() + 4
 						&& name.startsWith(prefix)
 						&& Character.isDigit(name.charAt(prefix.length()))
@@ -294,7 +307,7 @@ public final class UpdateManager {
 						.show();
 	}
 
-	/** The release's GitHub page in the browser, where both editions' APKs are. */
+	/** The release's GitHub page in the browser, where the APK is. */
 	private static void openReleasePage(Activity activity, Release release) {
 		String url = RELEASE_PAGE_PREFIX + Uri.encode(release.tag());
 		try {

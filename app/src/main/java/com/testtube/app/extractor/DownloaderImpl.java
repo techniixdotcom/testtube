@@ -78,8 +78,8 @@ public final class DownloaderImpl extends Downloader {
 		byte[] dataToSend = request.dataToSend();
 		String host = YoutubeCookies.hostOf(url);
 		boolean youtube = ClientIdentity.isYoutubeApiOrSite(host);
-		// app clients (VISIONOS) have their own identity: no browser cookies or agent. With account
-		// cookies YouTube rejects or binds the stream URLs.
+		// app clients (VISIONOS, TV) have their own identity: no browser cookies or agent. With account
+		// cookies YouTube rejects or binds the stream URLs, and TV suggestions follow the account.
 		boolean appClient = isAppClientRequest(headers);
 
 		RequestBody requestBody = null;
@@ -207,11 +207,19 @@ public final class DownloaderImpl extends Downloader {
 			return false;
 		}
 		for (Map.Entry<String, List<String>> entry : headers.entrySet()) {
-			if (!"user-agent".equalsIgnoreCase(entry.getKey()) || entry.getValue() == null) {
+			if (entry.getValue() == null) {
 				continue;
 			}
+			boolean agent = "user-agent".equalsIgnoreCase(entry.getKey());
+			boolean clientName = "x-youtube-client-name".equalsIgnoreCase(entry.getKey());
 			for (String value : entry.getValue()) {
-				if (value != null && value.startsWith("com.google.")) {
+				if (value == null) {
+					continue;
+				}
+				if (agent && value.startsWith("com.google.")) {
+					return true;
+				}
+				if (clientName && value.equals(TvSuggestions.CLIENT_ID)) {
 					return true;
 				}
 			}

@@ -6,7 +6,6 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.testtube.app.Edition;
 
 import java.io.File;
 import java.io.IOException;
@@ -34,8 +33,8 @@ public final class CrashLog {
 				StringWriter trace = new StringWriter();
 				error.printStackTrace(new PrintWriter(trace));
 				String version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
-				// edition and version pick the R8 mapping that decodes the trace (dist/<apk>.mapping.txt)
-				String report = (Edition.PLUS ? "TestTube+ " : "TestTube ") + version + ", Android " + Build.VERSION.RELEASE
+				// the version picks the R8 mapping that decodes the trace (dist/<apk>.mapping.txt)
+				String report = "TestTube " + version + ", Android " + Build.VERSION.RELEASE
 								+ " (" + Build.VERSION.SDK_INT + "), " + Build.MANUFACTURER + " " + Build.MODEL
 								+ "\nThread: " + thread.getName() + "\n\n" + trace;
 				Files.write(file.toPath(), report.getBytes(StandardCharsets.UTF_8));

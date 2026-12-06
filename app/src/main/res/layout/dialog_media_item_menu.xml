@@ -125,6 +125,12 @@
                 style="@style/Widget.TestTube.MenuRow"
                 android:drawableStart="@drawable/ic_block"
                 android:text="@string/block_channel" />
+
+            <TextView
+                android:id="@+id/action_ai_allow"
+                style="@style/Widget.TestTube.MenuRow"
+                android:drawableStart="@drawable/ic_verified"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -23,7 +23,9 @@ import javax.annotation.Nullable;
  */
 public final class NativeJavaScript {
     /** 2: {@link #setCacheDir}. */
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
+    /** Stack for {@link #runIsolated}: the native side allows its runtime 2 MB, so with room. */
+    private static final long ISOLATED_STACK_BYTES = 8L * 1024 * 1024;
     /** As many as the native side keeps (MAX_SOURCES); it tells us when it dropped one anyway. */
     private static final int MAX_HANDLES = 4;
 
@@ -111,6 +113,48 @@ public final class NativeJavaScript {
         return result;
     }
 
+    /**
+     * Runs slow one-off code (like yt-dlp's solver parsing a whole player) in its own QuickJS
+     * runtime, without blocking or bloating the shared one; its memory is freed when it returns.
+     * Runs on its own thread with a big stack, as the code may recurse deeply; this one waits.
+     *
+     * @throws IllegalStateException if the native library isn't there or the code fails
+     */
+    @Nonnull
+    public static String runIsolated(@Nonnull final String code,
+                                     @Nonnull final String functionName,
+                                     @Nonnull final String... parameters)
+            throws InterruptedException {
+        if (!isAvailable()) {
+            throw new IllegalStateException("Native JavaScript is not available");
+        }
+        final String[] result = new String[1];
+        final RuntimeException[] failure = new RuntimeException[1];
+        final Thread worker = new Thread(null, () -> {
+            try {
+                result[0] = nativeRunIsolated(code, functionName, parameters);
+            } catch (final RuntimeException e) {
+                failure[0] = e;
+            }
+        }, "js-isolated", ISOLATED_STACK_BYTES);
+        worker.setPriority(Thread.MIN_PRIORITY);
+        worker.start();
+        try {
+            worker.join();
+        } catch (final InterruptedException e) {
+            // the native call has its own time limit and ends on its own
+            Thread.currentThread().interrupt();
+            throw e;
+        }
+        if (failure[0] != null) {
+            throw failure[0];
+        }
+        if (result[0] == null) {
+            throw new IllegalStateException("Native JavaScript returned nothing");
+        }
+        return result[0];
+    }
+
     /** Forgets everything evaluated so far, freeing its memory. */
     public static synchronized void clear() {
         HANDLES.clear();
@@ -134,6 +178,11 @@ public final class NativeJavaScript {
                                             @Nonnull String[] parameters);
 
     private static native void nativeCheck(@Nonnull String code);
+
+    @Nonnull
+    private static native String nativeRunIsolated(@Nonnull String code,
+                                                   @Nonnull String functionName,
+                                                   @Nonnull String[] parameters);
 
     private static native void nativeClear();
 

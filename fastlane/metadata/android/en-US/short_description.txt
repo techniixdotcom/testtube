@@ -1,1 +1,1 @@
-Ad-free YouTube client, no account needed
+Ad-free YouTube client that also plays Spotify, Facebook and SoundCloud links

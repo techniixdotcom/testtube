@@ -139,7 +139,7 @@ public class TestTubePlayer {
 	private final NetworkWatcher.Listener networkListener = mobile -> applyPreferredQuality();
 	@Nullable
 	private BroadcastReceiver floatingControls;
-	/** Other site's link playing or loading (TestTube+), for retries. */
+	/** Other site's link playing or loading (Facebook, SoundCloud), for retries. */
 	@Nullable
 	private String externalUrl;
 	/** Replaces the watch screen's link (no Back step). */
@@ -351,7 +351,7 @@ public class TestTubePlayer {
 	}
 
 	/**
-	 * Plays a Facebook or SoundCloud item (TestTube+) like a YouTube video: same player, mini player,
+	 * Plays a Facebook or SoundCloud item like a YouTube video: same player, mini player,
 	 * floating window, notification, queue, autoplay.
 	 */
 	private void playExternal(@NonNull String url) {

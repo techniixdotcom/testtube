@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MediaItemMenuDialog {
 	private static final float MENU_ICON_DP = 24f;
 	private static final int[] MENU_ROWS = {R.id.action_queue, R.id.action_play_next, R.id.action_save, R.id.action_share,
-					R.id.action_download, R.id.action_toggle_watched, R.id.action_block_channel};
+					R.id.action_download, R.id.action_toggle_watched, R.id.action_block_channel, R.id.action_ai_allow};
 	@NonNull
 	private final Context context;
 	@NonNull
@@ -141,7 +141,36 @@ public final class MediaItemMenuDialog {
 			resolveChannelAndConfirm(pageChannel);
 		});
 
+		bindAiAllow(view.findViewById(R.id.action_ai_allow), pageChannel, dialog);
+
 		dialog.show();
+	}
+
+	/**
+	 * With the AI filter on, a channel it hides (seen on its own page or in Subscriptions) can be
+	 * let past it, and an allowed one handed back to it.
+	 */
+	private void bindAiAllow(@NonNull TextView row, @Nullable String pageChannel, @NonNull AlertDialog dialog) {
+		String url = item.channelUrl();
+		if (!filters.aiFilterEnabled() || url == null) return;
+		boolean allowed = filters.isAiAllowed(pageChannel, url);
+		if (!allowed && !filters.isAiListed(url)) return;
+		String path = ContentFilters.channelPath(url);
+		String name = pageChannel != null && !pageChannel.isEmpty() ? pageChannel : path != null ? path : url;
+		row.setText(context.getString(allowed ? R.string.ai_disallow_named : R.string.ai_allow_named, name));
+		row.setVisibility(View.VISIBLE);
+		row.setOnClickListener(v -> {
+			dialog.dismiss();
+			if (allowed) {
+				filters.removeAiAllowed(pageChannel, url);
+				ToastUtils.show(context, context.getString(R.string.ai_disallowed_done, name));
+			} else if (filters.allowPastAi(pageChannel, url, null)) {
+				ToastUtils.show(context, context.getString(R.string.ai_allowed_done, name));
+			} else {
+				return;
+			}
+			onFiltersChanged.run();
+		});
 	}
 
 	/** Looks up the video's channel (lists don't always have it), then asks to confirm. */

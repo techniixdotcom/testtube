@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.testtube.app.Constant;
 import com.testtube.app.external.ExternalIds;
+import com.testtube.app.extractor.FeedItem;
 import com.testtube.app.extractor.PageSource;
 import com.testtube.app.extractor.PlaylistSource;
 import com.testtube.app.extractor.YoutubeExtractor;
@@ -17,6 +18,7 @@ import com.testtube.app.util.UrlUtils;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
@@ -68,6 +70,12 @@ public class TabManager {
 	@Nullable
 	private String watchUrl;
 	private boolean watchVisible;
+	/** Video whose suggestions {@link #upNext} are. */
+	@Nullable
+	private String upNextFor;
+	/** What the watch screen shows under "Up next"; autoplay plays the first. */
+	@NonNull
+	private List<FeedItem> upNext = List.of();
 
 	public TabManager(@NonNull Supplier<TestTubePlayer> player,
 	                  @NonNull PlaylistSource playlists) {
@@ -77,6 +85,18 @@ public class TabManager {
 
 	public void setHost(@Nullable Host host) {
 		this.host = host;
+	}
+
+	/** The watch screen's suggestions for {@code videoId}, first one first. Main thread. */
+	public void setUpNext(@Nullable String videoId, @NonNull List<FeedItem> items) {
+		upNextFor = videoId;
+		upNext = List.copyOf(items);
+	}
+
+	/** What the watch screen shows as up next after {@code videoId}; empty if it shows nothing for it. */
+	@NonNull
+	public List<FeedItem> upNext(@Nullable String videoId) {
+		return videoId != null && videoId.equals(upNextFor) ? upNext : List.of();
 	}
 
 	private static boolean isNativePage(@Nullable String pageClass) {

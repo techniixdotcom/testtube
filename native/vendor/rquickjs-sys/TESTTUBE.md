@@ -18,3 +18,7 @@ first armv7 build), and 32-bit x86 aligns 64-bit values differently from 32-bit 
 Used through `[patch.crates-io]` in `native/testtube-core/Cargo.toml`. When rquickjs is
 upgraded, copy the new release here and run `generate.sh` again (or drop this folder if
 upstream starts shipping Android bindings).
+
+Removed: `vendor/wasi-libc` (a prebuilt `libc.a` and its headers). The crate only uses it for
+`wasm32-unknown-unknown`, which TestTube never builds, and F-Droid doesn't accept prebuilt
+libraries in the source. Leave it out again when copying in a new release.

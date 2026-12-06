@@ -1,0 +1,27 @@
+{
+  "contents": {
+    "twoColumnWatchNextResults": {
+      "autoplay": {
+        "autoplay": {
+          "sets": [
+            {
+              "mode": "NORMAL",
+              "autoplayVideo": {
+                "clickTrackingParams": "abc",
+                "watchEndpoint": { "videoId": "nextVideo01", "params": "EAEYAdoBAggB" }
+              }
+            }
+          ],
+          "countDownSecs": 5
+        }
+      }
+    }
+  },
+  "playerOverlays": {
+    "playerOverlayRenderer": {
+      "autoplay": {
+        "playerOverlayAutoplayRenderer": { "videoId": "overlayVid02" }
+      }
+    }
+  }
+}

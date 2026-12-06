@@ -31,7 +31,7 @@
 -keep enum com.testtube.app.extractor.StreamCandidateKind { *; }
 -keep class com.testtube.app.extractor.StreamCatalog { <fields>; <init>(...); }
 -keep class com.testtube.app.extractor.VideoDetails { <fields>; <init>(...); }
--keep class com.testtube.app.filter.BlockedChannel { <fields>; <init>(...); <methods>; }
+-keep class com.testtube.app.filter.ListedChannel { <fields>; <init>(...); <methods>; }
 -keep class com.testtube.app.history.WatchHistory$Entry { <fields>; <init>(...); <methods>; }
 -keep class com.testtube.app.player.common.PlayerPreferences$Played { <fields>; <init>(...); }
 -keep class com.testtube.app.player.common.PlayerPreferences$Progress { <fields>; <init>(...); }
