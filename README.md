@@ -75,25 +75,6 @@ TestTube, Open by default); the app takes you there on its first start.
 - **On Android 13 and older a playing notification can't be swiped away**; pause first, or tap
   Close.
 
-## Building it
-
-What F-Droid does, on Linux:
-
-1. Install a JDK (17 or newer), the Android SDK and NDK, and Rust with the Android targets and
-   cargo-ndk:
-   ```
-   rustup target add aarch64-linux-android armv7-linux-androideabi
-   cargo install cargo-ndk --locked
-   ```
-2. Point `ANDROID_HOME` at the SDK and `ANDROID_NDK_HOME` at the NDK.
-3. Build:
-   ```
-   ./gradlew assembleRelease -Ptesttube.fdroid=true
-   ```
-   The unsigned APK is in `app/build/outputs/apk/release/`. Gradle builds the Rust core
-   (`native/testtube-core`) with cargo-ndk on the way. `-Ptesttube.fdroid=true` turns off the
-   app's GitHub update check.
-
 ## Licence
 
 TestTube is free software under the GNU General Public License version 3: you can use, study,
