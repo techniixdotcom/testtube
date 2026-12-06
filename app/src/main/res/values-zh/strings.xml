@@ -249,8 +249,6 @@
     <plurals name="comment_replies">
         <item quantity="other">%d 条回复</item>
     </plurals>
-    <string name="update_auto">自动检查更新</string>
-    <string name="update_auto_summary">启动时检查</string>
     <string name="player_brightness">亮度 %1$d%%</string>
     <string name="player_volume">音量 %1$d%%</string>
     <string name="welcome_start">开始</string>
@@ -313,15 +311,7 @@
         <item quantity="other">还会提醒 %d 次</item>
     </plurals>
     <string name="swipe_this_channel">此频道</string>
-    <string name="update_action">下载</string>
-    <string name="update_check_failed">无法检查更新</string>
-    <string name="update_check_now">检查更新</string>
-    <string name="update_checking">正在检查更新…</string>
-    <string name="update_close">关闭</string>
-    <string name="update_later">稍后</string>
-    <string name="update_message">TestTube %1$s 已准备就绪。你当前的版本是 %2$s。</string>
-    <string name="update_none">TestTube 已是最新版本 (%1$s)</string>
-    <string name="update_title">有可用更新</string>
+    <string name="settings_close">关闭</string>
     <string name="watch_chat_hint">直播聊天在直播和首播期间可用。</string>
     <plurals name="watch_comment_likes">
         <item quantity="other">%d 个赞</item>
@@ -350,7 +340,6 @@
     <string name="settings_section_watched">已看视频</string>
     <string name="settings_section_playback">播放</string>
     <string name="settings_section_comments">评论</string>
-    <string name="settings_section_updates">更新</string>
     <string name="setting_watched_dim_title">已看视频的变暗程度</string>
     <string name="setting_watched_threshold_title">算作已看的播放比例</string>
     <string name="percent_value" formatted="true">%1$d%%</string>
@@ -418,9 +407,6 @@
     <string name="cache_size_large_short">大</string>
     <string name="cache_size_medium_short">中</string>
     <string name="cache_size_small_short">小</string>
-    <string name="setting_prereleases">预发布版本</string>
-    <string name="setting_prereleases_summary">测试版本，可能不稳定</string>
-    <string name="update_title_prerelease">有可用的预发布版本</string>
     <string name="clear_cache_confirm">要删除 %1$s 的已保存视频、图片和网页数据，以及观看记录和队列吗？下载内容、播放列表、登录状态和设置都会保留。</string>
     <string name="clear_cache_breakdown">视频 %1$s，图片 %2$s，其他 %3$s</string>
     <string name="cache_cleared">缓存已清除</string>

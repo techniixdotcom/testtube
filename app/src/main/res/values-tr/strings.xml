@@ -256,8 +256,6 @@
         <item quantity="one">%d yanıt</item>
         <item quantity="other">%d yanıt</item>
     </plurals>
-    <string name="update_auto">Güncellemeleri otomatik denetle</string>
-    <string name="update_auto_summary">Uygulama açılırken denetler</string>
     <string name="player_brightness">Parlaklık %%%1$d</string>
     <string name="player_volume">Ses %%%1$d</string>
     <string name="welcome_start">Başla</string>
@@ -322,15 +320,7 @@
         <item quantity="other">%d hatırlatma daha</item>
     </plurals>
     <string name="swipe_this_channel">bu kanal</string>
-    <string name="update_action">İndir</string>
-    <string name="update_check_failed">Güncellemeler denetlenemedi</string>
-    <string name="update_check_now">Güncellemeleri denetle</string>
-    <string name="update_checking">Güncellemeler denetleniyor…</string>
-    <string name="update_close">Kapat</string>
-    <string name="update_later">Daha sonra</string>
-    <string name="update_message">TestTube %1$s hazır. Sizdeki sürüm: %2$s.</string>
-    <string name="update_none">TestTube güncel (%1$s)</string>
-    <string name="update_title">Güncelleme var</string>
+    <string name="settings_close">Kapat</string>
     <string name="watch_chat_hint">Canlı sohbet, canlı yayınlar ve galalar sırasında kullanılabilir.</string>
     <plurals name="watch_comment_likes">
         <item quantity="one">%d beğeni</item>
@@ -360,7 +350,6 @@
     <string name="settings_section_watched">İzlenen videolar</string>
     <string name="settings_section_playback">Oynatma</string>
     <string name="settings_section_comments">Yorumlar</string>
-    <string name="settings_section_updates">Güncellemeler</string>
     <string name="setting_watched_dim_title">İzlenen videoların koyuluğu</string>
     <string name="setting_watched_threshold_title">İzlendi sayılması için oynatma</string>
     <string name="percent_value" formatted="true">%%%1$d</string>
@@ -428,9 +417,6 @@
     <string name="cache_size_large_short">Büyük</string>
     <string name="cache_size_medium_short">Orta</string>
     <string name="cache_size_small_short">Küçük</string>
-    <string name="setting_prereleases">Ön sürümler</string>
-    <string name="setting_prereleases_summary">Test sürümleri, kararsız olabilir</string>
-    <string name="update_title_prerelease">Ön sürüm mevcut</string>
     <string name="clear_cache_confirm">Kaydedilmiş video, resim ve web verilerinden oluşan %1$s ile izleme geçmişi ve sıra silinsin mi? İndirilenler, listeler, oturumunuz ve ayarlar korunur.</string>
     <string name="clear_cache_breakdown">Video %1$s, resimler %2$s, diğer %3$s.</string>
     <string name="cache_cleared">Önbellek temizlendi</string>

@@ -256,8 +256,6 @@
         <item quantity="one">%d reply</item>
         <item quantity="other">%d replies</item>
     </plurals>
-    <string name="update_auto">Check for updates automatically</string>
-    <string name="update_auto_summary">Checks when the app starts</string>
     <string name="player_brightness">Brightness %1$d%%</string>
     <string name="player_volume">Volume %1$d%%</string>
     <string name="welcome_start">Start</string>
@@ -316,15 +314,7 @@
     <string name="subs_logout">Log out</string>
     <string name="subs_logout_confirm">Log out of your YouTube account? Your followed channels stay.</string>
     <string name="subs_logged_out">Logged out</string>
-    <string name="update_title">Update available</string>
-    <string name="update_message">TestTube %1$s is ready. You have %2$s.</string>
-    <string name="update_action">Download</string>
-    <string name="update_later">Later</string>
-    <string name="update_checking">Checking for updates…</string>
-    <string name="update_none">TestTube is up to date (%1$s)</string>
-    <string name="update_check_failed">Could not check for updates</string>
-    <string name="update_check_now">Check for updates</string>
-    <string name="update_close">Close</string>
+    <string name="settings_close">Close</string>
     <!-- Library, settings groups, notifications -->
     <string name="nav_library">Library</string>
     <string name="library_history">History</string>
@@ -342,7 +332,6 @@
     <string name="settings_section_watched">Watched videos</string>
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_comments">Comments</string>
-    <string name="settings_section_updates">Updates</string>
     <string name="setting_watched_dim_title">Darkness of watched videos</string>
     <string name="setting_watched_threshold_title">Counts as watched after playing</string>
     <string name="percent_value" formatted="true">%1$d%%</string>
@@ -410,9 +399,6 @@
     <string name="cache_size_large_short">Large</string>
     <string name="cache_size_medium_short">Medium</string>
     <string name="cache_size_small_short">Small</string>
-    <string name="setting_prereleases">Pre-releases</string>
-    <string name="setting_prereleases_summary">Test versions, may be unstable</string>
-    <string name="update_title_prerelease">Pre-release available</string>
     <string name="clear_cache_confirm">Delete %1$s of saved video, pictures and web data, plus your watch history and the queue? Downloads, playlists, your sign-in and settings stay.</string>
     <string name="clear_cache_breakdown">Video %1$s, pictures %2$s, other %3$s.</string>
     <string name="cache_cleared">Cache cleared</string>

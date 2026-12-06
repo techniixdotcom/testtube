@@ -58,7 +58,6 @@ import com.testtube.app.player.engine.VideoCacheEvictor;
 import com.testtube.app.player.engine.datasource.StreamHttp;
 import com.testtube.app.player.queue.QueueRepository;
 import com.testtube.app.player.sponsor.SponsorBlockManager;
-import com.testtube.app.update.UpdateManager;
 import com.testtube.app.util.Json;
 import com.testtube.app.util.NetworkWatcher;
 import com.testtube.app.util.Threads;
@@ -124,7 +123,6 @@ public final class AppGraph {
 	private FeedClient feedClient;
 	@Nullable
 	private CommentClient commentClient;
-	private UpdateManager updateManager;
 	private PlaylistSource playlistSource;
 	private PageSource pageSource;
 	private InfoCache infoCache;
@@ -794,12 +792,6 @@ public final class AppGraph {
 	public synchronized NativeAuth nativeAuth() {
 		if (nativeAuth == null) nativeAuth = new NativeAuth(okHttpClient());
 		return nativeAuth;
-	}
-
-	@NonNull
-	public synchronized UpdateManager updateManager() {
-		if (updateManager == null) updateManager = new UpdateManager(context, okHttpClient());
-		return updateManager;
 	}
 
 	@NonNull

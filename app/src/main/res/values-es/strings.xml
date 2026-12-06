@@ -261,8 +261,6 @@
         <item quantity="many">%d respuestas</item>
         <item quantity="other">%d respuestas</item>
     </plurals>
-    <string name="update_auto">Buscar actualizaciones automáticamente</string>
-    <string name="update_auto_summary">Busca al abrir la app</string>
     <string name="player_brightness">Brillo %1$d%%</string>
     <string name="player_volume">Volumen %1$d%%</string>
     <string name="welcome_start">Empezar</string>
@@ -329,15 +327,7 @@
         <item quantity="other">Quedan %d avisos</item>
     </plurals>
     <string name="swipe_this_channel">este canal</string>
-    <string name="update_action">Descargar</string>
-    <string name="update_check_failed">No se pudieron buscar actualizaciones</string>
-    <string name="update_check_now">Buscar actualizaciones</string>
-    <string name="update_checking">Buscando actualizaciones…</string>
-    <string name="update_close">Cerrar</string>
-    <string name="update_later">Más tarde</string>
-    <string name="update_message">TestTube %1$s está listo. Tienes la %2$s.</string>
-    <string name="update_none">TestTube está actualizado (%1$s)</string>
-    <string name="update_title">Actualización disponible</string>
+    <string name="settings_close">Cerrar</string>
     <string name="watch_chat_hint">El chat en directo está activo durante las emisiones en directo y los estrenos.</string>
     <plurals name="watch_comment_likes">
         <item quantity="one">%d me gusta</item>
@@ -368,7 +358,6 @@
     <string name="settings_section_watched">Vídeos vistos</string>
     <string name="settings_section_playback">Reproducción</string>
     <string name="settings_section_comments">Comentarios</string>
-    <string name="settings_section_updates">Actualizaciones</string>
     <string name="setting_watched_dim_title">Oscurecimiento de los vídeos vistos</string>
     <string name="setting_watched_threshold_title">Cuenta como visto tras reproducir</string>
     <string name="percent_value" formatted="true">%1$d %%</string>
@@ -436,9 +425,6 @@
     <string name="cache_size_large_short">Grande</string>
     <string name="cache_size_medium_short">Mediana</string>
     <string name="cache_size_small_short">Pequeña</string>
-    <string name="setting_prereleases">Versiones preliminares</string>
-    <string name="setting_prereleases_summary">Versiones de prueba, pueden fallar</string>
-    <string name="update_title_prerelease">Versión preliminar disponible</string>
     <string name="clear_cache_confirm">¿Borrar %1$s de vídeo, imágenes y datos web guardados, además del historial y la cola? Las descargas, las listas, tu sesión y los ajustes se mantienen.</string>
     <string name="clear_cache_breakdown">Vídeo %1$s, imágenes %2$s, otros %3$s.</string>
     <string name="cache_cleared">Caché borrada</string>

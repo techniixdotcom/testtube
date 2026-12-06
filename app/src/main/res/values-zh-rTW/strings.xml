@@ -249,8 +249,6 @@
     <plurals name="comment_replies">
         <item quantity="other">%d 則回覆</item>
     </plurals>
-    <string name="update_auto">自動檢查更新</string>
-    <string name="update_auto_summary">啟動時檢查</string>
     <string name="player_brightness">亮度 %1$d%%</string>
     <string name="player_volume">音量 %1$d%%</string>
     <string name="welcome_start">開始</string>
@@ -313,15 +311,7 @@
         <item quantity="other">還會提醒 %d 次</item>
     </plurals>
     <string name="swipe_this_channel">這個頻道</string>
-    <string name="update_action">下載</string>
-    <string name="update_check_failed">無法檢查更新</string>
-    <string name="update_check_now">檢查更新</string>
-    <string name="update_checking">正在檢查更新…</string>
-    <string name="update_close">關閉</string>
-    <string name="update_later">稍後</string>
-    <string name="update_message">TestTube %1$s 已準備就緒。你目前的版本是 %2$s。</string>
-    <string name="update_none">TestTube 已是最新版本 (%1$s)</string>
-    <string name="update_title">有可用的更新</string>
+    <string name="settings_close">關閉</string>
     <string name="watch_chat_hint">聊天室會在直播和首播期間開放。</string>
     <plurals name="watch_comment_likes">
         <item quantity="other">%d 人喜歡</item>
@@ -350,7 +340,6 @@
     <string name="settings_section_watched">已觀看影片</string>
     <string name="settings_section_playback">播放</string>
     <string name="settings_section_comments">留言</string>
-    <string name="settings_section_updates">更新</string>
     <string name="setting_watched_dim_title">已觀看影片的變暗程度</string>
     <string name="setting_watched_threshold_title">算作已觀看的播放比例</string>
     <string name="percent_value" formatted="true">%1$d%%</string>
@@ -418,9 +407,6 @@
     <string name="cache_size_large_short">大</string>
     <string name="cache_size_medium_short">中</string>
     <string name="cache_size_small_short">小</string>
-    <string name="setting_prereleases">預先發布版本</string>
-    <string name="setting_prereleases_summary">測試版本，可能不穩定</string>
-    <string name="update_title_prerelease">有可用的預先發布版本</string>
     <string name="clear_cache_confirm">要刪除 %1$s 的已儲存影片、圖片和網頁資料，以及觀看紀錄和佇列嗎？下載內容、播放清單、登入狀態和設定都會保留。</string>
     <string name="clear_cache_breakdown">影片 %1$s，圖片 %2$s，其他 %3$s</string>
     <string name="cache_cleared">快取已清除</string>

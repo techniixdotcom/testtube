@@ -259,8 +259,6 @@
         <item quantity="many">%d réponses</item>
         <item quantity="other">%d réponses</item>
     </plurals>
-    <string name="update_auto">Rechercher les mises à jour automatiquement</string>
-    <string name="update_auto_summary">Vérifie au lancement</string>
     <string name="player_brightness">Luminosité %1$d %%</string>
     <string name="player_volume">Volume %1$d %%</string>
     <string name="welcome_start">Commencer</string>
@@ -327,15 +325,7 @@
         <item quantity="other">Encore %d rappels</item>
     </plurals>
     <string name="swipe_this_channel">cette chaîne</string>
-    <string name="update_action">Télécharger</string>
-    <string name="update_check_failed">Impossible de rechercher les mises à jour</string>
-    <string name="update_check_now">Rechercher les mises à jour</string>
-    <string name="update_checking">Recherche de mises à jour…</string>
-    <string name="update_close">Fermer</string>
-    <string name="update_later">Plus tard</string>
-    <string name="update_message">TestTube %1$s est prêt. Vous avez la %2$s.</string>
-    <string name="update_none">TestTube est à jour (%1$s)</string>
-    <string name="update_title">Mise à jour disponible</string>
+    <string name="settings_close">Fermer</string>
     <string name="watch_chat_hint">Le chat en direct est actif pendant les directs et les premières.</string>
     <plurals name="watch_comment_likes">
         <item quantity="one">%d j\'aime</item>
@@ -366,7 +356,6 @@
     <string name="settings_section_watched">Vidéos vues</string>
     <string name="settings_section_playback">Lecture</string>
     <string name="settings_section_comments">Commentaires</string>
-    <string name="settings_section_updates">Mises à jour</string>
     <string name="setting_watched_dim_title">Assombrissement des vidéos vues</string>
     <string name="setting_watched_threshold_title">Considérée comme vue après lecture de</string>
     <string name="percent_value" formatted="true">%1$d %%</string>
@@ -434,9 +423,6 @@
     <string name="cache_size_large_short">Grand</string>
     <string name="cache_size_medium_short">Moyen</string>
     <string name="cache_size_small_short">Petit</string>
-    <string name="setting_prereleases">Préversions</string>
-    <string name="setting_prereleases_summary">Versions de test, parfois instables</string>
-    <string name="update_title_prerelease">Préversion disponible</string>
     <string name="clear_cache_confirm">Supprimer %1$s de vidéo, d\'images et de données web enregistrées, ainsi que l\'historique et la file d\'attente ? Les téléchargements, les playlists, votre connexion et les paramètres sont conservés.</string>
     <string name="clear_cache_breakdown">Vidéo %1$s, images %2$s, autres %3$s.</string>
     <string name="cache_cleared">Cache vidé</string>

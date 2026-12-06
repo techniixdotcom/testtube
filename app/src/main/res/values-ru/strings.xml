@@ -264,8 +264,6 @@
         <item quantity="many">%d ответов</item>
         <item quantity="other">%d ответа</item>
     </plurals>
-    <string name="update_auto">Проверять обновления автоматически</string>
-    <string name="update_auto_summary">Проверка при запуске</string>
     <string name="player_brightness">Яркость %1$d%%</string>
     <string name="player_volume">Громкость %1$d%%</string>
     <string name="welcome_start">Начать</string>
@@ -334,15 +332,7 @@
         <item quantity="other">Осталось %d напоминания</item>
     </plurals>
     <string name="swipe_this_channel">этот канал</string>
-    <string name="update_action">Скачать</string>
-    <string name="update_check_failed">Не удалось проверить обновления</string>
-    <string name="update_check_now">Проверить обновления</string>
-    <string name="update_checking">Проверка обновлений…</string>
-    <string name="update_close">Закрыть</string>
-    <string name="update_later">Позже</string>
-    <string name="update_message">TestTube %1$s готов к установке. У вас версия %2$s.</string>
-    <string name="update_none">У вас последняя версия TestTube (%1$s)</string>
-    <string name="update_title">Доступно обновление</string>
+    <string name="settings_close">Закрыть</string>
     <string name="watch_chat_hint">Чат работает во время трансляций и премьер.</string>
     <plurals name="watch_comment_likes">
         <item quantity="one">%d лайк</item>
@@ -374,7 +364,6 @@
     <string name="settings_section_watched">Просмотренные видео</string>
     <string name="settings_section_playback">Воспроизведение</string>
     <string name="settings_section_comments">Комментарии</string>
-    <string name="settings_section_updates">Обновления</string>
     <string name="setting_watched_dim_title">Затемнение просмотренных видео</string>
     <string name="setting_watched_threshold_title">Считается просмотренным после</string>
     <string name="percent_value" formatted="true">%1$d %%</string>
@@ -442,9 +431,6 @@
     <string name="cache_size_large_short">Большой</string>
     <string name="cache_size_medium_short">Средний</string>
     <string name="cache_size_small_short">Маленький</string>
-    <string name="setting_prereleases">Предварительные версии</string>
-    <string name="setting_prereleases_summary">Тестовые, могут работать нестабильно</string>
-    <string name="update_title_prerelease">Доступна предварительная версия</string>
     <string name="clear_cache_confirm">Удалить %1$s сохранённых видео, изображений и веб-данных, а также историю просмотра и очередь? Загрузки, плейлисты, вход в аккаунт и настройки сохранятся.</string>
     <string name="clear_cache_breakdown">Видео %1$s, изображения %2$s, прочее %3$s.</string>
     <string name="cache_cleared">Кэш очищен</string>

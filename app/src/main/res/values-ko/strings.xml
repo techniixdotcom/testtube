@@ -249,8 +249,6 @@
     <plurals name="comment_replies">
         <item quantity="other">답글 %d개</item>
     </plurals>
-    <string name="update_auto">업데이트 자동 확인</string>
-    <string name="update_auto_summary">앱 시작 시 확인</string>
     <string name="player_brightness">밝기 %1$d%%</string>
     <string name="player_volume">볼륨 %1$d%%</string>
     <string name="welcome_start">시작</string>
@@ -313,15 +311,7 @@
         <item quantity="other">안내가 %d번 더 표시됩니다</item>
     </plurals>
     <string name="swipe_this_channel">이 채널</string>
-    <string name="update_action">다운로드</string>
-    <string name="update_check_failed">업데이트를 확인할 수 없습니다</string>
-    <string name="update_check_now">업데이트 확인</string>
-    <string name="update_checking">업데이트 확인 중…</string>
-    <string name="update_close">닫기</string>
-    <string name="update_later">나중에</string>
-    <string name="update_message">TestTube %1$s 버전이 준비되었습니다. 현재 버전은 %2$s입니다.</string>
-    <string name="update_none">TestTube가 최신 버전입니다 (%1$s)</string>
-    <string name="update_title">업데이트 가능</string>
+    <string name="settings_close">닫기</string>
     <string name="watch_chat_hint">실시간 채팅은 라이브 스트림과 최초 공개 중에 이용할 수 있습니다.</string>
     <plurals name="watch_comment_likes">
         <item quantity="other">좋아요 %d개</item>
@@ -350,7 +340,6 @@
     <string name="settings_section_watched">시청한 동영상</string>
     <string name="settings_section_playback">재생</string>
     <string name="settings_section_comments">댓글</string>
-    <string name="settings_section_updates">업데이트</string>
     <string name="setting_watched_dim_title">시청한 동영상 어둡게</string>
     <string name="setting_watched_threshold_title">시청한 것으로 표시할 재생 비율</string>
     <string name="percent_value" formatted="true">%1$d%%</string>
@@ -418,9 +407,6 @@
     <string name="cache_size_large_short">큼</string>
     <string name="cache_size_medium_short">중간</string>
     <string name="cache_size_small_short">작음</string>
-    <string name="setting_prereleases">사전 출시 버전</string>
-    <string name="setting_prereleases_summary">테스트 버전으로 불안정할 수 있음</string>
-    <string name="update_title_prerelease">사전 출시 버전이 있습니다</string>
     <string name="clear_cache_confirm">저장된 동영상, 이미지, 웹 데이터 %1$s와 시청 기록, 대기열을 삭제할까요? 다운로드, 재생목록, 로그인 상태와 설정은 그대로 유지됩니다.</string>
     <string name="clear_cache_breakdown">동영상 %1$s, 이미지 %2$s, 기타 %3$s</string>
     <string name="cache_cleared">캐시를 지웠습니다</string>

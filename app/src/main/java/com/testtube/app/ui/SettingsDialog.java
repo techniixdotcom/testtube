@@ -36,7 +36,6 @@ import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.links.LinkDefaults;
 import com.testtube.app.player.common.PlayerPreferences;
 import com.testtube.app.player.controller.gesture.GestureAction;
-import com.testtube.app.update.UpdateManager;
 import com.testtube.app.util.StringUtils;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.ViewUtils;
@@ -58,23 +57,21 @@ final class SettingsDialog {
 	 * @param onSaved         after saving
 	 */
 	static void showWelcome(@NonNull Activity activity,
-	                        @NonNull UpdateManager updates,
 	                        @NonNull AiChannelList aiChannels,
 	                        @NonNull PlayerPreferences prefs,
 	                        @NonNull ContentFilters filters,
 	                        @NonNull Runnable onShortsChanged,
 	                        @NonNull Runnable onSaved) {
-		show(activity, updates, aiChannels, prefs, filters, true, onShortsChanged, onSaved);
+		show(activity, aiChannels, prefs, filters, true, onShortsChanged, onSaved);
 	}
 
 	static void showSettings(@NonNull Activity activity,
-	                         @NonNull UpdateManager updates,
 	                         @NonNull AiChannelList aiChannels,
 	                         @NonNull PlayerPreferences prefs,
 	                         @NonNull ContentFilters filters,
 	                         @NonNull Runnable onShortsChanged,
 	                         @NonNull Runnable onSaved) {
-		show(activity, updates, aiChannels, prefs, filters, false, onShortsChanged, onSaved);
+		show(activity, aiChannels, prefs, filters, false, onShortsChanged, onSaved);
 	}
 
 	/** "All", or how many links open here ("2 of 4"). */
@@ -87,7 +84,6 @@ final class SettingsDialog {
 	}
 
 	private static void show(@NonNull Activity activity,
-	                         @NonNull UpdateManager updates,
 	                         @NonNull AiChannelList aiChannels,
 	                         @NonNull PlayerPreferences prefs,
 	                         @NonNull ContentFilters filters,
@@ -219,20 +215,6 @@ final class SettingsDialog {
 		MaterialSwitch commenting = form.toggle(comments, R.string.setting_commenting,
 						R.string.setting_commenting_summary, AppSettings.commentingEnabled());
 
-		// F-Droid's builds get their updates from F-Droid
-		ViewGroup app = UpdateManager.available() ? form.section(R.string.settings_section_updates) : null;
-		MaterialSwitch autoUpdate = app == null ? null : form.toggle(app, R.string.update_auto,
-						R.string.update_auto_summary, updates.autoCheckEnabled());
-		MaterialSwitch prereleases = app == null ? null : form.toggle(app, R.string.setting_prereleases,
-						R.string.setting_prereleases_summary, updates.prereleasesEnabled());
-		if (app != null) {
-			// saved now so "Check for updates" below already uses it
-			prereleases.setOnCheckedChangeListener((button, checked) -> updates.setPrereleases(checked));
-			if (!welcome) {
-				form.value(app, R.string.update_check_now, 0, "").setOnClickListener(v -> updates.check(activity, true));
-			}
-		}
-
 		View header = inflater.inflate(R.layout.dialog_settings_header, null, false);
 		((TextView) header.findViewById(R.id.settings_title)).setText(welcome ? R.string.welcome_title : R.string.settings_title);
 		((TextView) header.findViewById(R.id.settings_subtitle)).setText(welcome
@@ -242,7 +224,7 @@ final class SettingsDialog {
 		AlertDialog settingsDialog = Dialogs.builder(activity, R.style.ThemeOverlay_TestTube_AlertDialog_Page)
 						.setCustomTitle(header)
 						.setView(view)
-						.setPositiveButton(welcome ? R.string.welcome_start : R.string.update_close, null)
+						.setPositiveButton(welcome ? R.string.welcome_start : R.string.settings_close, null)
 						.setOnDismissListener(dialog -> {
 							boolean shortsChanged = shorts.isChecked() != AppSettings.showShorts();
 							AppSettings.setShowShorts(shorts.isChecked());
@@ -268,8 +250,6 @@ final class SettingsDialog {
 							AppSettings.setGesturesEnabled(customGestures.isChecked());
 							AppSettings.setGestures(left.value, right.value, horizontal.value, doubleTap.value);
 							AppSettings.setCommentingEnabled(commenting.isChecked());
-							if (autoUpdate != null) updates.setAutoCheck(autoUpdate.isChecked());
-							if (prereleases != null) updates.setPrereleases(prereleases.isChecked());
 							if (shortsChanged) onShortsChanged.run();
 							AppSettings.Theme previousTheme = AppSettings.theme();
 							AppSettings.setTheme(theme.value);

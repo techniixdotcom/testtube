@@ -247,8 +247,6 @@
     <plurals name="comment_replies">
         <item quantity="other">%d 件の返信</item>
     </plurals>
-    <string name="update_auto">アップデートを自動で確認</string>
-    <string name="update_auto_summary">起動時に確認</string>
     <string name="player_brightness">明るさ %1$d%%</string>
     <string name="player_volume">音量 %1$d%%</string>
     <string name="welcome_start">始める</string>
@@ -313,15 +311,7 @@
         <item quantity="other">あと %d 回お知らせします</item>
     </plurals>
     <string name="swipe_this_channel">このチャンネル</string>
-    <string name="update_action">ダウンロード</string>
-    <string name="update_check_failed">アップデートを確認できませんでした</string>
-    <string name="update_check_now">アップデートを確認</string>
-    <string name="update_checking">アップデートを確認しています…</string>
-    <string name="update_close">閉じる</string>
-    <string name="update_later">後で</string>
-    <string name="update_message">TestTube %1$s の準備ができました。現在のバージョンは %2$s です。</string>
-    <string name="update_none">TestTube は最新です (%1$s)</string>
-    <string name="update_title">アップデートがあります</string>
+    <string name="settings_close">閉じる</string>
     <string name="watch_chat_hint">ライブチャットはライブ配信とプレミア公開の間に使えます。</string>
     <plurals name="watch_comment_likes">
         <item quantity="other">高評価 %d 件</item>
@@ -350,7 +340,6 @@
     <string name="settings_section_watched">視聴済みの動画</string>
     <string name="settings_section_playback">再生</string>
     <string name="settings_section_comments">コメント</string>
-    <string name="settings_section_updates">アップデート</string>
     <string name="setting_watched_dim_title">視聴済みの動画の暗さ</string>
     <string name="setting_watched_threshold_title">視聴済みにする再生割合</string>
     <string name="percent_value" formatted="true">%1$d%%</string>
@@ -418,9 +407,6 @@
     <string name="cache_size_large_short">大</string>
     <string name="cache_size_medium_short">中</string>
     <string name="cache_size_small_short">小</string>
-    <string name="setting_prereleases">プレリリース</string>
-    <string name="setting_prereleases_summary">テスト版のため不安定な場合があります</string>
-    <string name="update_title_prerelease">プレリリースがあります</string>
     <string name="clear_cache_confirm">保存された動画、画像、ウェブデータ %1$s と、視聴履歴とキューを削除しますか？ダウンロード、再生リスト、ログイン状態、設定は残ります。</string>
     <string name="clear_cache_breakdown">動画 %1$s、画像 %2$s、その他 %3$s</string>
     <string name="cache_cleared">キャッシュを消去しました</string>

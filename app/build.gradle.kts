@@ -20,10 +20,6 @@ base {
     archivesName.set(apkBaseName)
 }
 
-// F-Droid's builds (-Ptesttube.fdroid=true): F-Droid signs and updates them, so no GitHub update
-// checks
-val fdroidBuild = providers.gradleProperty("testtube.fdroid").map { it.toBoolean() }.getOrElse(false)
-
 // release signing comes from BUILD.sh via env vars, no secrets in the repo
 val releaseKeystoreFile: String? = System.getenv("TESTTUBE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
@@ -44,7 +40,6 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
-        buildConfigField("boolean", "GITHUB_UPDATES", (!fdroidBuild).toString())
 
         ndk {
             abiFilters.addAll(shippedAbis)
@@ -101,10 +96,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        buildConfig = true
     }
 
     dependenciesInfo {

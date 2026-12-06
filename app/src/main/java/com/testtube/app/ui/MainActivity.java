@@ -85,7 +85,6 @@ import com.testtube.app.ui.queue.QueueAdapter;
 import com.testtube.app.ui.queue.QueueTouch;
 import com.testtube.app.ui.widget.BlurTarget;
 import com.testtube.app.ui.widget.GlassBackground;
-import com.testtube.app.update.UpdateManager;
 import com.testtube.app.util.CrashLog;
 import com.testtube.app.util.DeviceUtils;
 import com.testtube.app.util.PermissionUtils;
@@ -270,19 +269,16 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		nativeContainer = findViewById(R.id.native_container);
 		View browserView = getLayoutInflater().inflate(R.layout.view_native_browser,
 						(ViewGroup) nativeContainer, true);
-		UpdateManager updates = app.updateManager();
 		AiChannelList aiChannels = app.aiChannelList();
 		// hide or show AI channels as soon as the list (or a new id) is known
 		aiChannels.setOnChanged(this::onContentFiltersChanged);
 		aiChannels.start();
-		View.OnClickListener aboutClick = v -> SettingsDialog.showSettings(this, updates, aiChannels,
+		View.OnClickListener aboutClick = v -> SettingsDialog.showSettings(this, aiChannels,
 						app.playerPreferences(), contentFilters, this::onShortsSettingChanged, this::onSettingsSaved);
 		browserView.findViewById(R.id.browser_logo).setOnClickListener(aboutClick);
 		// search-only Home has no top bar, its big logo opens settings instead
 		browserView.findViewById(R.id.browser_start_logo).setOnClickListener(aboutClick);
 		browserView.findViewById(R.id.browser_title).setOnClickListener(aboutClick);
-		// first start: update check waits for the welcome dialog
-		if (AppSettings.welcomeShown()) updates.checkOnStart(this);
 		NativeBrowser.Host feedHost = new NativeBrowser.Host() {
 			@Override
 			public void openVideo(@NonNull FeedItem item) {
@@ -645,12 +641,10 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (crash != null) ErrorDialog.show(this, getString(R.string.crash_last_time), crash);
 		if (!AppSettings.welcomeShown()) {
 			AppGraph app = AppGraph.of(this);
-			UpdateManager updates = app.updateManager();
-			SettingsDialog.showWelcome(this, updates, app.aiChannelList(), app.playerPreferences(),
+			SettingsDialog.showWelcome(this, app.aiChannelList(), app.playerPreferences(),
 							app.contentFilters(), this::onShortsSettingChanged, () -> {
 								AppSettings.setWelcomeShown();
 								onSettingsSaved();
-								if (!isFinishing() && !isDestroyed()) updates.checkOnStart(this);
 								askOpenLinksSoon();
 							});
 		} else {
