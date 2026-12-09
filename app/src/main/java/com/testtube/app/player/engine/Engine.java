@@ -103,6 +103,16 @@ public class Engine {
 	private static final long MAX_WATCHED_TAIL_MS = 60_000L;
 	private static final int MAX_RECOVERIES_PER_VIDEO = 8;
 	private static final String UNKNOWN_CLIENT = "UNKNOWN";
+	private static final ExecutorService HISTORY_WRITER = Threads.serial("testtube-history");
+	private static final int MAX_HISTORY = 50;
+	private static final int SUGGESTION_RETRIES = 3;
+	private static final int MAX_UNPLAYABLE_SKIPS = 5;
+	private static final long UNPLAYABLE_SKIP_WINDOW_MS = 60_000L;
+	private static final long SUGGESTION_RETRY_DELAY_MS = 1500L;
+	private static final long PREFETCH_BEFORE_END_MS = 120_000L;
+	private static final long PRELOAD_MIN_BUFFER_MS = 20_000L;
+	private static final long PRELOAD_ANYWAY_MS = 45_000L;
+
 	@NonNull
 	private final ExoPlayer player;
 	@NonNull
@@ -141,7 +151,6 @@ public class Engine {
 				lastPersistAt = now;
 				saveProgress(pos, duration);
 			}
-			// skip sponsor segments and wake exactly when the next one starts
 			long delay = TICK_MS;
 			for (final long[] segment : sponsor.getSegments()) {
 				if (pos >= segment[0] && pos < segment[1]) {
@@ -158,26 +167,6 @@ public class Engine {
 	};
 	private long lastPersistAt;
 
-	/** Saves the position. Dropped at the end so a finished video starts over next time. */
-	private void saveCurrentProgress() {
-		if (player.getPlaybackState() == Player.STATE_IDLE) return;
-		saveProgress(player.getCurrentPosition(), player.getDuration());
-	}
-
-	private void saveProgress(long pos, long duration) {
-		if (videoId == null || duration <= 0) return;
-		if (pos >= duration - watchedTailMs(duration)) {
-			if (!watchedMarked) {
-				prefs.clearProgress(videoId);
-				watchedMarked = true;
-			}
-		} else {
-			watchedMarked = false;
-			if (pos > SAFE_ZONE_MS) {
-				prefs.persistProgress(videoId, pos);
-			}
-		}
-	}
 	@Nullable
 	private VideoDetails videoDetails;
 	@NonNull
@@ -202,29 +191,13 @@ public class Engine {
 	private final ContentFilters contentFilters;
 	@NonNull
 	private final WatchHistory watchHistory;
-	/** One thread for history writes, keeps them ordered and out of the extraction pool. */
-	private static final ExecutorService HISTORY_WRITER = Threads.serial("testtube-history");
 	@NonNull
 	private final Context appContext;
-	/** "%1$s (auto-generated)" in the app's language, for subtitle labels */
 	@NonNull
 	private final String autoSubtitleFormat;
 	private int recoveries;
-	private static final int MAX_HISTORY = 50;
-	private static final int SUGGESTION_RETRIES = 3;
-	/** Unplayable videos skipped in a row before we give up and show the error. */
-	private static final int MAX_UNPLAYABLE_SKIPS = 5;
-	private static final long UNPLAYABLE_SKIP_WINDOW_MS = 60_000L;
-	private static final long SUGGESTION_RETRY_DELAY_MS = 1500L;
-	/** When the next video gets picked, extracted and its start cached. */
-	private static final long PREFETCH_BEFORE_END_MS = 120_000L;
-	/** Buffer the current video needs before preload may steal bandwidth. */
-	private static final long PRELOAD_MIN_BUFFER_MS = 20_000L;
-	/** From here preload runs even on a slow connection. */
-	private static final long PRELOAD_ANYWAY_MS = 45_000L;
 	@Nullable
 	private String prefetchedFor;
-	/** When the loading video was handed to the player, for the debug timing log. */
 	private long firstFrameStarted = Timing.OFF;
 	@NonNull
 	private final StreamPreloader preloader;
@@ -232,7 +205,6 @@ public class Engine {
 	private volatile String preloadTarget;
 	@Nullable
 	private volatile UnaryOperator<PlaybackDetails> planSelector;
-	/** Videos played before this one, newest last, for previous. */
 	@NonNull
 	private final ArrayDeque<String> history = new ArrayDeque<>();
 	@Nullable
@@ -240,7 +212,6 @@ public class Engine {
 	private boolean watchedMarked;
 	private long autoplayToken;
 	private long lastUnplayableSkipAt;
-	/** Skipped since something last played, so a suggestion doesn't bring one back. */
 	@NonNull
 	private final Set<String> unplayableIds = new HashSet<>();
 	@Nullable
@@ -251,10 +222,6 @@ public class Engine {
 	private String currentTitle;
 	@Nullable
 	private String currentAuthor;
-	/**
-	 * Links of other sites' recent videos by id; Back replays them from the link since
-	 * their ids aren't YouTube's.
-	 */
 	@NonNull
 	private final Map<String, String> externalUrls = new LinkedHashMap<>(16, 0.75f, true) {
 		@Override
@@ -263,6 +230,7 @@ public class Engine {
 		}
 	};
 
+	// ---- Setup ----------------------------------------------------------------------------------
 	public Engine(@NonNull Context context,
 	              @NonNull TestTubePlayerView playerView,
 	              @Nullable SimpleCache simpleCache,
@@ -285,8 +253,6 @@ public class Engine {
 		this.sources = new PlayerDataSource(context, simpleCache);
 		this.preloader = new StreamPreloader(sources.preloadSource());
 		DefaultTrackSelector trackSelector = new DefaultTrackSelector(context, new AdaptiveTrackSelection.Factory());
-		// no tunneling: on Samsung (Exynos) and some Snapdragon firmware tunneled video skips the GPU's
-		// colour handling and skin turns blue. Costs a bit of battery, worth it.
 		trackSelector.setParameters(params(trackSelector).setTunnelingEnabled(false).build());
 		this.player = new ExoPlayer.Builder(context)
 						.setTrackSelector(trackSelector)
@@ -341,6 +307,36 @@ public class Engine {
 		playerView.setPlayer(this.player);
 	}
 
+	public void setFeedClient(@Nullable FeedClient feedClient) {
+		this.feedClient = feedClient;
+	}
+
+	public void setPlanSelector(@Nullable UnaryOperator<PlaybackDetails> selector) {
+		this.planSelector = selector;
+	}
+
+	// ---- Watch progress -------------------------------------------------------------------------
+	private void saveCurrentProgress() {
+		if (player.getPlaybackState() == Player.STATE_IDLE) return;
+		saveProgress(player.getCurrentPosition(), player.getDuration());
+	}
+
+	private void saveProgress(long pos, long duration) {
+		if (videoId == null || duration <= 0) return;
+		if (pos >= duration - watchedTailMs(duration)) {
+			if (!watchedMarked) {
+				prefs.clearProgress(videoId);
+				watchedMarked = true;
+			}
+		} else {
+			watchedMarked = false;
+			if (pos > SAFE_ZONE_MS) {
+				prefs.persistProgress(videoId, pos);
+			}
+		}
+	}
+
+	// ---- Stream helpers -------------------------------------------------------------------------
 	@Nullable
 	private static VideoStream selectedVideo(@NonNull PlaybackPlan plan) {
 		if (plan.getVideoCandidate() != null && plan.getVideoCandidate().getVideoStream() != null) {
@@ -391,12 +387,9 @@ public class Engine {
 	}
 
 	private void removeFromQueue(@Nullable String id) {
-		if (id != null && queueRepository.containsVideo(id)) {
-			queueRepository.remove(id);
-		}
+		if (id != null) queueRepository.remove(id);
 	}
 
-	/** Tail length after which a video counts as watched. */
 	private static long watchedTailMs(long durationMs) {
 		return Math.max(MIN_WATCHED_TAIL_MS, Math.min(MAX_WATCHED_TAIL_MS, durationMs / 20L));
 	}
@@ -411,11 +404,11 @@ public class Engine {
 		return (DefaultTrackSelector) Objects.requireNonNull(player.getTrackSelector());
 	}
 
+	// ---- Playback -------------------------------------------------------------------------------
 	public boolean isPlaying() {
 		return this.player.isPlaying();
 	}
 
-	/** Playing or about to: buffering, or between two queue videos. False only when paused. */
 	public boolean wantsToPlay() {
 		return player.getPlayWhenReady();
 	}
@@ -430,7 +423,6 @@ public class Engine {
 		PlaybackPlan plan = details.plan();
 		List<SubtitlesStream> subtitles = details.subtitles();
 		if (!Objects.equals(this.videoId, video.getId())) {
-			// preload done or not needed, don't download the start twice
 			preloadTarget = null;
 			preloader.cancel();
 			saveCurrentProgress();
@@ -440,13 +432,11 @@ public class Engine {
 				history.addLast(this.videoId);
 				while (history.size() > MAX_HISTORY) history.removeFirst();
 			}
-			// played or skipped, drop it from the queue
 			removeFromQueue(this.videoId);
 			failedAdaptiveCandidates.clear();
 			failedClients.clear();
 			recoveries = 0;
 			autoplayToken++;
-			// history writes serialize whole lists, keep them off the main thread
 			String id = video.getId();
 			String title = video.getTitle();
 			String author = video.getAuthor();
@@ -481,7 +471,6 @@ public class Engine {
 		this.player.setMediaSource(PlaybackSourceFactory.create(sources, autoSubtitleFormat, details, plan));
 		this.player.setPlaybackParameters(new PlaybackParameters(1.0f));
 
-		// resume position
 		long resumePos = prefs.getResumePosition(videoId);
 		if (resumePos > SAFE_ZONE_MS && resumePos < duration - watchedTailMs(duration)) {
 			this.player.seekTo(resumePos);
@@ -491,11 +480,6 @@ public class Engine {
 		this.player.setPlayWhenReady(true);
 	}
 
-	/**
-	 * Plays a Facebook or SoundCloud item in the same player with queue, autoplay, Back,
-	 * resume position and notification working like YouTube. Not added to History, which opens
-	 * videos on YouTube.
-	 */
 	public void playExternal(@NonNull ExternalVideo video) {
 		String id = video.id();
 		if (!Objects.equals(this.videoId, id)) {
@@ -541,7 +525,6 @@ public class Engine {
 		this.player.setPlayWhenReady(true);
 	}
 
-	/** Reloads an external video with a fresh link at the position (old one expired). */
 	public void replaceExternal(@NonNull ExternalVideo video, long positionMs) {
 		if (!Objects.equals(this.videoId, video.id())) return;
 		externalUrls.put(video.id(), video.pageUrl());
@@ -553,15 +536,10 @@ public class Engine {
 		player.setPlayWhenReady(playWhenReady);
 	}
 
-	/** An external video (Facebook, SoundCloud) is playing. */
 	public boolean isExternal() {
 		return ExternalIds.isExternal(videoId);
 	}
 
-	/**
-	 * External file or HLS straight over HTTP, not YouTube's data source (which adds YouTube params
-	 * and headers). A song's cover shows over the sound.
-	 */
 	@NonNull
 	private static MediaSource externalSource(@NonNull ExternalVideo video) {
 		DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
@@ -588,7 +566,6 @@ public class Engine {
 		this.player.play();
 	}
 
-	/** Reloads with fresh stream URLs at the position (every stream got rejected). */
 	public void replace(@NonNull PlaybackDetails details, long positionMs) {
 		VideoDetails video = details.video();
 		PlaybackPlan plan = details.plan();
@@ -611,18 +588,13 @@ public class Engine {
 		player.setPlayWhenReady(true);
 	}
 
-	/** Chapters and likes that came after the start. */
 	public void applyExtras(@NonNull PlaybackDetails details) {
 		if (!Objects.equals(details.video().getId(), videoId)) return;
 		videoDetails = details.video();
 		segments = details.segments();
 	}
 
-	/**
-	 * After a stream got rejected, tries the other streams of the same extraction. A 403 rules out
-	 * the whole client (YouTube blocks per client), so its other formats are skipped too. False when
-	 * nothing's left; re-extract then.
-	 */
+	// ---- Error recovery -------------------------------------------------------------------------
 	public boolean recoverFromPlaybackError(@NonNull PlaybackException error) {
 		PlaybackRecoveryReason reason = playbackRecoveryReason(error);
 		if (reason == null) {
@@ -637,8 +609,6 @@ public class Engine {
 			return false;
 		}
 		rememberFailedCandidates(state.plan(), reason == PlaybackRecoveryReason.HTTP_403);
-		// a broken HDR stream goes straight to the muxed H.264 one; another HDR variant would most
-		// likely fail (or go blue) the same way
 		PlaybackPlan fallback = isHdrPlan(state.plan()) ? null : PlaybackPlanner.adaptiveFallbackPlan(
 						state.deliveries(),
 						prefs.getPreferredQuality(),
@@ -656,10 +626,6 @@ public class Engine {
 		return recoverWithPlan(state, fallback, reason);
 	}
 
-	/**
-	 * Spends one re-extraction from the per-video budget.
-	 * @return false when the budget's gone
-	 */
 	public boolean consumeRecoveryAttempt() {
 		if (recoveries >= MAX_RECOVERIES_PER_VIDEO) {
 			return false;
@@ -709,7 +675,6 @@ public class Engine {
 						|| failedClients.contains(clientKey(candidate));
 	}
 
-	/** Current video is HDR (VP9.2, AV1 10-bit+). */
 	private static boolean isHdrPlan(@NonNull PlaybackPlan plan) {
 		for (StreamCandidate candidate : new StreamCandidate[]{plan.getVideoCandidate(), plan.getMuxedCandidate()}) {
 			if (candidate != null && candidate.getVideoStream() != null
@@ -720,6 +685,7 @@ public class Engine {
 		return false;
 	}
 
+	// ---- Transport and display ------------------------------------------------------------------
 	public void pause() {
 		this.player.pause();
 		saveCurrentProgress();
@@ -749,7 +715,6 @@ public class Engine {
 		return this.player.getVideoSize();
 	}
 
-	/** Video track on/off, audio keeps playing. */
 	public void setVideoEnabled(boolean enabled) {
 		this.player.setTrackSelectionParameters(this.player.getTrackSelectionParameters().buildUpon()
 						.setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
@@ -789,20 +754,17 @@ public class Engine {
 		return this.player.getCurrentPosition();
 	}
 
+	// ---- Skipping and autoplay ------------------------------------------------------------------
 	public void skipToNext() {
 		skipToNext(true);
 	}
 
-	/** @param manual user asked for next (button, notification, bar); false when the video ended */
 	public void skipToNext(boolean manual) {
 		boolean hasQueueItems = queueRepository.hasItems();
 		String watchId = watchVideoId();
 		boolean hasPlaylist = tabManager.watchHasPlaylist();
-		boolean queueContext = hasQueueItems;
-		boolean playlistContext = !queueContext && hasPlaylist;
-		if (queueContext) {
-			// inside the queue follow its order; from any other video start at its first item
-			// played items leave the queue, so what's in it hasn't played
+		boolean playlistContext = !hasQueueItems && hasPlaylist;
+		if (hasQueueItems) {
 			QueueItem item = queueRepository.findRelative(watchId, 1);
 			if (item != null && item.getVideoUrl() != null) {
 				tabManager.playInWatch(item.getVideoUrl());
@@ -821,10 +783,6 @@ public class Engine {
 		autoplaySuggestion(watchId, manual);
 	}
 
-	/**
-	 * Skips an unplayable queue/playlist video instead of failing.
-	 * @return true if skipped
-	 */
 	public boolean skipUnavailable(@NonNull String unavailableId) {
 		boolean queueContext = queueRepository.hasItems();
 		boolean playlistContext = !queueContext && tabManager.watchHasPlaylist();
@@ -834,11 +792,6 @@ public class Engine {
 		return true;
 	}
 
-	/**
-	 * Like {@link #skipUnavailable}, but with no queue or playlist it plays a suggestion instead.
-	 * Gives up after a few in a row so a run of dead videos can't loop forever.
-	 * @return true if skipped
-	 */
 	public boolean skipUnplayable(@NonNull String unplayableId) {
 		if (skipUnavailable(unplayableId)) return true;
 		long now = SystemClock.elapsedRealtime();
@@ -850,10 +803,6 @@ public class Engine {
 		return true;
 	}
 
-	/**
-	 * Next suggestion for a video that never started. Uses the one played before it when there is
-	 * one, its suggestions are usually cached and the dead one's can't be fetched.
-	 */
 	private void suggestionInsteadOf(@NonNull String deadId) {
 		String previous = videoId;
 		String sourceId = previous != null && !previous.equals(deadId) ? previous : deadId;
@@ -865,7 +814,6 @@ public class Engine {
 		}
 		long token = ++autoplayToken;
 		gatherSuggestions(sourceId, token, found -> {
-			// user moved on meanwhile
 			if (!Objects.equals(deadId, watchVideoId())) return;
 			List<Candidate> rest = new ArrayList<>(found.size());
 			for (Candidate candidate : found) {
@@ -881,23 +829,16 @@ public class Engine {
 		});
 	}
 
-	/**
-	 * Autoplay: what the watch screen shows first under "Up next", else its own pick from the next
-	 * suggestion source that has any (extractor, YouTube's "next", a search, Home).
-	 * @param manual user pressed next; false when the video ended
-	 */
 	private void autoplaySuggestion(@Nullable String fromId, boolean manual) {
 		String sourceId = fromId != null ? fromId : videoId;
 		if (sourceId == null) return;
 		Candidate shown = shownNext(sourceId);
 		if (shown != null) {
-			// exactly what the watch screen shows under "Up next"
 			prefetchedPick = null;
 			startNext(shown);
 			return;
 		}
 		if (prefetchedPick != null && sourceId.equals(prefetchedFor)) {
-			// already picked and preloaded, go
 			Candidate pick = prefetchedPick;
 			prefetchedPick = null;
 			startNext(pick);
@@ -907,14 +848,9 @@ public class Engine {
 		requestSuggestions(sourceId, manual, token);
 	}
 
-	/** A possible next video. */
 	private record Candidate(@NonNull String id) {
 	}
 
-	/**
-	 * The first video the watch screen lists under "Up next" for {@code sourceId}, or null when it
-	 * shows none (closed, a playlist, still loading). Its own pick is only for then.
-	 */
 	@Nullable
 	private Candidate shownNext(@NonNull String sourceId) {
 		for (FeedItem item : tabManager.upNext(sourceId)) {
@@ -925,13 +861,8 @@ public class Engine {
 		return null;
 	}
 
-	/** Watched or played lately: never played next on its own. */
 	private boolean seen(@NonNull String id) {
 		return contentFilters.isWatched(id) || prefs.wasRecentlyPlayed(id);
-	}
-
-	public void setFeedClient(@Nullable FeedClient feedClient) {
-		this.feedClient = feedClient;
 	}
 
 	private void requestSuggestions(@NonNull String sourceId, boolean manual, long token) {
@@ -941,7 +872,6 @@ public class Engine {
 	private void requestSuggestions(@NonNull String sourceId, boolean manual, long token, int attempt) {
 		gatherSuggestions(sourceId, token, found -> {
 			if (found.isEmpty() && attempt < SUGGESTION_RETRIES) {
-				// nothing yet, retry shortly
 				handler.postDelayed(() -> {
 					if (token == autoplayToken) requestSuggestions(sourceId, manual, token, attempt + 1);
 				}, SUGGESTION_RETRY_DELAY_MS);
@@ -951,13 +881,8 @@ public class Engine {
 		});
 	}
 
-	/**
-	 * Next candidates from the first source that has any: extractor suggestions, YouTube's "next",
-	 * a title search, then Home.
-	 */
 	private void gatherSuggestions(@NonNull String sourceId, long token, @NonNull Consumer<List<Candidate>> done) {
 		if (ExternalIds.isExternal(sourceId)) {
-			// external videos have no YouTube suggestions, search the title
 			FeedClient feed = feedClient;
 			if (feed == null) {
 				done.accept(List.of());
@@ -984,9 +909,9 @@ public class Engine {
 				done.accept(List.of());
 				return;
 			}
-			fromFeed(feed.related(sourceId), sourceId, token, related2 -> {
-				if (hasUnseen(related2, sourceId)) {
-					done.accept(related2);
+			fromFeed(feed.related(sourceId), sourceId, token, more -> {
+				if (hasUnseen(more, sourceId)) {
+					done.accept(more);
 					return;
 				}
 				searchSuggestions(feed, sourceId, token, done);
@@ -994,7 +919,6 @@ public class Engine {
 		}));
 	}
 
-	/** Search for the title (or channel), then Home. */
 	private void searchSuggestions(@NonNull FeedClient feed, @NonNull String sourceId, long token,
 	                               @NonNull Consumer<List<Candidate>> done) {
 		String query = currentTitle != null && !currentTitle.isBlank() ? currentTitle : currentAuthor;
@@ -1035,7 +959,6 @@ public class Engine {
 	}
 
 	private void playSuggestion(@NonNull String sourceId, @NonNull List<Candidate> found, boolean manual) {
-		// user moved on meanwhile
 		if (!Objects.equals(sourceId, watchVideoId())) return;
 		Candidate pick = pickSuggestion(sourceId, found);
 		if (pick == null) {
@@ -1050,7 +973,6 @@ public class Engine {
 		tabManager.playInWatch(Constant.HOME_URL + "/watch?v=" + pick.id());
 	}
 
-	/** The most related suggestion not watched or played lately; null if every one was. */
 	@Nullable
 	private Candidate pickSuggestion(@NonNull String sourceId, @NonNull List<Candidate> found) {
 		for (Candidate candidate : found) {
@@ -1059,10 +981,7 @@ public class Engine {
 		return null;
 	}
 
-	/**
-	 * Preload shares the connection with the current video, so it waits until that's buffered well
-	 * ahead (or fully), unless the end is close.
-	 */
+	// ---- Preloading -----------------------------------------------------------------------------
 	private boolean canPreload(long position, long duration, long remaining) {
 		if (remaining <= PRELOAD_ANYWAY_MS) return true;
 		long buffered = player.getBufferedPosition();
@@ -1091,17 +1010,11 @@ public class Engine {
 		preload(Constant.HOME_URL + "/watch?v=" + pick.id());
 	}
 
-	/**
-	 * Extracts the next video and caches its first seconds so it starts instantly. The next play
-	 * picks both up from the caches.
-	 */
 	private void preload(@NonNull String url) {
-		// external links expire fast, they're read when they play
 		if (ExternalIds.isExternalUrl(url)) return;
 		String id = YoutubeExtractor.getVideoId(url);
 		if (id == null || id.equals(preloadTarget) || id.equals(videoId)) return;
 		preloadTarget = id;
-		// details are a few KB and always fetched; the first seconds only if the cache setting allows
 		extractor.getInfo(url, new ExtractionSession().setBackground(true)).whenComplete((details, error) -> {
 			if (error != null || details == null || !id.equals(preloadTarget)) return;
 			if (!AppSettings.cacheSize().preloadsNext()) return;
@@ -1114,7 +1027,7 @@ public class Engine {
 		});
 	}
 
-	/** Queue changed: if a different video is up next now, preload that one instead. */
+	// ---- Queue ----------------------------------------------------------------------------------
 	public void onQueueChanged() {
 		handler.post(() -> {
 			String current = videoId;
@@ -1125,19 +1038,13 @@ public class Engine {
 		});
 	}
 
-	/** How streams get picked, so the preload caches the ones that will play. */
-	public void setPlanSelector(@Nullable UnaryOperator<PlaybackDetails> selector) {
-		this.planSelector = selector;
-	}
-
 	public void skipToPrevious() {
 		boolean hasQueueItems = queueRepository.hasItems();
 		String watchId = watchVideoId();
 		boolean inQueue = queueRepository.containsVideo(watchId);
 		boolean hasPlaylist = tabManager.watchHasPlaylist();
-		boolean queueContext = hasQueueItems;
-		boolean playlistContext = !queueContext && hasPlaylist;
-		if (queueContext && inQueue) {
+		boolean playlistContext = !hasQueueItems && hasPlaylist;
+		if (hasQueueItems && inQueue) {
 			QueueItem item = queueRepository.findRelative(watchId, -1);
 			if (item != null && item.getVideoUrl() != null) {
 				tabManager.playInWatch(item.getVideoUrl());
@@ -1174,9 +1081,8 @@ public class Engine {
 		boolean hasQueueItems = queueRepository.hasItems();
 		String watchId = watchVideoId();
 		boolean hasPlaylist = tabManager.watchHasPlaylist();
-		boolean queueContext = hasQueueItems;
-		boolean playlistContext = !queueContext && hasPlaylist;
-		if (queueContext) {
+		boolean playlistContext = !hasQueueItems && hasPlaylist;
+		if (hasQueueItems) {
 			QueueItem item = queueRepository.findRandom(watchId);
 			if (item != null && item.getVideoUrl() != null) {
 				tabManager.playInWatch(item.getVideoUrl());
@@ -1198,10 +1104,9 @@ public class Engine {
 		boolean hasPlaylist = tabManager.watchHasPlaylist();
 		boolean canGoBack = !history.isEmpty() || tabManager.canGoBackInWatch();
 		boolean playlistAtHead = UrlUtils.isPlaylistFirstItemUrl(tabManager.getWatchUrl());
-		boolean queueContext = hasQueueItems;
-		boolean playlistContext = !queueContext && hasPlaylist;
-		boolean queueAtHead = queueContext && queueRepository.findRelative(watchId, -1) == null;
-		if (queueContext) {
+		boolean playlistContext = !hasQueueItems && hasPlaylist;
+		boolean queueAtHead = hasQueueItems && queueRepository.findRelative(watchId, -1) == null;
+		if (hasQueueItems) {
 			boolean queuePrevEnabled = inQueue && !queueAtHead;
 			boolean queueBackEnabled = canGoBack && (!inQueue || queueAtHead);
 			return new QueueNav(true, queuePrevEnabled, queueBackEnabled);
@@ -1219,7 +1124,6 @@ public class Engine {
 		if (watchUrl == null || watchUrl.isEmpty()) {
 			return videoId;
 		}
-		// before reading "v=", Facebook links have one too
 		if (ExternalIds.isExternalUrl(watchUrl)) {
 			String id = ExternalIds.idOf(watchUrl);
 			return id != null ? id : videoId;
@@ -1235,11 +1139,11 @@ public class Engine {
 				}
 			}
 		} catch (IllegalArgumentException ignored) {
-			// fall back to the cached engine id
 		}
 		return videoId;
 	}
 
+	// ---- Tracks and quality ---------------------------------------------------------------------
 	@Nullable
 	public Format getVideoFormat() {
 		for (final Tracks.Group group : this.player.getCurrentTracks().getGroups()) {
@@ -1270,7 +1174,6 @@ public class Engine {
 				if (!resolutions.contains(res)) resolutions.add(res);
 			}
 		}
-		// empty: fall back to the active tracks (DASH, HLS)
 		if (resolutions.isEmpty()) {
 			for (final Tracks.Group group : this.player.getCurrentTracks().getGroups()) {
 				if (group.getType() == C.TRACK_TYPE_VIDEO) {
@@ -1287,23 +1190,17 @@ public class Engine {
 		return PlayerUtils.sortResolutionLabels(resolutions);
 	}
 
-	/** Quality picked in the player, kept for the current network. */
 	public void onQualitySelected(@Nullable String res) {
 		if (res == null || state() == null) return;
 		prefs.setPreferredQuality(res);
 		switchQuality(res, true);
 	}
 
-	/**
-	 * Network switched between Wi-Fi and mobile: move to that network's quality. No-op if it's
-	 * already playing.
-	 */
 	public void applyPreferredQuality() {
 		if (player.getPlaybackState() == Player.STATE_ENDED) return;
 		switchQuality(prefs.getPreferredQuality(), false);
 	}
 
-	/** @param reload reload even if the same streams would play */
 	private void switchQuality(@NonNull String res, boolean reload) {
 		State state = state();
 		if (state == null) return;
@@ -1325,11 +1222,9 @@ public class Engine {
 			this.player.seekTo(pos);
 		}
 		this.player.setPlaybackParameters(new PlaybackParameters(speed));
-		// paused stays paused
 		this.player.setPlayWhenReady(playWhenReady);
 	}
 
-	/** New quality keeps the playing audio language. */
 	private static void keepAudioTrack(@NonNull PlaybackPlan current, @NonNull PlaybackPlan next) {
 		if (current.getMode() == PlaybackMode.ADAPTIVE && next.getMode() == PlaybackMode.ADAPTIVE
 						&& current.getAudioCandidate() != null) {
@@ -1358,7 +1253,6 @@ public class Engine {
 		trackSelector.setParameters(builder.build());
 	}
 
-	/** Video stream playing now, null for live and muxed playback. */
 	@Nullable
 	public VideoStream getVideoStream() {
 		return videoStream;
@@ -1378,13 +1272,10 @@ public class Engine {
 
 	public String getQualityLabel() {
 		String quality = getQuality();
-		if (quality != null && !quality.isEmpty()) {
-			return quality;
-		}
-		String preferredQuality = prefs.getPreferredQuality();
-		return preferredQuality == null ? "" : preferredQuality;
+		return quality != null && !quality.isEmpty() ? quality : prefs.getPreferredQuality();
 	}
 
+	// ---- Player state ---------------------------------------------------------------------------
 	public void setRepeatMode(int mode) {
 		this.player.setRepeatMode(mode);
 	}
@@ -1434,7 +1325,6 @@ public class Engine {
 	public List<StreamSegment> getSegments() {
 		if (!segments.isEmpty()) return segments;
 
-		// no chapters: the whole video is one, named after the title
 		List<StreamSegment> whole = new ArrayList<>(1);
 		VideoDetails video = videoDetails;
 		if (video != null) whole.add(new StreamSegment(video.getTitle() != null ? video.getTitle() : "", 0));
@@ -1513,6 +1403,7 @@ public class Engine {
 						|| plan.getMode() == PlaybackMode.LIVE_HLS);
 	}
 
+	// ---- Failure classification -----------------------------------------------------------------
 	@Nullable
 	public static PlaybackRecoveryReason playbackRecoveryReason(@NonNull Throwable throwable) {
 		List<Throwable> pending = new ArrayList<>();
@@ -1556,6 +1447,7 @@ public class Engine {
 		return false;
 	}
 
+	// ---- Lifecycle ------------------------------------------------------------------------------
 	public void clear() {
 		handler.removeCallbacks(onTimeUpdate);
 		saveCurrentProgress();
@@ -1564,7 +1456,8 @@ public class Engine {
 	}
 
 	public void release() {
-		handler.removeCallbacks(onTimeUpdate);
+		autoplayToken++;
+		handler.removeCallbacksAndMessages(null);
 		saveCurrentProgress();
 		preloadTarget = null;
 		preloader.release();

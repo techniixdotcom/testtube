@@ -33,7 +33,6 @@
     <string name="segments">片段</string>
     <string name="pip">画中画</string>
     <string name="reset">重置</string>
-    <string name="player_quality_auto">自动</string>
     <string name="action_fullscreen">全屏</string>
     <string name="lock_screen">锁定屏幕</string>
     <string name="unlock_screen">解锁屏幕</string>
@@ -323,7 +322,6 @@
     <string name="watch_tab_chat">聊天</string>
     <string name="watch_tab_comments">评论</string>
     <string name="watch_tab_description">简介</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">媒体库</string>
     <string name="library_history">观看记录</string>
     <string name="library_downloads">下载</string>
@@ -349,7 +347,6 @@
     <string name="merging_file">正在合并: %1$s</string>
     <string name="download_finalizing">正在完成文件…</string>
     <string name="download_finished">下载完成</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">无法播放此视频</string>
     <string name="failure_details">详情</string>
     <string name="failure_retry">重试</string>
@@ -367,7 +364,6 @@
     <string name="failure_unsupported">不支持此类视频（例如付费或 Premium 专享内容）。</string>
     <string name="failure_unavailable">此视频不可用，可能已被移除。</string>
     <string name="failure_other">加载此视频时出现问题。请重试，或点按“详情”查看原因。</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">最小化到</string>
     <string name="setting_minimize_summary">底部栏或浮动窗口</string>
     <string name="minimize_bottom_bar">底部栏</string>
@@ -388,7 +384,6 @@
     <string name="gesture_play_pause">播放 / 暂停</string>
     <string name="floating_window">浮动视频。拖动可移动，点按显示控件，双击可放大。</string>
     <string name="floating_expand">放大视频</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">缓存大小</string>
     <string name="setting_cache_size_summary">缓存越大，启动越快</string>
     <string name="setting_clear_cache">清除缓存</string>
@@ -410,7 +405,15 @@
     <string name="clear_cache_confirm">要删除 %1$s 的已保存视频、图片和网页数据，以及观看记录和队列吗？下载内容、播放列表、登录状态和设置都会保留。</string>
     <string name="clear_cache_breakdown">视频 %1$s，图片 %2$s，其他 %3$s</string>
     <string name="cache_cleared">缓存已清除</string>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
+    <string name="setting_clear_cache_summary_keep_history">视频、图片和网页数据</string>
+    <string name="setting_clear_history_too">同时清除观看记录和队列</string>
+    <string name="setting_clear_history_too_summary">手动或退出时清除缓存时生效</string>
+    <string name="clear_cache_confirm_keep_history">要删除 %1$s 的已保存视频、图片和网页数据吗？观看记录、队列、下载内容、播放列表、登录状态和设置都会保留。</string>
+    <string name="settings_section_data">应用数据</string>
+    <string name="setting_reset_app">重置应用</string>
+    <string name="setting_reset_app_summary">清除全部数据，恢复到刚安装时的状态</string>
+    <string name="reset_app_confirm">要清除 TestTube 的全部数据吗？设置、登录状态、已关注和已屏蔽的频道、播放列表、观看记录、队列和下载列表都会被删除，应用随后关闭。已下载的文件会保留在手机上。</string>
+    <string name="reset_app_failed">无法重置应用</string>
     <string name="links_prompt_title">在 %1$s 中打开链接？</string>
     <string name="links_prompt_message">Android 只允许经你同意的应用打开链接。在下一个界面中，开启“打开支持的链接”，点按“添加”并保持勾选所有链接：别人发给你的链接就会在这里打开，而不是在浏览器中。</string>
     <string name="links_prompt_open">打开设置</string>
@@ -420,7 +423,6 @@
     <string name="setting_open_links_all">全部</string>
     <string name="setting_open_links_count">%2$d 个中的 %1$d 个</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">完成</string>
     <string name="action_delete">删除</string>
     <string name="library_playlists">播放列表</string>

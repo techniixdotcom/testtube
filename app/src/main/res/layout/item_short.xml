@@ -5,7 +5,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black">
-
     <ImageView
         android:id="@+id/short_thumbnail"
         android:layout_width="match_parent"
@@ -13,12 +12,10 @@
         android:contentDescription="@null"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
-
     <FrameLayout
         android:id="@+id/short_player_slot"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
-
     <ProgressBar
         android:id="@+id/short_buffering"
         android:layout_width="48dp"
@@ -26,7 +23,6 @@
         android:layout_gravity="center"
         android:indeterminateTint="?attr/ttOnVideoAccent"
         android:visibility="gone" />
-
     <ImageView
         android:id="@+id/short_paused"
         android:layout_width="72dp"
@@ -36,7 +32,6 @@
         android:contentDescription="@string/action_play"
         android:src="@drawable/ic_play"
         android:visibility="gone" />
-
     <TextView
         android:id="@+id/short_error"
         android:layout_width="match_parent"
@@ -48,13 +43,11 @@
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="@android:color/white"
         android:visibility="gone" />
-
     <View
         android:layout_width="match_parent"
         android:layout_height="220dp"
         android:layout_gravity="bottom"
         android:background="@drawable/gradient_bottom" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -63,7 +56,6 @@
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingBottom="20dp">
-
         <LinearLayout
             android:id="@+id/short_channel"
             android:layout_width="wrap_content"
@@ -72,7 +64,6 @@
             android:gravity="center_vertical"
             android:minHeight="40dp"
             android:orientation="horizontal">
-
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/short_avatar"
                 android:layout_width="32dp"
@@ -83,7 +74,6 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/bg_avatar_placeholder"
                 app:shapeAppearanceOverlay="@style/ShapeAppearance.TestTube.Circle" />
-
             <TextView
                 android:id="@+id/short_author"
                 android:layout_width="wrap_content"
@@ -118,7 +108,6 @@
         android:orientation="vertical"
         android:paddingEnd="8dp"
         android:paddingBottom="16dp">
-
         <TextView
             android:id="@+id/short_follow"
             android:layout_width="wrap_content"
@@ -132,7 +121,6 @@
             android:textSize="13sp"
             android:textStyle="bold"
             android:visibility="gone" />
-
         <ImageButton
             android:id="@+id/short_more"
             android:layout_width="48dp"

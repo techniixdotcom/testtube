@@ -23,7 +23,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Library > History: watched videos grouped by day. */
 public final class LocalHistoryController {
 	private static final int TYPE_HEADER = 0;
 	private static final int TYPE_VIDEO = 1;
@@ -45,10 +44,6 @@ public final class LocalHistoryController {
 	@NonNull
 	private final TextView empty;
 
-	/**
-	 * @param root      view holding {@code history_list} and {@code history_empty}
-	 * @param onChanged runs after every reload so the host can update its clear button
-	 */
 	public LocalHistoryController(@NonNull View root,
 	                              @NonNull WatchHistory history,
 	                              @NonNull Listener listener,
@@ -66,7 +61,6 @@ public final class LocalHistoryController {
 		return adapter.rows.isEmpty();
 	}
 
-	/** Asks, then clears the history. */
 	public void confirmClear() {
 		Dialogs.builder(list.getContext())
 						.setTitle(R.string.watch_history_clear)
@@ -79,7 +73,6 @@ public final class LocalHistoryController {
 						.show();
 	}
 
-	/** Reloads; call whenever the tab shows. */
 	public void reload() {
 		List<WatchHistory.Entry> entries = history.entries();
 		List<Object> rows = new ArrayList<>(entries.size() + 8);

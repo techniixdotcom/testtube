@@ -28,24 +28,17 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-/** Channel and playlist pages: header plus a tab's rows, page by page. */
 public final class PageSource {
 	public enum Kind {
 		CHANNEL,
 		PLAYLIST
 	}
 
-	/** Channel tabs we show, in order. Shorts only if enabled. No Playlists tab. */
 	private static final List<String> TAB_ORDER = List.of(ChannelTabs.VIDEOS, ChannelTabs.SHORTS,
 					ChannelTabs.LIVESTREAMS, ChannelTabs.PODCASTS, ChannelTabs.COURSES, ChannelTabs.ALBUMS);
 
-	/** Narrower banners look blurry across a phone. */
 	private static final int BANNER_MIN_WIDTH = 1060;
 
-	/**
-	 * A channel page tab.
-	 * @see ChannelTabs
-	 */
 	public static final class Tab {
 		@NonNull
 		private final String id;
@@ -57,21 +50,12 @@ public final class PageSource {
 			this.handler = handler;
 		}
 
-		/** One of the {@link ChannelTabs} names, e.g. {@link ChannelTabs#VIDEOS}. */
 		@NonNull
 		public String id() {
 			return id;
 		}
 	}
 
-	/**
-	 * @param subtitle   uploader for playlists, null for channels
-	 * @param count      subs for channels, videos for playlists; -1 if unknown
-	 * @param handle     "@name" or null
-	 * @param stats      counts in YouTube's words ("465K subscribers", "108 videos"), empty if unknown
-	 * @param channelId  UC... id, null for playlists
-	 * @param tabs       channel tabs, empty for playlists
-	 */
 	public record Header(@NonNull Kind kind,
 	                     @NonNull String title,
 	                     @Nullable String subtitle,
@@ -87,7 +71,6 @@ public final class PageSource {
 	                     @NonNull List<Tab> tabs) {
 	}
 
-	/** Where a list's next page comes from. */
 	public static final class Cursor {
 		@NonNull
 		final Kind kind;
@@ -106,11 +89,6 @@ public final class PageSource {
 		}
 	}
 
-	/**
-	 * @param header null for later pages and tabs
-	 * @param next   null at the end
-	 * @param tab    channel tab id the rows belong to, null for playlists
-	 */
 	public record Result(@Nullable Header header, @NonNull List<FeedItem> items, @Nullable Cursor next,
 	                     @Nullable String tab) {
 	}
@@ -134,14 +112,12 @@ public final class PageSource {
 		Result run() throws IOException, ExtractionException;
 	}
 
-	/** Header and first rows of a channel (first tab) or playlist. */
 	@NonNull
 	public CompletableFuture<Result> open(@NonNull Kind kind, @NonNull String url) {
 		String desktopUrl = url.replaceFirst("^https?://(m\\.|www\\.)?youtube\\.com", "https://www.youtube.com");
 		return run(() -> kind == Kind.CHANNEL ? channel(desktopUrl) : playlist(desktopUrl));
 	}
 
-	/** First rows of another channel tab. */
 	@NonNull
 	public CompletableFuture<Result> openTab(@NonNull Tab tab) {
 		return run(() -> tabPage(tab));
@@ -266,10 +242,6 @@ public final class PageSource {
 		return out;
 	}
 
-	/**
-	 * Private or deleted playlist entry: no duration, views or date. The extractor only spots these
-	 * by their English titles, useless in any other language, so check the shit that's missing instead.
-	 */
 	static boolean isUnavailable(@NonNull StreamInfoItem stream) {
 		StreamType type = stream.getStreamType();
 		boolean live = type == StreamType.LIVE_STREAM || type == StreamType.AUDIO_LIVE_STREAM;
@@ -288,7 +260,6 @@ public final class PageSource {
 		return best != null ? best.getUrl() : null;
 	}
 
-	/** Smallest banner still sharp across a phone, else the largest. */
 	@Nullable
 	private static String banner(@Nullable List<Image> images) {
 		if (images == null || images.isEmpty()) return null;

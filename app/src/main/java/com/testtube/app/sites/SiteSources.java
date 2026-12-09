@@ -23,14 +23,9 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
-/**
- * Facebook videos and SoundCloud tracks for the player: which links, their ids, what to play.
- * Used through {@code ExternalSources}.
- */
 @UnstableApi
 public final class SiteSources {
 	private static final String TAG = "SiteSources";
-	/** Covers are a few dozen KB, bigger isn't a cover. */
 	private static final int MAX_ARTWORK_BYTES = 2 * 1024 * 1024;
 
 	private SiteSources() {
@@ -100,7 +95,6 @@ public final class SiteSources {
 		} catch (SoundCloudReader.SoundCloudException e) {
 			Log.w(TAG, "SoundCloud track unavailable: " + e.problem + " " + e.getMessage());
 			if (e.problem == SoundCloudReader.SoundCloudException.Problem.PREVIEW && e.song != null) {
-				// only 30 s on SoundCloud (Go+): whole song from YouTube if it's there
 				FeedItem match = YoutubeSearch.find(graph.feedClient(), e.song);
 				if (match != null && match.videoId() != null) {
 					throw new ExternalException(R.string.link_soundcloud_preview_youtube, "preview, playing YouTube",
@@ -119,7 +113,6 @@ public final class SiteSources {
 		}
 	}
 
-	/** Cover bytes to show over the sound, or null. */
 	@Nullable
 	private static byte[] artwork(@NonNull OkHttpClient client, @Nullable String url) {
 		if (url == null || !url.startsWith("https://")) return null;

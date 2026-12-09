@@ -29,9 +29,7 @@ import java.util.Set;
 
 import javax.net.ssl.SSLException;
 
-/** What went wrong in terms we can act on: retryable or not, after how long, what to tell the user. */
 public enum Failure {
-	/** Bot check or 429. */
 	SLOW_DOWN(R.string.failure_slow_down, R.string.failure_slow_down_feed, true),
 	OFFLINE(R.string.failure_offline, R.string.failure_offline_feed, true),
 	TIMEOUT(R.string.failure_timeout, R.string.failure_timeout_feed, true),
@@ -44,10 +42,8 @@ public enum Failure {
 
 	@StringRes
 	public final int message;
-	/** Shorter text for an empty list that failed. */
 	@StringRes
 	public final int feedMessage;
-	/** Retrying later can work (unlike private or removed). */
 	public final boolean retryable;
 
 	Failure(@StringRes int message, @StringRes int feedMessage, boolean retryable) {
@@ -56,10 +52,6 @@ public enum Failure {
 		this.retryable = retryable;
 	}
 
-	/**
-	 * What to say when a video is skipped for this ("Private video, skipped").
-	 * Only for failures retrying can't fix.
-	 */
 	@StringRes
 	public int skippedMessage() {
 		switch (this) {
@@ -79,7 +71,6 @@ public enum Failure {
 	@NonNull
 	public static Failure of(@Nullable Throwable error) {
 		List<Throwable> chain = chain(error);
-		// most specific first. YouTube loves wrapping its damn bot check in a "not available" error
 		if (has(chain, SignInConfirmNotBotException.class) || has(chain, ReCaptchaException.class)
 						|| has(chain, RequestPacer.PausedException.class)) {
 			return SLOW_DOWN;
@@ -105,11 +96,6 @@ public enum Failure {
 		return OTHER;
 	}
 
-	/**
-	 * Classifies an error the user will see and reacts to the bot check: requests pause, then the
-	 * next ones come from a fresh signed-out visitor, which often clears it. A running pause isn't
-	 * extended.
-	 */
 	@NonNull
 	public static Failure report(@Nullable Throwable error) {
 		Failure failure = of(error);
@@ -120,7 +106,6 @@ public enum Failure {
 		return failure;
 	}
 
-	/** Just means nobody wants the result anymore (another video was picked). */
 	public static boolean isCancellation(@Nullable Throwable error) {
 		for (Throwable t : chain(error)) {
 			if (t instanceof InterruptedException || t instanceof java.util.concurrent.CancellationException) {

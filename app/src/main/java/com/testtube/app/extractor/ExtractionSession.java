@@ -5,14 +5,12 @@ import androidx.annotation.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Auth state and cancellation for one extraction. */
 public final class ExtractionSession {
 	private final Object lock = new Object();
 	private final List<Cancellable> cancellables = new ArrayList<>();
 	@NonNull
 	private final AuthContext auth;
 	private boolean cancelled = false;
-	/** Prefetch or batch work, yields to what the user is doing (see RequestPacer). */
 	private volatile boolean background;
 
 	public ExtractionSession() {
@@ -52,6 +50,12 @@ public final class ExtractionSession {
 			}
 		}
 		cancellable.cancel();
+	}
+
+	public void unregister(@NonNull Cancellable cancellable) {
+		synchronized (lock) {
+			cancellables.remove(cancellable);
+		}
 	}
 
 	public void cancel() {

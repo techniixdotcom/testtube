@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** YouTube auth headers from the current session. */
 public final class YoutubeAuth {
 	private YoutubeAuth() {
 	}
@@ -33,13 +32,13 @@ public final class YoutubeAuth {
 		}
 		String cookies = auth.cookies();
 		if (cookies == null || cookies.isBlank()) {
-			return Result.skip("missing cookies");
+			return Result.none();
 		}
 		Sync sync = sync(auth.dataSyncId());
 		String pageId = sync.pageId();
 		String authorization = authorization(cookies, origin, sync.userId(), nowMs / 1000L);
 		if (authorization == null) {
-			return Result.skip("missing sid cookie");
+			return Result.none();
 		}
 		Map<String, String> headers = new LinkedHashMap<>();
 		headers.put("Authorization", authorization);
@@ -55,7 +54,7 @@ public final class YoutubeAuth {
 			headers.put("X-Goog-PageId", pageId);
 		}
 		headers.put("X-Youtube-Bootstrap-Logged-In", "true");
-		return new Result(Map.copyOf(headers), null);
+		return new Result(Map.copyOf(headers));
 	}
 
 	private static boolean isWebApi(@NonNull String url) {
@@ -174,14 +173,9 @@ public final class YoutubeAuth {
 		}
 	}
 
-	record Result(@NonNull Map<String, String> headers,
-	              @Nullable String note) {
+	record Result(@NonNull Map<String, String> headers) {
 		private static Result none() {
-			return new Result(Map.of(), null);
-		}
-
-		private static Result skip(@NonNull String note) {
-			return new Result(Map.of(), note);
+			return new Result(Map.of());
 		}
 	}
 

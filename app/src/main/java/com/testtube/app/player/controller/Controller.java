@@ -135,15 +135,14 @@ public class Controller {
 	private final TabManager tabManager;
 	@NonNull
 	private final Handler handler = new Handler(Looper.getMainLooper());
-	// one instance so a newer hint cancels the pending hide of the old one
 	private final Runnable hideHintRunnable = this::hideHint;
 	@Nullable
 	private TextView hintText;
 	@NonNull
 	private ControllerState state = ControllerState.initial();
-	private long lastVideoRenderedCount = 0;
-	private long lastFpsUpdateTime = 0;
-	private float fps = 0;
+	private long lastVideoRenderedCount;
+	private long lastFpsUpdateTime;
+	private float fps;
 
 	public Controller(@NonNull Activity activity, @NonNull TestTubePlayerView playerView, @NonNull Engine engine, @NonNull PlayerPreferences prefs, @NonNull ZoomTouchListener zoomListener, @NonNull TabManager tabManager) {
 		this.activity = activity;
@@ -166,9 +165,12 @@ public class Controller {
 		});
 	}
 
+	// ---- Playback buttons -----------------------------------------------------------------------
 	public static boolean shouldEnablePrevious(@NonNull QueueNav availability) {
 		return availability.isPreviousActionEnabled();
-	}	@NonNull
+	}
+
+	@NonNull
 	private final Runnable hideControls = () -> setControlsVisible(false);
 
 	public static boolean shouldEnableNext(@NonNull QueueNav availability) {
@@ -230,6 +232,7 @@ public class Controller {
 		}
 	}
 
+	// ---- Setup ----------------------------------------------------------------------------------
 	private void setupHintOverlay() {
 		this.hintText = playerView.findViewById(R.id.hint_text);
 		if (this.hintText != null) {
@@ -245,7 +248,6 @@ public class Controller {
 		gestureListener.setLongPressAction(action);
 	}
 
-	/** Lets a swipe down drag the video to the bar. */
 	public void setWatchDrag(@Nullable WatchDrag drag) {
 		gestureListener.setWatchDrag(drag);
 	}
@@ -260,7 +262,6 @@ public class Controller {
 			if (gestureListener.isDragging()) {
 				gestureListener.onDragTouch(ev);
 				if (!gestureListener.isDragging()) {
-					// detector still thinks the finger is down, make it forget
 					MotionEvent cancel = MotionEvent.obtain(ev);
 					cancel.setAction(MotionEvent.ACTION_CANCEL);
 					detector.onTouchEvent(cancel);
@@ -294,28 +295,19 @@ public class Controller {
 				refreshPlaybackButtons();
 				if (playbackState == Player.STATE_ENDED && getLoopMode() == PlayerLoopMode.PAUSE_AT_END) {
 					setControlsVisible(true);
-					// say why nothing plays next, the end button is easy to set by accident
 					showHint(activity.getString(R.string.playback_end_pause), HINT_HIDE_DELAY_MS);
 				} else if (playbackState == Player.STATE_READY || playbackState == Player.STATE_ENDED) {
 					hideControlsAutomatically();
 				} else if (playbackState == Player.STATE_BUFFERING && isControlsVisible()) {
 					setControlsVisible(true);
 				}
-				if (playbackState == Player.STATE_READY) {
-					playerView.post(() -> {
-						TextView qualityView = playerView.findViewById(R.id.btn_quality);
-						if (qualityView != null) qualityView.setText(qualityButtonLabel());
-					});
-				}
+				if (playbackState == Player.STATE_READY) refreshQualityLabel();
 			}
 
 			@Override
 			public void onTracksChanged(@NonNull Tracks tracks) {
 				updateSubtitleButtonState();
-				playerView.post(() -> {
-					TextView qualityView = playerView.findViewById(R.id.btn_quality);
-					if (qualityView != null) qualityView.setText(qualityButtonLabel());
-				});
+				refreshQualityLabel();
 			}
 
 			@Override
@@ -343,23 +335,23 @@ public class Controller {
 			engine.play();
 			setControlsVisible(true);
 		});
-		setClicks(new int[]{R.id.btn_pause}, v -> {
+		setClick(R.id.btn_pause, v -> {
 			engine.pause();
 			setControlsVisible(true);
 		});
-		setClicks(new int[]{R.id.btn_prev}, v -> {
+		setClick(R.id.btn_prev, v -> {
 			engine.skipToPrevious();
 			setControlsVisible(true);
 		});
-		setClicks(new int[]{R.id.btn_next}, v -> {
+		setClick(R.id.btn_next, v -> {
 			engine.skipToNext();
 			setControlsVisible(true);
 		});
-		setClicks(new int[]{R.id.btn_seek_back}, v -> {
+		setClick(R.id.btn_seek_back, v -> {
 			engine.seekBy(-SEEK_STEP_MS);
 			setControlsVisible(true);
 		});
-		setClicks(new int[]{R.id.btn_seek_forward}, v -> {
+		setClick(R.id.btn_seek_forward, v -> {
 			engine.seekBy(SEEK_STEP_MS);
 			setControlsVisible(true);
 		});
@@ -398,6 +390,7 @@ public class Controller {
 		setClick(R.id.btn_reset, v -> zoomListener.reset());
 	}
 
+	// ---- Loop mode ------------------------------------------------------------------------------
 	private void applyLoopMode(@NonNull ImageButton loopBtn, @NonNull PlayerLoopMode mode) {
 		engine.setLoopMode(mode);
 		loopBtn.setImageResource(getLoopModeIconRes(mode));
@@ -438,19 +431,19 @@ public class Controller {
 		};
 	}
 
+	// ---- Quality, speed and subtitles -----------------------------------------------------------
 	private void setupQualityAndSpeedButtons() {
 		TextView qualityView = playerView.findViewById(R.id.btn_quality);
 
 		if (qualityView != null) {
-			qualityView.setText(qualityButtonLabel());
+			qualityView.setText(engine.getQualityLabel());
 			qualityView.setOnClickListener(v -> {
 				List<String> available = engine.getAvailableResolutions();
 				if (available.isEmpty()) return;
 				String[] labels = available.toArray(new String[0]);
-				String[] values = available.toArray(new String[0]);
-				int checked = prefs.getPreferredQuality() == null ? -1 : Arrays.asList(values).indexOf(engine.getQuality());
+				int checked = Arrays.asList(labels).indexOf(engine.getQuality());
 				showSelectionPopup(v, labels, checked, (index, label) -> {
-					String selected = values[index];
+					String selected = labels[index];
 					engine.onQualitySelected(selected);
 					qualityView.setText(label);
 				});
@@ -458,19 +451,11 @@ public class Controller {
 		}
 	}
 
-	@NonNull
-	private String qualityButtonLabel() {
-		if (prefs.getPreferredQuality() != null) {
-			return engine.getQualityLabel();
-		}
-		if (engine.getPlaybackState() == Player.STATE_IDLE) {
-			return activity.getString(R.string.player_quality_auto);
-		}
-		String quality = engine.getQuality();
-		if (quality == null || quality.isEmpty()) {
-			return activity.getString(R.string.player_quality_auto);
-		}
-		return activity.getString(R.string.player_quality_auto) + " " + quality;
+	private void refreshQualityLabel() {
+		playerView.post(() -> {
+			TextView qualityView = playerView.findViewById(R.id.btn_quality);
+			if (qualityView != null) qualityView.setText(engine.getQualityLabel());
+		});
 	}
 
 	private void setupSubtitleAndSegmentButtons() {
@@ -546,6 +531,7 @@ public class Controller {
 		subBtn.setAlpha(hasSubtitles ? 1.0f : 0.7f);
 	}
 
+	// ---- Overlay and details --------------------------------------------------------------------
 	private void setupOverlayAndMoreButtons() {
 		setClick(R.id.btn_more, v -> {
 			setControlsVisible(true);
@@ -646,6 +632,9 @@ public class Controller {
 			hideControlsAutomatically();
 			return;
 		}
+		lastVideoRenderedCount = 0;
+		lastFpsUpdateTime = 0;
+		fps = 0;
 		MaterialAlertDialogBuilder builder = Dialogs.builder(activity);
 		builder.setTitle(R.string.info).setPositiveButton(R.string.confirm, null);
 		String[] info = {getVideoDetailsText(details)};
@@ -679,7 +668,7 @@ public class Controller {
 			if (lastFpsUpdateTime > 0) {
 				long diff = now - lastFpsUpdateTime;
 				if (diff >= 1000) {
-					fps = ((counters.renderedOutputBufferCount - lastVideoRenderedCount) * 1000f) / diff;
+					fps = Math.max(0, counters.renderedOutputBufferCount - lastVideoRenderedCount) * 1000f / diff;
 					lastVideoRenderedCount = counters.renderedOutputBufferCount;
 					lastFpsUpdateTime = now;
 				}
@@ -721,10 +710,7 @@ public class Controller {
 		if (o != null) o.setOnClickListener(l);
 	}
 
-	/**
-	 * Fullscreen via the button or swipe up, locks to the video's orientation. Rotating doesn't
-	 * leave it, only minimize or back does.
-	 */
+	// ---- Fullscreen and mini player -------------------------------------------------------------
 	public void enterFullscreen() {
 		if (state.isFullscreen()) return;
 		final ControllerState.Mode previousState = state.mode();
@@ -733,20 +719,11 @@ public class Controller {
 	}
 
 	public void exitFullscreen() {
-		exitNow();
-	}
-
-	public void exitFullscreenImmediately() {
-		exitNow();
-	}
-
-	private void exitNow() {
 		if (!state.isFullscreen()) return;
 		final ControllerState.Mode previousState = state.mode();
 		state = state.exitFullscreen();
 		applyControllerState(previousState, true);
 		zoomListener.reset();
-		// fullscreen swipes always do brightness, outside only if the gestures say so
 		if (AppSettings.gestureLeft() != GestureAction.Vertical.BRIGHTNESS
 						&& AppSettings.gestureRight() != GestureAction.Vertical.BRIGHTNESS) {
 			gestureListener.resetBrightness();
@@ -802,6 +779,7 @@ public class Controller {
 		if (btn != null) btn.setVisibility(show ? View.VISIBLE : View.GONE);
 	}
 
+	// ---- Controls visibility --------------------------------------------------------------------
 	private void hideControlsAutomatically() {
 		handler.removeCallbacks(hideControls);
 		if (shouldAutoHideControls(engine.isPlaying(), state.isInPictureInPicture())) {
@@ -868,6 +846,7 @@ public class Controller {
 		if (hintText != null) ViewUtils.animateViewAlpha(hintText, 0.0f, View.GONE);
 	}
 
+	// ---- Popups ---------------------------------------------------------------------------------
 	private void showSelectionPopup(@NonNull View anchor, @NonNull String[] options, int checkedIndex, @NonNull SelectionCallback callback) {
 		setControlsVisible(true);
 		ListPopupWindow popup = new ListPopupWindow(activity);
@@ -916,15 +895,10 @@ public class Controller {
 		return Math.min(maxWidth, (int) (ViewUtils.getScreenWidth(activity) * 0.8));
 	}
 
-	private void setClick(int id, View.OnClickListener l) {
-		View v = playerView.findViewById(id);
-		if (v != null) v.setOnClickListener(l);
-	}
-
-	private void setClicks(@NonNull int[] ids, @NonNull View.OnClickListener listener) {
-		for (int id : ids) {
-			setClick(id, listener);
-		}
+	// ---- Button helpers -------------------------------------------------------------------------
+	private void setClick(int id, @NonNull View.OnClickListener listener) {
+		View view = playerView.findViewById(id);
+		if (view != null) view.setOnClickListener(listener);
 	}
 
 	private void applyPreviousButtonState(@NonNull QueueNav availability) {
@@ -948,4 +922,3 @@ public class Controller {
 		}
 	}
 }
-

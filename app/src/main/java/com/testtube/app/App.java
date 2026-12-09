@@ -34,7 +34,6 @@ public class App extends Application {
 		Timing.init(this);
 		CrashLog.install(this);
 		MMKV.initialize(this);
-		// Before any screen exists, so the first one gets the right colours
 		AppCompatDelegate.setDefaultNightMode(AppSettings.theme().nightMode);
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
 			String processName = getProcessName();
@@ -45,35 +44,24 @@ public class App extends Application {
 		ContentLanguage.apply(this);
 		graph = new AppGraph(this);
 		registerActivityLifecycleCallbacks(graph.screenTracker());
-		// Wipe last run's cache before anything opens it
 		graph.wipeCacheOnStart();
 		initUserAgent();
-		// Every YouTube request reads its cookies from WebView's CookieManager, and its first use
-		// starts the WebView engine (a few hundred ms on many phones). Start it now, beside drawing
-		// the first screen, instead of in front of Home's first request.
 		graph.executor().execute(() -> {
 			try {
 				CookieManager.getInstance();
 			} catch (RuntimeException missingOrUpdating) {
-				// requests fall back to no cookies, as before
 			}
 		});
 	}
 
-	/**
-	 * In the background and Android wants memory back: drop the player JavaScript QuickJS keeps
-	 * evaluated (about 30 MB) and the texts kept for native regex searches. The next video loads
-	 * them again, a fraction of a second.
-	 */
 	@Override
-	@SuppressWarnings("deprecation") // TRIM_MEMORY_BACKGROUND is still delivered
+	@SuppressWarnings("deprecation")
 	public void onTrimMemory(int level) {
 		super.onTrimMemory(level);
 		if (level >= TRIM_MEMORY_BACKGROUND && graph != null) {
-			// off the main thread: an extraction may be holding the engine
 			graph.executor().execute(() -> {
 				NativeJavaScript.clear();
-				NativeRegex.clear(); // the player file (a few MB) kept for regex searches
+				NativeRegex.clear();
 			});
 		}
 	}
@@ -84,10 +72,6 @@ public class App extends Application {
 		ContentLanguage.apply(this);
 	}
 
-	/**
-	 * User agent uses the WebView's Chrome version. Reading it starts the WebView, so it's
-	 * cached per WebView version and refreshed in the background after an update.
-	 */
 	private void initUserAgent() {
 		MMKV store = MMKV.defaultMMKV();
 		String webViewVersion = webViewVersion();
@@ -107,7 +91,6 @@ public class App extends Application {
 			try {
 				userAgent = WebSettings.getDefaultUserAgent(this);
 			} catch (RuntimeException e) {
-				// WebView can be missing or mid-update
 				return;
 			}
 			String major = UserAgents.chromeMajor(userAgent);
@@ -132,7 +115,6 @@ public class App extends Application {
 	}
 
 	private static void applyChromeMajor(@NonNull String major) {
-		Constant.CHROME_MAJOR = major;
 		Constant.USER_AGENT = UserAgents.mobile(major);
 		Constant.DESKTOP_USER_AGENT = UserAgents.desktop(major);
 	}

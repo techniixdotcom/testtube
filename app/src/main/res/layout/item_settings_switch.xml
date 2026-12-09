@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- On/off setting, the whole row toggles -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,20 +8,17 @@
     android:orientation="horizontal"
     android:paddingHorizontal="16dp"
     android:paddingVertical="12dp">
-
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginEnd="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
-
         <TextView
             android:id="@+id/setting_title"
             style="@style/Widget.TestTube.SettingTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
-
         <TextView
             android:id="@+id/setting_summary"
             style="@style/Widget.TestTube.SettingSummary"

@@ -10,7 +10,6 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 
-/** Saved responses from src/test/resources/youtube. */
 final class Fixtures {
 	private Fixtures() {
 	}

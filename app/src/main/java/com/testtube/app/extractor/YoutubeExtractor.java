@@ -78,7 +78,6 @@ public final class YoutubeExtractor {
 	private final ConcurrentMap<String, Task> tasks = new ConcurrentHashMap<>();
 	@NonNull
 	private final ContentFilters filters;
-	/** Likes, suggestions and chapters still in flight, per video. */
 	@NonNull
 	private final ConcurrentMap<String, CompletableFuture<Void>> extras = new ConcurrentHashMap<>();
 	@Nullable
@@ -99,7 +98,6 @@ public final class YoutubeExtractor {
 						gson,
 						auth,
 						filters);
-		// don't reset what ContentLanguage set
 		NewPipe.init(downloader, NewPipe.getPreferredLocalization(), NewPipe.getPreferredContentCountry());
 		YoutubeStreamExtractor.setPoTokenProvider(testtubePoTokenProvider);
 	}
@@ -157,7 +155,6 @@ public final class YoutubeExtractor {
 		return StreamInfo.getInfo(ServiceList.YouTube.getStreamExtractor(url));
 	}
 
-	/** InnerTube client that made a googlevideo URL (its {@code c} param). */
 	@Nullable
 	private static String clientOf(@Nullable String url) {
 		if (url == null) return null;
@@ -171,7 +168,6 @@ public final class YoutubeExtractor {
 		return getInfo(videoUrl, session, false);
 	}
 
-	/** Loads playback details. {@code refresh} skips the cache (expired or rejected URLs). */
 	@NonNull
 	public CompletableFuture<PlaybackDetails> getInfo(@NonNull String videoUrl,
 	                                                  @Nullable ExtractionSession session,
@@ -179,10 +175,7 @@ public final class YoutubeExtractor {
 		return getInfo(videoUrl, session, refresh, false);
 	}
 
-	/**
-	 * {@link #getInfo(String, ExtractionSession, boolean)} for a Short: just what playing needs, no
-	 * likes or suggestions, so it starts sooner.
-	 */
+	// ---- Public API -----------------------------------------------------------------------------
 	@NonNull
 	public CompletableFuture<PlaybackDetails> getShort(@NonNull String videoUrl,
 	                                                   @Nullable ExtractionSession session,
@@ -215,7 +208,6 @@ public final class YoutubeExtractor {
 		return task.attach(session);
 	}
 
-	/** Watch screen suggestions minus blocked channels. */
 	@NonNull
 	public CompletableFuture<List<RelatedVideo>> getRelatedVideos(@NonNull String videoId) {
 		List<RelatedVideo> cached = cache.getRelatedVideos(videoId);
@@ -224,7 +216,6 @@ public final class YoutubeExtractor {
 		if (cached != null && !stale) {
 			return CompletableFuture.completedFuture(allowed(cached));
 		}
-		// old cache entries have no titles, extract again; suggestions show up a moment after the video
 		return getInfo(WATCH_URL + videoId, null, stale)
 						.thenCompose(ignored -> extras.getOrDefault(videoId, CompletableFuture.completedFuture(null)))
 						.handle((ignored, error) -> {
@@ -236,15 +227,10 @@ public final class YoutubeExtractor {
 						});
 	}
 
-	/**
-	 * Called on a background thread when likes, suggestions and chapters arrive after playback
-	 * started, with the current details.
-	 */
 	public void setExtrasListener(@NonNull Consumer<PlaybackDetails> listener) {
 		extrasListener = listener;
 	}
 
-	/** Unless a newer screen already set its own. */
 	public void removeExtrasListener(@NonNull Consumer<PlaybackDetails> listener) {
 		if (extrasListener == listener) extrasListener = null;
 	}
@@ -260,6 +246,7 @@ public final class YoutubeExtractor {
 		return out;
 	}
 
+	// ---- Loading --------------------------------------------------------------------------------
 	@NonNull
 	private PlaybackDetails load(@NonNull String videoId,
 	                             @NonNull ExtractionSession session,
@@ -271,15 +258,12 @@ public final class YoutubeExtractor {
 		ensureNotCancelled(session);
 
 		if (!refresh) {
-			// fresh object from JSON, nobody else has it
 			PlaybackDetails cached = cache.getPlaybackDetails(videoId);
 			if (cached != null) {
 				return cached;
 			}
 		}
 
-		// likes, suggestions and chapters are a second request playing doesn't need, so don't wait.
-		// Shorts show none of it, so don't even send it.
 		YoutubeStreamExtractor.setNextMode(shortVideo
 						? YoutubeStreamExtractor.NextMode.SKIP : YoutubeStreamExtractor.NextMode.LATER);
 		StreamInfo streamInfo;
@@ -320,7 +304,6 @@ public final class YoutubeExtractor {
 						copyList(orEmpty(streamInfo.getStreamSegments())),
 						copyList(orEmpty(streamInfo.getSubtitles())));
 		details.video().setLive(isLive(streamInfo.getStreamType()));
-		// the player has the original title and channel; lists showing this video use them too
 		Originals.get().remember(streamInfo.getId(), streamInfo.getName(), streamInfo.getUploaderName());
 		ensurePlayableSources(videoId, details.deliveries(), details.plan());
 		cache.putPlaybackDetails(videoId, details);
@@ -329,11 +312,9 @@ public final class YoutubeExtractor {
 		} else if (!shortVideo) {
 			cache.putRelatedVideos(videoId, collectRelated(streamInfo.getRelatedItems(), videoId));
 		}
-		// only Task hands it out, a copy per caller
 		return details;
 	}
 
-	/** Reads likes, suggestions and chapters once their request is back and passes them on. */
 	private void loadExtras(@NonNull String videoId, @NonNull YoutubeStreamExtractor later) {
 		CompletableFuture<Void> done = later.nextDone().thenAcceptAsync(ignored -> {
 			later.awaitNext();
@@ -341,35 +322,29 @@ public final class YoutubeExtractor {
 			try {
 				related = later.getRelatedItems().getItems();
 			} catch (ExtractionException | RuntimeException ignoredError) {
-				// no suggestions this time
 			}
 			cache.putRelatedVideos(videoId, collectRelated(related, videoId));
 			PlaybackDetails cached = cache.getPlaybackDetails(videoId);
 			if (cached == null) return;
 			VideoDetails video = cached.video();
 			try {
-				// WEB answer came in after the start
 				DateWrapper date = later.getUploadDate();
 				if (date != null) video.setUploadDate(Date.from(date.getInstant()));
 			} catch (ExtractionException | RuntimeException ignoredError) {
-				// keep what we had
 			}
 			try {
 				video.setLikeCount(later.getLikeCount());
 			} catch (ExtractionException | RuntimeException ignoredError) {
-				// ratings off, or YouTube moved the button again
 			}
 			try {
 				String avatar = getBestImageUrl(later.getUploaderAvatars());
 				if (avatar != null) video.setUploaderAvatarUrl(avatar);
 			} catch (ExtractionException | RuntimeException ignoredError) {
-				// keep none
 			}
 			List<StreamSegment> segments = cached.segments();
 			try {
 				segments = new ArrayList<>(later.getStreamSegments());
 			} catch (ExtractionException | RuntimeException ignoredError) {
-				// no chapters
 			}
 			PlaybackDetails updated = new PlaybackDetails(video, cached.catalog(), cached.deliveries(),
 							cached.plan(), segments, cached.subtitles());
@@ -400,6 +375,7 @@ public final class YoutubeExtractor {
 		return out;
 	}
 
+	// ---- Stream catalog -------------------------------------------------------------------------
 	@NonNull
 	private StreamCatalog buildCatalog(@NonNull StreamInfo streamInfo) {
 		StreamCatalog catalog = new StreamCatalog();
@@ -487,11 +463,9 @@ public final class YoutubeExtractor {
 	}
 
 	@NonNull
-	private List<VideoStream> normalizeVideoStreams(@Nullable List<VideoStream> streams) {
-		if (streams == null) return new ArrayList<>();
+	private List<VideoStream> normalizeVideoStreams(@NonNull List<VideoStream> streams) {
 		Map<String, VideoStream> best = new LinkedHashMap<>();
 		for (VideoStream stream : streams) {
-			if (stream == null || !isPlayableUrl(stream.getContent())) continue;
 			String key = videoKey(stream);
 			VideoStream prev = best.get(key);
 			if (prev == null || isBetterVideo(stream, prev)) {
@@ -504,7 +478,6 @@ public final class YoutubeExtractor {
 			if (height != 0) return height;
 			int fps = Integer.compare(videoFps(second), videoFps(first));
 			if (fps != 0) return fps;
-			// same size: the codec playback prefers comes first, that's the one it picks
 			int codec = Integer.compare(PlayerUtils.getCodecPriority(second), PlayerUtils.getCodecPriority(first));
 			if (codec != 0) return codec;
 			return Integer.compare(videoBitrate(second), videoBitrate(first));
@@ -513,11 +486,9 @@ public final class YoutubeExtractor {
 	}
 
 	@NonNull
-	private List<AudioStream> normalizeAudioStreams(@Nullable List<AudioStream> streams) {
-		if (streams == null) return new ArrayList<>();
+	private List<AudioStream> normalizeAudioStreams(@NonNull List<AudioStream> streams) {
 		Map<String, AudioStream> best = new LinkedHashMap<>();
 		for (AudioStream stream : streams) {
-			if (stream == null || stream.getFormat() != MediaFormat.M4A) continue;
 			String key = audioKey(stream);
 			AudioStream prev = best.get(key);
 			if (prev == null || isBetterAudio(stream, prev)) {
@@ -553,6 +524,7 @@ public final class YoutubeExtractor {
 		return result;
 	}
 
+	// ---- Thumbnails -----------------------------------------------------------------------------
 	@Nullable
 	private String getBestImageUrl(@Nullable List<Image> images) {
 		if (images == null || images.isEmpty()) return null;
@@ -577,6 +549,7 @@ public final class YoutubeExtractor {
 		return "https://img.youtube.com/vi/" + videoId + "/hqdefault.jpg";
 	}
 
+	// ---- Checks ---------------------------------------------------------------------------------
 	private void ensurePlayableSources(@NonNull String videoId,
 	                                   @NonNull DeliveryCatalog deliveries,
 	                                   @NonNull PlaybackPlan plan)
@@ -603,9 +576,9 @@ public final class YoutubeExtractor {
 		}
 	}
 
+	// ---- Stream comparison ----------------------------------------------------------------------
 	@NonNull
 	private String videoKey(@NonNull VideoStream stream) {
-		// one per codec (and HDR or not), so playback and the fallbacks can pick between them
 		String codec = stream.getCodec();
 		return stream.getResolution() + "#" + stream.getFps() + "#" + PlayerUtils.codecFamily(codec)
 						+ (PlayerUtils.isLikelyHdr(codec) ? "#hdr" : "");
@@ -663,8 +636,7 @@ public final class YoutubeExtractor {
 	@NonNull
 	private <T> T copy(@NonNull T value,
 	                   @NonNull Class<T> type) {
-		T copy = gson.fromJson(gson.toJson(value), type);
-		return copy != null ? copy : value;
+		return gson.fromJson(gson.toJson(value), type);
 	}
 
 	private final class Task {
@@ -694,7 +666,6 @@ public final class YoutubeExtractor {
 		@NonNull
 		private CompletableFuture<PlaybackDetails> attach(@Nullable ExtractionSession session) {
 			refs.incrementAndGet();
-			// someone's waiting for it now (prefetched Short got swiped to): full speed
 			if (session == null || !session.isBackground()) root.setBackground(false);
 			AtomicBoolean done = new AtomicBoolean();
 			CompletableFuture<PlaybackDetails> future = new CompletableFuture<>();

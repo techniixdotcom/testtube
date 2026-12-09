@@ -19,16 +19,9 @@ import org.junit.runner.RunWith;
 
 import kotlin.Unit;
 
-/**
- * Opens TestTube the way people do and records the code that runs. Startup goes into the startup
- * profile (DEX layout); scrolling Home and opening a video only into the baseline profile.
- * Network-dependent steps are skipped when nothing loads, the profile is still recorded.
- */
 @RunWith(AndroidJUnit4.class)
 public class BaselineProfileGenerator {
-	/** Resource ids keep the app's namespace, whatever the application id is. */
 	private static final String RES = "com.testtube.app";
-	/** app/build.gradle.kts: nonMinifiedRelease's applicationIdSuffix. */
 	private static final String TARGET_APP_ID = RES + ".profile";
 	private static final long LIST_TIMEOUT_MS = 20_000L;
 	private static final long DIALOG_TIMEOUT_MS = 3_000L;
@@ -68,7 +61,6 @@ public class BaselineProfileGenerator {
 					device.waitForIdle();
 				}
 			} catch (StaleObjectException ignored) {
-				// the list redrew under us, this iteration still recorded most of it
 			}
 			return Unit.INSTANCE;
 		});
@@ -80,10 +72,6 @@ public class BaselineProfileGenerator {
 		dismissDialogs(scope.getDevice());
 	}
 
-	/**
-	 * The first start shows the welcome settings and the "open links here" offer. "Later" where
-	 * there is one, otherwise the only button (welcome's Start). Later starts show neither.
-	 */
 	private static void dismissDialogs(UiDevice device) {
 		for (int i = 0; i < 3; i++) {
 			UiObject2 later = device.wait(Until.findObject(By.res("android", "button2")), DIALOG_TIMEOUT_MS);
@@ -92,13 +80,11 @@ public class BaselineProfileGenerator {
 			try {
 				button.click();
 			} catch (StaleObjectException ignored) {
-				// closed by itself meanwhile
 			}
 			device.waitForIdle();
 		}
 	}
 
-	/** Home's list once it has something in it, or null if it stayed empty (offline). */
 	private static UiObject2 waitForList(UiDevice device) {
 		UiObject2 list = device.wait(Until.findObject(By.res(RES, "browser_list")), LIST_TIMEOUT_MS);
 		if (list == null) return null;
@@ -115,7 +101,6 @@ public class BaselineProfileGenerator {
 		return null;
 	}
 
-	/** The recorded copy; -e targetAppId overrides it. */
 	private static String targetAppId() {
 		String id = InstrumentationRegistry.getArguments().getString("targetAppId");
 		return id == null || id.isEmpty() ? TARGET_APP_ID : id;

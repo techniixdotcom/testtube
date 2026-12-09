@@ -18,9 +18,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public final class QueueRepository {
 	static final String KEY_QUEUE_ITEMS = "local_queue_items";
-	/** Old on/off switch; the queue always plays now. Removed on start. */
 	static final String KEY_QUEUE_ENABLED = "local_queue_enabled";
-	/** Old "Play next" pins; removed on start. */
 	static final String KEY_PLAY_NEXT = "local_queue_play_next";
 	private static final Type LIST_TYPE = new TypeToken<List<QueueItem>>() {
 	}.getType();
@@ -33,7 +31,6 @@ public final class QueueRepository {
 	private final List<QueueInvalidationListener> listeners = new ArrayList<>();
 	@NonNull
 	private final MutableLiveData<QueueState> state;
-	/** Stored queue, parsed once; this is the only writer. Guarded by {@code this}. */
 	@Nullable
 	private List<QueueItem> cache;
 
@@ -62,28 +59,19 @@ public final class QueueRepository {
 
 	@NonNull
 	public synchronized List<QueueItem> getItems() {
-		List<QueueItem> items = readItems();
-		List<QueueItem> out = new ArrayList<>(items.size());
-		for (QueueItem item : items) {
-			out.add(item.copy());
-		}
-		return out;
+		return readItems();
 	}
 
 	public void add(@NonNull QueueItem item) {
 		synchronized (this) {
 			List<QueueItem> items = readItems();
 			items.removeIf(it -> sameVideo(it, item));
-			items.add(item.copy());
+			items.add(item);
 			writeItems(items);
 		}
 		notifyListeners();
 	}
 
-	/**
-	 * Inserts after the playing video, or at the front if that isn't queued.
-	 * @return false if it is the playing video
-	 */
 	public boolean addNext(@NonNull QueueItem item, @Nullable String playingVideoId) {
 		String videoId = item.getVideoId();
 		if (videoId == null || videoId.equals(playingVideoId)) return false;
@@ -97,7 +85,7 @@ public final class QueueRepository {
 					break;
 				}
 			}
-			items.add(playing >= 0 ? playing + 1 : 0, item.copy());
+			items.add(playing >= 0 ? playing + 1 : 0, item);
 			writeItems(items);
 		}
 		notifyListeners();
@@ -126,21 +114,26 @@ public final class QueueRepository {
 		return removed;
 	}
 
-	public boolean move(int fromIndex, int toIndex) {
-		boolean moved = false;
+	public void reorder(@NonNull List<QueueItem> order) {
 		synchronized (this) {
-			List<QueueItem> items = readItems();
-			if (isValidIndex(fromIndex, items.size()) && isValidIndex(toIndex, items.size()) && fromIndex != toIndex) {
-				QueueItem item = items.remove(fromIndex);
-				items.add(toIndex, item);
-				writeItems(items);
-				moved = true;
+			List<QueueItem> rest = readItems();
+			List<QueueItem> next = new ArrayList<>(rest.size());
+			for (QueueItem wanted : order) {
+				Iterator<QueueItem> stored = rest.iterator();
+				while (stored.hasNext()) {
+					QueueItem item = stored.next();
+					if (sameVideo(item, wanted)) {
+						next.add(item);
+						stored.remove();
+						break;
+					}
+				}
 			}
+			next.addAll(rest);
+			if (next.equals(readItems())) return;
+			writeItems(next);
 		}
-		if (moved) {
-			notifyListeners();
-		}
-		return moved;
+		notifyListeners();
 	}
 
 	public synchronized boolean containsVideo(@Nullable String videoId) {
@@ -169,28 +162,23 @@ public final class QueueRepository {
 		if (items.isEmpty() || offset == 0) return null;
 		int index = indexOf(items, videoId);
 		if (index < 0) {
-			return offset > 0 ? items.get(0).copy() : items.get(items.size() - 1).copy();
+			return offset > 0 ? items.get(0) : items.get(items.size() - 1);
 		}
 		int target = index + offset;
-		// no wrap-around so callers can fall back to suggestions at either end
 		if (target < 0 || target >= items.size()) return null;
-		return items.get(target).copy();
+		return items.get(target);
 	}
 
 	@Nullable
 	public synchronized QueueItem findRandom(@Nullable String videoId) {
 		List<QueueItem> items = readItems();
 		if (items.isEmpty()) return null;
-		if (items.size() == 1) return items.get(0).copy();
+		if (items.size() == 1) return items.get(0);
 		int index = indexOf(items, videoId);
 		List<QueueItem> candidates = new ArrayList<>(items);
 		if (index >= 0) candidates.remove(index);
-		if (candidates.isEmpty()) return items.get(0).copy();
-		return candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())).copy();
-	}
-
-	private boolean isValidIndex(int index, int size) {
-		return index >= 0 && index < size;
+		if (candidates.isEmpty()) return items.get(0);
+		return candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
 	}
 
 	private int indexOf(@NonNull List<QueueItem> items, @Nullable String videoId) {

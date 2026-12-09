@@ -7,7 +7,6 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class UrlUtilsTest {
-
 	@Test
 	public void isYoutubeLink_acceptsOnlyHttpsYoutubeHosts() {
 		assertFalse(UrlUtils.isYoutubeLink(null));

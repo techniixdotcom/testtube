@@ -51,23 +51,14 @@ import java.util.concurrent.RejectedExecutionException;
 @UnstableApi
 public class PlaybackService extends Service {
 	private static final String TAG = "PlaybackService";
-	/** Session artwork (cars, watches); the notification gets a smaller copy. */
 	private static final int NOTIFICATION_ART_PX = 512;
-	/** Picture in the expanded notification. A full size one can blow the binder size limit. */
 	private static final int NOTIFICATION_INLINE_ART_PX = 192;
 	private static final int[] CONTROL_IDS = {
 					R.id.notification_previous, R.id.notification_back, R.id.notification_play_pause,
 					R.id.notification_forward, R.id.notification_next, R.id.notification_close};
-	/** Seek step of the notification buttons. */
 	private static final long SEEK_STEP_MS = 10_000L;
-	/** Dims buttons that do nothing right now. */
 	private static final int DISABLED_ALPHA = 97;
-	/**
-	 * Default importance so the lock screen shows it (Android hides silent ones there, only the old
-	 * media player was exempt). Never makes a sound. New id since importance can't change later.
-	 */
 	private static final String CHANNEL_ID = "player";
-	/** Old silent channel, removed so it doesn't linger in settings. */
 	private static final String OLD_CHANNEL_ID = "player_channel";
 	static final int NOTIFICATION_ID = 100;
 	private final Handler handler = new Handler(Looper.getMainLooper());
@@ -79,44 +70,34 @@ public class PlaybackService extends Service {
 	private boolean isSeeking = false;
 	private final Runnable resetSeekFlagRunnable = () -> isSeeking = false;
 	private boolean lastIsPlayingState = false;
-	/** Also read on the artwork thread. */
 	private volatile boolean inForeground;
-	/** A video has a notification here; false before the first and after closing. */
 	private volatile boolean hasVideo;
-	/** How long a button press keeps a paused service in the foreground before 14. */
+	private volatile int metadataRequest;
+	@Nullable
+	private Engine attachedEngine;
 	private static final long BUTTON_FOREGROUND_MS = 1000L;
 	private boolean lastWantsToPlay = true;
 	private volatile boolean destroyed = false;
-	/**
-	 * Re-posts when the screen goes off. "New notifications only" lock screens (GrapheneOS,
-	 * Pixel) would hide it otherwise; an updated one counts as new.
-	 */
 	private final BroadcastReceiver screenOff = new BroadcastReceiver() {
 		@Override
 		public void onReceive(Context context, Intent intent) {
 			if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) repostNotification();
 		}
 	};
-	/** Small copy of the current picture, made once per picture. */
 	@Nullable
 	private Bitmap inlineArtSource;
 	@Nullable
 	private Bitmap inlineArt;
 
-	/**
-	 * Starts the service for the first video. Later ones find it running, and Android 12+ won't
-	 * let a background app start it anyway.
-	 */
 	public static void start(@NonNull Context context) {
 		try {
 			ContextCompat.startForegroundService(context, new Intent(context, PlaybackService.class));
 		} catch (IllegalStateException e) {
-			// ForegroundServiceStartNotAllowedException: we're in the background and the bound service is
-			// already in the foreground
 			Log.w(TAG, "not started from the background: " + e.getMessage());
 		}
 	}
 
+	// ---- Playback state -------------------------------------------------------------------------
 	private static long playbackActionsFor(@NonNull QueueNav availability) {
 		long actions = PlaybackStateCompat.ACTION_PLAY
 						| PlaybackStateCompat.ACTION_PAUSE
@@ -141,10 +122,6 @@ public class PlaybackService extends Service {
 		return availability.isNextActionEnabled();
 	}
 
-	/**
-	 * What headsets, cars and watches see. Quit is here for ones with custom buttons; the
-	 * notification has its own Close.
-	 */
 	@NonNull
 	private PlaybackStateCompat buildPlaybackState(int state,
 	                                               final long position,
@@ -162,6 +139,7 @@ public class PlaybackService extends Service {
 		return playback != null && playback.getState() == PlaybackStateCompat.STATE_PLAYING;
 	}
 
+	// ---- Service --------------------------------------------------------------------------------
 	@Nullable
 	@Override
 	public IBinder onBind(@NonNull Intent intent) {
@@ -187,12 +165,10 @@ public class PlaybackService extends Service {
 			try {
 				notificationManager.deleteNotificationChannel(OLD_CHANNEL_ID);
 			} catch (SecurityException stillInUse) {
-				// Android refuses while a foreground service uses it, so next start
 			}
 			notificationManager.createNotificationChannel(channel);
 		}
 		mediaSession = new MediaSessionCompat(this, TAG);
-		// no waking a closed app from a headset or car: there'd be nothing to play
 		mediaSession.setMediaButtonReceiver(null);
 		PlaybackStateCompat initialState = buildPlaybackState(
 						PlaybackStateCompat.STATE_NONE,
@@ -204,11 +180,8 @@ public class PlaybackService extends Service {
 
 	@Override
 	public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
-		// Media buttons (notification, headset, car) come through startForegroundService, and Android
-		// kills the app unless startForeground follows within seconds, whatever the button does.
 		boolean button = intent != null && Intent.ACTION_MEDIA_BUTTON.equals(intent.getAction());
 		if (button && !hasVideo) {
-			// pressed while the app was closed: nothing to play, so just satisfy Android and go
 			leave();
 			return START_NOT_STICKY;
 		}
@@ -216,17 +189,14 @@ public class PlaybackService extends Service {
 			Notification notification = buildNotification(lastIsPlayingState, true);
 			if (notification != null) {
 				startInForeground(notification);
-				// a paused one before 14 has to stay swipeable, so let go again unless it's playing now
 				handler.postDelayed(this::detachIfPaused, BUTTON_FOREGROUND_MS);
 			}
 		}
 		MediaSessionCompat session = mediaSession;
 		if (intent != null && session != null) MediaButtonReceiver.handleIntent(session, intent);
-		// nothing to restore after a system kill, the video lives in the app
 		return START_NOT_STICKY;
 	}
 
-	/** Foreground for a moment with a bare notification, then gone. Keeps Android's promise. */
 	private void leave() {
 		try {
 			Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
@@ -234,11 +204,7 @@ public class PlaybackService extends Service {
 							.setContentTitle(getString(R.string.app_name))
 							.setSilent(true)
 							.build();
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-				startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-			} else {
-				startForeground(NOTIFICATION_ID, notification);
-			}
+			startForegroundCompat(notification);
 		} catch (Exception e) {
 			Log.w(TAG, "startForeground failed: " + e.getMessage());
 		}
@@ -257,6 +223,7 @@ public class PlaybackService extends Service {
 	public void initialize(@NonNull Engine engine) {
 		MediaSessionCompat session = mediaSession;
 		if (shouldAbort() || session == null) return;
+		attachedEngine = engine;
 		session.setCallback(new MediaSessionCompat.Callback() {
 			@Override
 			public void onPlay() {
@@ -290,7 +257,6 @@ public class PlaybackService extends Service {
 
 			@Override
 			public void onStop() {
-				// stop from a headset, car or watch
 				engine.pause();
 				hideNotification();
 			}
@@ -306,6 +272,7 @@ public class PlaybackService extends Service {
 				handler.removeCallbacks(resetSeekFlagRunnable);
 				handler.postDelayed(resetSeekFlagRunnable, 1000);
 				engine.seekTo(pos);
+				publishPosition(pos);
 			}
 		});
 		session.setActive(true);
@@ -314,15 +281,11 @@ public class PlaybackService extends Service {
 	@Nullable
 	private Bitmap fetchThumbnail(@Nullable String url) {
 		if (url == null || url.isEmpty() || shouldAbort()) return null;
-		// usually a cache hit, the thumbnail is on screen already
 		return ImageUtils.squareBitmap(this, url, NOTIFICATION_ART_PX);
 	}
 
+	// ---- Notification ---------------------------------------------------------------------------
 	@Nullable
-	/**
-	 * @param foreground whether the notification belongs to the running foreground service. Only
-	 *                   then does Android colour the whole card, so only then can it use our theme.
-	 */
 	private Notification buildNotification(boolean isPlaying, boolean foreground) {
 		MediaSessionCompat session = mediaSession;
 		if (shouldAbort() || session == null) return null;
@@ -336,8 +299,6 @@ public class PlaybackService extends Service {
 		launchIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 		PendingIntent contentIntent = PendingIntent.getActivity(this, 101, launchIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-		// Prev, back 10 s, play/pause, forward 10 s, next, close. Collapsed (and on the lock screen) just
-		// the buttons; expanded adds picture, title and channel.
 		CardColors colors = foreground ? CardColors.of(this) : null;
 		RemoteViews controls = new RemoteViews(getPackageName(), R.layout.notification_player_controls);
 		bindControls(controls, isPlaying, colors);
@@ -357,17 +318,12 @@ public class PlaybackService extends Service {
 		}
 		bindControls(expanded, isPlaying, colors);
 
-		// No MediaStyle on purpose. With it Android draws its own player, swiping that only hides it
-		// and the video plays on. On 15+ it can't be swiped at all. A plain notification can, and we get
-		// the delete intent. 14+ allows swiping while playing, older keeps it pinned until paused.
 		NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
 						.setSmallIcon(R.drawable.ic_notification)
 						.setContentTitle(title)
 						.setContentText(artist)
-						// header line: what's playing
 						.setSubText(title)
 						.setContentIntent(contentIntent)
-						// swiping it away closes the whole app
 						.setDeleteIntent(QuitReceiver.dismissIntent(this))
 						.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 						.setOnlyAlertOnce(true)
@@ -380,14 +336,9 @@ public class PlaybackService extends Service {
 		return builder.build();
 	}
 
-	/**
-	 * Hooks up the six buttons. Notifications only get taps, no double tap.
-	 * @param colors theme colours, or null for Android's
-	 */
 	private void bindControls(@NonNull RemoteViews views, boolean isPlaying, @Nullable CardColors colors) {
 		if (colors != null) {
 			for (int id : CONTROL_IDS) views.setInt(id, "setColorFilter", colors.icon);
-			// play/pause in the accent, like the player's big button
 			views.setInt(R.id.notification_play_pause, "setColorFilter", colors.accent);
 		}
 		bindButton(views, R.id.notification_previous, shouldIncludePreviousAction(queueNavigationAvailability),
@@ -409,7 +360,6 @@ public class PlaybackService extends Service {
 		if (enabled) views.setOnClickPendingIntent(id, MediaButtonReceiver.buildMediaButtonPendingIntent(this, action));
 	}
 
-	/** Synchronized: the artwork thread rebuilds it too. */
 	@Nullable
 	private synchronized Bitmap inlineArt(@Nullable Bitmap source) {
 		if (source == null) return null;
@@ -432,6 +382,7 @@ public class PlaybackService extends Service {
 		MediaSessionCompat session = mediaSession;
 		if (session == null) return;
 		hasVideo = true;
+		int request = ++metadataRequest;
 		PlaybackStateCompat playback = session.getController().getPlaybackState();
 		if (playback != null && playback.getState() != PlaybackStateCompat.STATE_NONE) {
 			playback = buildPlaybackState(
@@ -470,7 +421,7 @@ public class PlaybackService extends Service {
 								.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, largeIcon)
 								.putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration)
 								.build();
-				if (shouldAbort()) return;
+				if (shouldAbort() || !hasVideo || request != metadataRequest) return;
 				currentSession.setMetadata(metadata);
 				PlaybackStateCompat updatedPlayback = currentSession.getController().getPlaybackState();
 				Notification notification = buildNotification(isPlayingState(updatedPlayback), inForeground);
@@ -484,24 +435,25 @@ public class PlaybackService extends Service {
 
 	private void startInForeground(@NonNull Notification notification) {
 		try {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-				startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-			} else {
-				startForeground(NOTIFICATION_ID, notification);
-			}
+			startForegroundCompat(notification);
 			inForeground = true;
 		} catch (Exception e) {
-			// newer Android refuses from the background, the notification still shows
 			Log.e(TAG, "startForeground failed: " + e.getMessage());
 			NotificationManager manager = notificationManager;
 			if (manager == null) return;
-			// not foreground after all, so Android won't colour it; use its colours
 			Notification plain = buildNotification(lastIsPlayingState, false);
 			manager.notify(NOTIFICATION_ID, plain != null ? plain : notification);
 		}
 	}
 
-	/** Re-posts the same notification, only if it's still there (never revives a swiped one). */
+	private void startForegroundCompat(@NonNull Notification notification) {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+			startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+		} else {
+			startForeground(NOTIFICATION_ID, notification);
+		}
+	}
+
 	private void repostNotification() {
 		NotificationManager manager = notificationManager;
 		if (shouldAbort() || manager == null || !isNotificationShowing(manager)) return;
@@ -524,10 +476,7 @@ public class PlaybackService extends Service {
 		stopSelf();
 	}
 
-	/**
-	 * @param wantsToPlay false only when paused. Buffering and the gap to the next queued video keep
-	 *                    the service in the foreground, Android won't give it back to a background app
-	 */
+	// ---- Progress and controls ------------------------------------------------------------------
 	public void updateProgress(long pos, float speed, boolean isPlaying, boolean wantsToPlay) {
 		if (isSeeking) return;
 		MediaSessionCompat session = mediaSession;
@@ -537,16 +486,13 @@ public class PlaybackService extends Service {
 		PlaybackStateCompat playbackState = buildPlaybackState(stateCompat, pos, speed, queueNavigationAvailability);
 		if (shouldAbort()) return;
 		session.setPlaybackState(playbackState);
-		// only on change, retrying a refused startForeground every tick is pointless
-		if (isPlaying != lastIsPlayingState || wantsToPlay != lastWantsToPlay) {
+		if (hasVideo && (isPlaying != lastIsPlayingState || wantsToPlay != lastWantsToPlay)) {
 			boolean foreground = staysForeground(wantsToPlay);
 			Notification updatedNotification = buildNotification(isPlaying, foreground);
 			if (updatedNotification != null && manager != null && !shouldAbort()) {
 				if (foreground && !inForeground) {
 					startInForeground(updatedNotification);
 				} else if (!foreground && inForeground) {
-					// paused before 14: a foreground notification can't be swiped there, so let go of the
-					// foreground. The notification stays and play brings it back.
 					ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH);
 					inForeground = false;
 					manager.notify(NOTIFICATION_ID, updatedNotification);
@@ -559,10 +505,23 @@ public class PlaybackService extends Service {
 		lastWantsToPlay = wantsToPlay;
 	}
 
-	/**
-	 * Only foreground notifications get themed, so on 14+ (still swipeable) it stays foreground while
-	 * paused too. Before 14 a paused one has to leave the foreground or it can't be swiped.
-	 */
+	private void publishPosition(long position) {
+		MediaSessionCompat session = mediaSession;
+		if (shouldAbort() || session == null) return;
+		PlaybackStateCompat playback = session.getController().getPlaybackState();
+		int state = playback != null ? playback.getState() : PlaybackStateCompat.STATE_PAUSED;
+		float speed = playback != null ? playback.getPlaybackSpeed() : 1.0f;
+		session.setPlaybackState(buildPlaybackState(state, position, speed, queueNavigationAvailability));
+	}
+
+	public void detachPlayer(@NonNull Engine engine) {
+		if (attachedEngine != engine) return;
+		attachedEngine = null;
+		hideNotification();
+		MediaSessionCompat session = mediaSession;
+		if (session != null) session.setCallback(null);
+	}
+
 	private static boolean staysForeground(boolean wantsToPlay) {
 		return wantsToPlay || Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
 	}
@@ -572,7 +531,6 @@ public class PlaybackService extends Service {
 		refreshControls();
 	}
 
-	/** Rebuilds the session buttons and the notification for the current state. */
 	private void refreshControls() {
 		MediaSessionCompat session = mediaSession;
 		NotificationManager manager = notificationManager;
@@ -583,21 +541,19 @@ public class PlaybackService extends Service {
 		float speed = playback != null ? playback.getPlaybackSpeed() : 1.0f;
 		if (shouldAbort()) return;
 		session.setPlaybackState(buildPlaybackState(state, position, speed, queueNavigationAvailability));
+		if (!hasVideo) return;
 		Notification updatedNotification = buildNotification(state == PlaybackStateCompat.STATE_PLAYING, inForeground);
 		if (updatedNotification != null && manager != null && !shouldAbort()) {
 			manager.notify(NOTIFICATION_ID, updatedNotification);
 		}
 	}
 
+	// ---- Teardown -------------------------------------------------------------------------------
 	@Override
 	public void onTaskRemoved(Intent rootIntent) {
 		super.onTaskRemoved(rootIntent);
-		// only our own task; swiping the downloads screen leaves the video alone
 		ComponentName root = rootIntent != null ? rootIntent.getComponent() : null;
 		if (root != null && !MainActivity.class.getName().equals(root.getClassName())) return;
-		// swiped from recents means stop, like YouTube. Just stopping the service wasn't enough, the
-		// bound screen kept the video playing. Counts as an exit for clear-on-exit. The service only
-		// stops once clearing is done, otherwise Android kills it half way.
 		stopForeground(true);
 		inForeground = false;
 		QuitReceiver.exit(this, AppSettings.clearCacheOnExit(), this::stopSelf);
@@ -609,9 +565,7 @@ public class PlaybackService extends Service {
 		try {
 			unregisterReceiver(screenOff);
 		} catch (IllegalArgumentException notRegistered) {
-			// onCreate didn't get this far
 		}
-		// #216: stop notification work before releasing the session
 		handler.removeCallbacksAndMessages(null);
 		executorService.shutdownNow();
 		stopForeground(true);
@@ -634,7 +588,6 @@ public class PlaybackService extends Service {
 		return destroyed || Thread.currentThread().isInterrupted();
 	}
 
-	/** Colours of the chosen theme. */
 	private static final class CardColors {
 		@ColorInt
 		final int background;
@@ -655,7 +608,6 @@ public class PlaybackService extends Service {
 			accent = ViewUtils.themeColor(themed, androidx.appcompat.R.attr.colorPrimary);
 		}
 
-		/** Services don't follow the app's night mode on their own, so wrap the context first. */
 		@NonNull
 		static CardColors of(@NonNull Context context) {
 			int nightMode = AppSettings.theme().nightMode;

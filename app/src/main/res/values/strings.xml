@@ -35,7 +35,6 @@
     <string name="segments">Segments</string>
     <string name="pip">Picture-in-Picture</string>
     <string name="reset">Reset</string>
-    <string name="player_quality_auto">Auto</string>
     <string name="action_fullscreen">Fullscreen</string>
     <string name="lock_screen">Lock Screen</string>
     <string name="unlock_screen">Unlock screen</string>
@@ -315,7 +314,6 @@
     <string name="subs_logout_confirm">Log out of your YouTube account? Your followed channels stay.</string>
     <string name="subs_logged_out">Logged out</string>
     <string name="settings_close">Close</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">Library</string>
     <string name="library_history">History</string>
     <string name="library_downloads">Downloads</string>
@@ -341,7 +339,6 @@
     <string name="merging_file">Merging: %1$s</string>
     <string name="download_finalizing">Finishing the file…</string>
     <string name="download_finished">Download finished</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">Couldn\'t play this video</string>
     <string name="failure_details">Details</string>
     <string name="failure_retry">Try again</string>
@@ -359,7 +356,6 @@
     <string name="failure_unsupported">This kind of video isn\'t supported (for example paid or Premium-only content).</string>
     <string name="failure_unavailable">This video isn\'t available. It may have been removed.</string>
     <string name="failure_other">Something went wrong while loading this video. Try again, or tap Details to see what happened.</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">Minimize to</string>
     <string name="setting_minimize_summary">Bottom bar or floating window</string>
     <string name="minimize_bottom_bar">Bottom bar</string>
@@ -380,7 +376,6 @@
     <string name="gesture_play_pause">Play / pause</string>
     <string name="floating_window">Floating video. Drag to move it, tap for controls, double-tap to expand.</string>
     <string name="floating_expand">Expand video</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">Cache size</string>
     <string name="setting_cache_size_summary">Bigger cache, faster starts</string>
     <string name="setting_clear_cache">Clear cache</string>
@@ -402,7 +397,15 @@
     <string name="clear_cache_confirm">Delete %1$s of saved video, pictures and web data, plus your watch history and the queue? Downloads, playlists, your sign-in and settings stay.</string>
     <string name="clear_cache_breakdown">Video %1$s, pictures %2$s, other %3$s.</string>
     <string name="cache_cleared">Cache cleared</string>
-    <!-- Home falls back to these searches when there's little history. -->
+    <string name="setting_clear_cache_summary_keep_history">Video, pictures and web data</string>
+    <string name="setting_clear_history_too">Also clear history and queue</string>
+    <string name="setting_clear_history_too_summary">When the cache is cleared, by hand or on exit</string>
+    <string name="clear_cache_confirm_keep_history">Delete %1$s of saved video, pictures and web data? Your watch history, the queue, downloads, playlists, your sign-in and settings stay.</string>
+    <string name="settings_section_data">App data</string>
+    <string name="setting_reset_app">Reset app</string>
+    <string name="setting_reset_app_summary">Erase everything, like a fresh install</string>
+    <string name="reset_app_confirm">Erase all TestTube data? Your settings, sign-in, followed and blocked channels, playlists, watch history, the queue and the download list are deleted, and the app closes. Downloaded files stay on your phone.</string>
+    <string name="reset_app_failed">Couldn\'t reset the app</string>
     <string-array name="discover_queries">
         <item>trending</item>
         <item>popular today</item>
@@ -421,7 +424,6 @@
         <item>sports highlights</item>
         <item>podcast</item>
     </string-array>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
     <string name="links_prompt_title">Open links in %1$s?</string>
     <string name="links_prompt_message">Android only lets an app open links after you allow it. On the next screen, turn on Open supported links, tap Add and keep every link ticked: links people send you then open here instead of in the browser.</string>
     <string name="links_prompt_open">Open settings</string>
@@ -431,7 +433,6 @@
     <string name="setting_open_links_all">All</string>
     <string name="setting_open_links_count">%1$d of %2$d</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">Done</string>
     <string name="action_delete">Delete</string>
     <string name="library_playlists">Playlists</string>

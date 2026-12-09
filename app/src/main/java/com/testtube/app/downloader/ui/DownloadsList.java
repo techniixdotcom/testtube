@@ -1,8 +1,6 @@
 package com.testtube.app.downloader.ui;
 
 import android.content.BroadcastReceiver;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -46,6 +44,7 @@ import com.testtube.app.downloader.core.history.DownloadStatus;
 import com.testtube.app.downloader.core.history.DownloadType;
 import com.testtube.app.downloader.service.DownloadService;
 import com.testtube.app.extractor.YoutubeExtractor;
+import com.testtube.app.util.DeviceUtils;
 import com.testtube.app.util.DownloadStorageUtils;
 import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.Threads;
@@ -62,17 +61,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
-/**
- * Download records with open, pause, retry and delete. Used by Library > Downloads and, for one
- * playlist's items, {@link DownloadActivity}.
- * <p>
- * The host calls {@link #start()} while visible and {@link #stop()} after, so progress updates
- * and the service binding only cost something while someone's looking.
- */
 @UnstableApi
 public final class DownloadsList {
 	private static final long REFRESH_COALESCE_MS = 80L;
-	/** Empty state icon size, shared with the other Library tabs. */
 	public static final float EMPTY_ICON_DP = 40f;
 	private static final int MENU_OPEN = 0;
 	private static final int MENU_COPY_ID = 1;
@@ -133,12 +124,6 @@ public final class DownloadsList {
 		}
 	};
 
-	/**
-	 * @param activity  host, should implement {@link DownloadPermissionHost} for re-downloads
-	 * @param root      view holding {@code download_list} and {@code download_empty}
-	 * @param parentId  a playlist's task id for its items, or null for everything
-	 * @param onChanged runs when rows are added or removed
-	 */
 	public DownloadsList(@NonNull AppCompatActivity activity, @NonNull View root,
 	                     @Nullable String parentId, @NonNull Runnable onChanged) {
 		this.activity = activity;
@@ -157,7 +142,6 @@ public final class DownloadsList {
 		}
 	}
 
-	/** Starts listening for progress and loads the records. */
 	public void start() {
 		if (started) return;
 		started = true;
@@ -192,7 +176,6 @@ public final class DownloadsList {
 		return adapter.getItemCount() == 0;
 	}
 
-	/** Asks, then removes every record. Files stay. */
 	public void confirmClear() {
 		Dialogs.builder(activity)
 						.setTitle(R.string.downloads_clear)
@@ -214,7 +197,6 @@ public final class DownloadsList {
 		});
 	}
 
-	/** Progress broadcasts come many times a second, merged into one update. */
 	private void scheduleRecordRefresh(@Nullable String taskId) {
 		if (taskId == null || taskId.isBlank()) {
 			loadRecords();
@@ -253,7 +235,6 @@ public final class DownloadsList {
 		return verified;
 	}
 
-	/** Drops finished downloads whose file was deleted elsewhere. */
 	@Nullable
 	private DownloadRecord verifyRecord(@NonNull DownloadRecord record) {
 		if (record.getType() != DownloadType.PLAYLIST
@@ -279,10 +260,8 @@ public final class DownloadsList {
 			if (updated == null) {
 				targetIds.add(taskId);
 			} else if (parentId != null) {
-				// a playlist page only shows its items
 				if (parentId.equals(updated.getParentId())) targetIds.add(taskId);
 			} else {
-				// the main list shows the playlist row instead
 				String updatedParent = updated.getParentId();
 				targetIds.add(updatedParent != null && !updatedParent.isBlank() ? updatedParent : taskId);
 			}
@@ -382,9 +361,8 @@ public final class DownloadsList {
 	}
 
 	private void copyVideoId(@NonNull DownloadRecord record) {
-		ClipboardManager clipboard = ContextCompat.getSystemService(activity, ClipboardManager.class);
-		if (clipboard == null || record.getType() == DownloadType.PLAYLIST) return;
-		clipboard.setPrimaryClip(ClipData.newPlainText("videoId", videoIdOf(record)));
+		if (record.getType() == DownloadType.PLAYLIST) return;
+		DeviceUtils.copyToClipboard(activity, "videoId", videoIdOf(record));
 		ToastUtils.show(activity, R.string.vid_copied);
 	}
 
@@ -594,7 +572,6 @@ public final class DownloadsList {
 				bindProgress(record);
 			}
 
-			/** The bits that change while downloading. */
 			void bindProgress(@NonNull DownloadRecord record) {
 				DownloadStatus status = record.getStatus();
 				boolean active = isActive(status);

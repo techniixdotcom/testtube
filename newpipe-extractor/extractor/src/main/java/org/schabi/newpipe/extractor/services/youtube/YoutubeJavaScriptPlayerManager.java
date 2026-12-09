@@ -543,6 +543,9 @@ public final class YoutubeJavaScriptPlayerManager {
         if (cachedEjsRuntime != null) {
             return cachedEjsRuntime;
         }
+        if (!YoutubeEjsSolver.isAvailable()) {
+            return null;
+        }
         final String prepared = readStored(KEY_EJS_PLAYER);
         if (prepared == null) {
             return null;
@@ -570,6 +573,7 @@ public final class YoutubeJavaScriptPlayerManager {
         final Thread thread = new Thread(() -> {
             String url = playerUrl;
             String prepared = null;
+            boolean solverRan = false;
             try {
                 String code = knownCode;
                 if (code == null) {
@@ -579,11 +583,13 @@ public final class YoutubeJavaScriptPlayerManager {
                     url = player.url;
                     code = player.code;
                 }
+                solverRan = true;
                 prepared = YoutubeEjsSolver.prepare(code);
             } catch (final ParsingException | RuntimeException failed) {
                 // stays null: the regular way keeps going for this player
+            } finally {
+                finishEjsInBackground(playerUrl, url, prepared, solverRan);
             }
-            finishEjsInBackground(playerUrl, url, prepared);
         }, "ejs-prepare");
         thread.setDaemon(true);
         thread.setPriority(Thread.MIN_PRIORITY);
@@ -592,7 +598,8 @@ public final class YoutubeJavaScriptPlayerManager {
 
     private static synchronized void finishEjsInBackground(@Nonnull final String requestedUrl,
                                                            @Nonnull final String playerUrl,
-                                                           @Nullable final String prepared) {
+                                                           @Nullable final String prepared,
+                                                           final boolean solverRan) {
         ejsPreparingFor = null;
         YoutubeJavaScriptPlayerManager.class.notifyAll();
         // a player change or clearAllCaches meanwhile makes this one stale
@@ -600,7 +607,10 @@ public final class YoutubeJavaScriptPlayerManager {
             return;
         }
         if (prepared == null || !playerUrl.equals(requestedUrl)) {
-            ejsFailedFor = requestedUrl;
+            // a failed download is worth another try, a player the solver can't read is not
+            if (solverRan) {
+                ejsFailedFor = requestedUrl;
+            }
             return;
         }
         finishEjs(playerUrl, prepared);

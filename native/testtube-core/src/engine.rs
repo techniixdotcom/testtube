@@ -1,11 +1,3 @@
-//! A QuickJS engine that keeps YouTube's deobfuscation functions compiled between calls.
-//!
-//! Rhino (what the extractor used before) started a fresh context and re-parsed the whole
-//! function source on every call, in interpreted mode: one full parse per stream URL, dozens per
-//! video. Here each distinct source is evaluated once into its own context and the function is
-//! kept, so a call is just the call. Big sources are also kept compiled on disk (see
-//! [`bytecode`](crate::bytecode)), so the next app start skips parsing them.
-
 use std::ffi::CString;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -17,24 +9,12 @@ use rquickjs::{CatchResultExt, CaughtError, Context, Ctx, Function, Runtime, Val
 
 use crate::bytecode;
 
-/// Sources kept compiled. YouTube has one sig and one n source per player version (the n one is
-/// the whole player, a few MB, ~20-40 MB once evaluated); two spare slots cover a player change
-/// mid-session.
 pub const MAX_SOURCES: usize = 4;
-/// Room for two evaluated players at once; stops a runaway script.
 const MEMORY_LIMIT: usize = 256 * 1024 * 1024;
-/// Below the 1 MB of Android's worker threads, so QuickJS throws before the thread overflows.
 const STACK_LIMIT: usize = 512 * 1024;
-/// A call that takes longer than this is stuck (the real ones take microseconds).
 const CALL_TIMEOUT_MS: u64 = 3_000;
-/// Parsing and running a whole player file: a few hundred ms on a slow phone, so this only stops
-/// a stuck one, without failing a slow but healthy load over to Rhino.
 const LOAD_TIMEOUT_MS: u64 = 20_000;
-/// [`Engine::run_isolated`]: yt-dlp's solver parsing a whole player in JavaScript takes seconds
-/// on a desktop and several times that on a slow phone; this only stops a stuck one.
 const ISOLATED_TIMEOUT_MS: u64 = 180_000;
-/// The solver's parser recurses deeply; its own runtime gets more room than the shared one. The
-/// Java thread that calls it asks for a bigger stack to match.
 const ISOLATED_STACK_LIMIT: usize = 2 * 1024 * 1024;
 
 #[derive(Debug)]
@@ -58,9 +38,7 @@ struct Source {
 
 pub struct Engine {
     runtime: Runtime,
-    /// Most recently used last.
     sources: Vec<Source>,
-    /// Deadline of the call in progress, in ms since `epoch`; 0 when idle.
     deadline: Arc<AtomicU64>,
     epoch: Instant,
     next_id: u64,
@@ -85,17 +63,11 @@ impl Engine {
         Ok(Self { runtime, sources: Vec::with_capacity(MAX_SOURCES), deadline, epoch, next_id: 1 })
     }
 
-    /// Evaluates `code` (if it isn't loaded yet), so a later [`run`](Self::run) only calls.
-    /// Fails on a syntax error or an exception at the top level, like Rhino's compile check.
-    /// Returns a handle for [`call`](Self::call); the same code gets the same handle while it
-    /// stays loaded.
     pub fn load(&mut self, code: &str) -> JsResult<u64> {
         let index = self.source_index(code)?;
         Ok(self.sources[index].id)
     }
 
-    /// Calls a function of code loaded with [`load`](Self::load). `Ok(None)` if that code has
-    /// been dropped since (more than [`MAX_SOURCES`] others loaded after it): load it again.
     pub fn call(&mut self, handle: u64, function_name: &str, args: &[String]) -> JsResult<Option<String>> {
         let Some(index) = self.sources.iter().rposition(|s| s.id == handle) else {
             return Ok(None);
@@ -108,9 +80,7 @@ impl Engine {
         result.map(Some)
     }
 
-    /// Syntax check without running anything or keeping the code (Rhino's compile check).
     pub fn check(&mut self, code: &str) -> JsResult<()> {
-        // `Function(code)` parses code as a function body and doesn't run it
         let context = Context::full(&self.runtime).map_err(err)?;
         self.arm(LOAD_TIMEOUT_MS);
         let checked = context.with(|ctx| {
@@ -121,8 +91,6 @@ impl Engine {
         checked
     }
 
-    /// Calls `function_name` defined by `code` with string `args`; the result is turned into a
-    /// string the way JavaScript's `String(x)` does (Rhino's `toString()` did the same).
     pub fn run(&mut self, code: &str, function_name: &str, args: &[String]) -> JsResult<String> {
         let index = self.source_index(code)?;
         self.arm(CALL_TIMEOUT_MS);
@@ -131,9 +99,6 @@ impl Engine {
         result
     }
 
-    /// A one-off run too slow for the shared engine (yt-dlp's solver parsing a whole player): its
-    /// own runtime, dropped right after, so it neither waits for nor blocks the shared one and
-    /// its memory is freed at once. Big code is still kept compiled on disk like any other.
     pub fn run_isolated(code: &str, function_name: &str, args: &[String]) -> JsResult<String> {
         let mut engine = Self::with_stack_limit(ISOLATED_STACK_LIMIT)?;
         let index = engine.source_index(code)?;
@@ -143,7 +108,6 @@ impl Engine {
         result
     }
 
-    /// Number of sources currently compiled (for tests).
     pub fn loaded(&self) -> usize {
         self.sources.len()
     }
@@ -155,7 +119,6 @@ impl Engine {
 
     fn call_in(source: &Source, function_name: &str, args: &[String]) -> JsResult<String> {
         source.context.with(|ctx| {
-            // a property lookup on the global object: far below a microsecond
             let function: Function =
                 ctx.globals().get(function_name).map_err(|_| JsError(format!("{function_name} is not a function")))?;
             let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -165,8 +128,6 @@ impl Engine {
     }
 
     fn source_index(&mut self, code: &str) -> JsResult<usize> {
-        // newest first: the n code is several MB, but a memcmp of that is ~0.1 ms, and Java only
-        // sends it again after the engine dropped it
         if let Some(found) = self.sources.iter().rposition(|s| s.code.len() == code.len() && &*s.code == code) {
             self.touch(found);
             return Ok(self.sources.len() - 1);
@@ -181,8 +142,6 @@ impl Engine {
         Ok(self.sources.len() - 1)
     }
 
-    /// A new context with `code` run in it: from the bytecode saved last time if there is a good
-    /// copy, otherwise parsed, and then saved for next time if it's big.
     fn evaluate(&self, code: &str) -> JsResult<Context> {
         let key = (code.len() >= bytecode::MIN_SOURCE_LEN).then(|| bytecode::key(code));
         if let Some(key) = &key
@@ -195,7 +154,6 @@ impl Engine {
             if ran.is_ok() {
                 return Ok(context);
             }
-            // a context that failed half way may hold half the globals: start over from source
             bytecode::remove(key);
         }
         let context = Context::full(&self.runtime).map_err(err)?;
@@ -208,7 +166,6 @@ impl Engine {
         Ok(context)
     }
 
-    /// Moves a source to the back: most recently used.
     fn touch(&mut self, index: usize) {
         if index + 1 != self.sources.len() {
             let source = self.sources.remove(index);
@@ -228,27 +185,19 @@ impl Engine {
 
 impl Drop for Engine {
     fn drop(&mut self) {
-        // contexts go before the runtime
         self.sources.clear();
     }
 }
 
-/// Flags of `Ctx::eval` (global, strict), so code behaves the same compiled or not.
 const EVAL_FLAGS: u32 = qjs::JS_EVAL_TYPE_GLOBAL | qjs::JS_EVAL_FLAG_STRICT;
 
-/// The pending exception as an error, worded like rquickjs words it.
 fn exception(ctx: &Ctx) -> JsError {
     err(CaughtError::from_error(ctx, rquickjs::Error::Exception))
 }
 
-/// Compiles `code` as a global script and runs it, like `Ctx::eval`. With `keep`, also returns
-/// the compiled bytecode (`None` if QuickJS couldn't write it, which only costs the disk copy).
 fn compile_and_run(ctx: &Ctx, code: &str, keep: bool) -> JsResult<Option<Vec<u8>>> {
     let source = CString::new(code).map_err(err)?;
     let raw = ctx.as_raw().as_ptr();
-    // SAFETY: `raw` is this context's live pointer; JS_Eval reads `code.len()` bytes plus the NUL
-    // CString adds. Every returned value is owned and either handed on (JS_EvalFunction takes
-    // the function) or wrapped in a `Value`, which frees it.
     unsafe {
         qjs::JS_UpdateStackTop(qjs::JS_GetRuntime(raw));
         let function = qjs::JS_Eval(
@@ -271,14 +220,9 @@ fn compile_and_run(ctx: &Ctx, code: &str, keep: bool) -> JsResult<Option<Vec<u8>
     }
 }
 
-/// QuickJS bytecode of a compiled function; `None` (and no pending exception) if it can't.
-///
-/// # Safety
-/// `function` must be a live value of `ctx`; it's only read.
 unsafe fn write_object(ctx: &Ctx, function: qjs::JSValue) -> Option<Vec<u8>> {
     let raw = ctx.as_raw().as_ptr();
     let mut len: qjs::size_t = 0;
-    // SAFETY: per this function's contract; the buffer QuickJS returns is copied, then freed
     unsafe {
         let buffer = qjs::JS_WriteObject(raw, &raw mut len, function, qjs::JS_WRITE_OBJ_BYTECODE as i32);
         if buffer.is_null() {
@@ -291,11 +235,8 @@ unsafe fn write_object(ctx: &Ctx, function: qjs::JSValue) -> Option<Vec<u8>> {
     }
 }
 
-/// Runs bytecode from [`compile_and_run`], like running the source again.
 fn run_bytecode(ctx: &Ctx, compiled: &[u8]) -> JsResult<()> {
     let raw = ctx.as_raw().as_ptr();
-    // SAFETY: `compiled` passed bytecode's checksum and build check, so it's exactly what this
-    // library's QuickJS wrote; JS_ReadObject copies it. Values are owned as in compile_and_run.
     unsafe {
         qjs::JS_UpdateStackTop(qjs::JS_GetRuntime(raw));
         let function =
@@ -343,14 +284,11 @@ mod tests {
 
     #[test]
     fn isolated_run_allows_deep_recursion() {
-        // deeper than the shared engine's stack allows, like the solver's parser on a big player;
-        // on a thread with room to spare, as Java gives it
         let code = "function d(n) { return n === 0 ? 0 : 1 + d(n - 1); } function f(n) { return d(+n); }";
         let (depth, isolated) = std::thread::Builder::new()
             .stack_size(16 * 1024 * 1024)
             .spawn(move || {
                 let mut shared = Engine::new().unwrap();
-                // the first depth the shared engine refuses (frame sizes differ by build)
                 let mut depth = 250;
                 while depth < 1_000_000 && shared.run(code, "f", &[depth.to_string()]).is_ok() {
                     depth *= 2;

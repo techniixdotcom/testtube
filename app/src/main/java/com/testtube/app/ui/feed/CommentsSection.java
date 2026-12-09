@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/** A video's comments and replies, and the box to like, reply and post with. */
 @UnstableApi
 final class CommentsSection {
 	@NonNull
@@ -55,24 +54,18 @@ final class CommentsSection {
 	private final TextView replyTo;
 	@NonNull
 	private final TextInputLayout inputLayout;
-	/** Video whose comments these are; null before {@link #reset}. */
 	@Nullable
 	private String videoId;
-	/** Live videos have chat instead: nothing loads and the box stays hidden. */
 	private boolean live;
-	/** Video whose first page was asked for, so it's only asked once. */
 	@Nullable
 	private String loadedFor;
 	@Nullable
 	private Page next;
 	private boolean loading;
-	/** Bumped on every reset; answers for an older video are dropped. */
 	private long token;
-	/** Posting token for {@link #videoId}; null if we can't post. */
 	@Nullable
 	private String createParams;
 	private boolean posting;
-	/** The comment or reply being answered, and its thread; null when commenting on the video. */
 	@Nullable
 	private CommentAdapter.Entry replyEntry;
 	@Nullable
@@ -137,7 +130,6 @@ final class CommentsSection {
 		send.setOnClickListener(v -> post());
 		LinearLayoutManager layout = new LinearLayoutManager(root.getContext());
 		list.setLayoutManager(layout);
-		// its height comes from the layout (weight), not the rows: changes don't relayout the panel
 		list.setHasFixedSize(true);
 		list.setAdapter(comments);
 		list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -150,7 +142,6 @@ final class CommentsSection {
 		});
 	}
 
-	/** Starts over for {@code videoId}: empty list, nothing loading, no reply open. */
 	void reset(@Nullable String videoId, boolean live) {
 		this.videoId = videoId;
 		this.live = live;
@@ -168,25 +159,18 @@ final class CommentsSection {
 		refreshBox();
 	}
 
-	/** Video length, so timestamps past the end aren't links. 0 when unknown or live. */
 	void setDurationMs(long durationMs) {
 		comments.setDurationMs(durationMs);
 	}
 
-	/** Comments hide while live chat takes their place. */
 	void setVisible(boolean visible) {
 		list.setVisibility(visible ? View.VISIBLE : View.GONE);
 	}
 
-	/** Loads the first page, unless it already was for this video. */
 	void loadFirst() {
 		load(true);
 	}
 
-	/**
-	 * Shows the comment box when commenting is on and YouTube lets this account comment here, or
-	 * while replying. Like, reply and replies follow the same switch.
-	 */
 	void refreshBox() {
 		boolean actions = AppSettings.commentingEnabled() && !live && client.isSignedIn();
 		comments.setActionsEnabled(actions);
@@ -210,15 +194,22 @@ final class CommentsSection {
 		if (!first && next == null) return;
 		loadedFor = id;
 		loading = true;
+		if (first) message.setVisibility(View.GONE);
 		long current = token;
 		Page page = first ? null : next;
 		client.comments(id, page).whenComplete((result, error) -> handler.post(() -> {
 			if (current != token) return;
 			loading = false;
 			if (error != null || result == null) {
-				if (first) loadedFor = null;
+				if (first) {
+					loadedFor = null;
+					message.setText(R.string.page_tab_error);
+					message.setOnClickListener(v -> load(true));
+					message.setVisibility(View.VISIBLE);
+				}
 				return;
 			}
+			message.setOnClickListener(null);
 			next = result.next();
 			if (first) {
 				createParams = result.createParams();
@@ -231,8 +222,8 @@ final class CommentsSection {
 			} else if (comments.getItemCount() == 0) {
 				message.setText(context.getString(R.string.watch_comments_empty));
 			}
-			message.setVisibility(comments.getItemCount() == 0 && (result.disabled() || !result.items().isEmpty()
-							|| result.next() == null) ? View.VISIBLE : View.GONE);
+			message.setVisibility(comments.getItemCount() == 0 && (result.disabled() || result.next() == null)
+							? View.VISIBLE : View.GONE);
 		}));
 	}
 
@@ -250,7 +241,6 @@ final class CommentsSection {
 		comments.threadChanged(thread, oldRows);
 	}
 
-	/** Loads a page of a thread's replies (opening it); they come oldest first and are added below. */
 	private void loadReplies(@NonNull CommentAdapter.CommentThread thread, @NonNull Page page) {
 		String id = loadedFor;
 		if (id == null) return;
@@ -266,12 +256,10 @@ final class CommentsSection {
 			int rowsBefore = thread.rowCount();
 			thread.loading = false;
 			if (error != null || result == null) {
-				// the more row becomes a retry
 				thread.next = page;
 				ToastUtils.show(context, R.string.comment_replies_failed);
 			} else {
 				thread.loaded = true;
-				// our own replies were shown at the end; YouTube's copy replaces them when it comes
 				List<CommentAdapter.Entry> posted = new ArrayList<>();
 				thread.replies.removeIf(entry -> entry.local && posted.add(entry));
 				for (CommentClient.Comment reply : result.items()) {
@@ -289,7 +277,6 @@ final class CommentsSection {
 		if (entry.liking || !comments.actionsEnabled()) return;
 		String action = entry.liked ? entry.comment.unlikeParams() : entry.comment.likeParams();
 		if (action == null) return;
-		// shown at once, put back if YouTube says no
 		boolean wasLiked = entry.liked;
 		int wasLikes = entry.likes;
 		entry.liked = !wasLiked;
@@ -317,7 +304,6 @@ final class CommentsSection {
 		Context context = input.getContext();
 		replyTo.setText(context.getString(R.string.comment_replying_to,
 						author.isBlank() ? context.getString(R.string.comment_you) : author));
-		// answering a reply: name who, like YouTube does, as replies are all one level
 		if (entry != thread.top && author.startsWith("@") && input.length() == 0) {
 			input.setText(author + " ");
 			input.setSelection(input.length());
@@ -368,7 +354,6 @@ final class CommentsSection {
 				return;
 			}
 			ToastUtils.show(context, reply ? R.string.comment_reply_posted : R.string.comment_posted);
-			// another video opened meanwhile, it's on the old one
 			if (current != token) return;
 			input.setText("");
 			hideKeyboard();
@@ -376,7 +361,6 @@ final class CommentsSection {
 			CommentClient.Comment shown = CommentClient.Comment.posted(author, posted.text(),
 							context.getString(R.string.comment_just_now));
 			if (reply) {
-				// a reply to another comment may have been started meanwhile, leave that one open
 				if (replyEntry == target) cancelReply();
 				addReply(thread, shown);
 			} else {
@@ -387,14 +371,12 @@ final class CommentsSection {
 		}));
 	}
 
-	/** Shows a reply just posted at the end of its thread until YouTube's copy loads. */
 	private void addReply(@NonNull CommentAdapter.CommentThread thread, @NonNull CommentClient.Comment reply) {
 		if (thread.replyCount >= 0) thread.replyCount++;
 		int oldRows = thread.rowCount();
 		thread.replies.add(new CommentAdapter.Entry(reply, true));
 		thread.expanded = true;
 		comments.threadChanged(thread, oldRows);
-		// none loaded yet: load them, ours stays last until it shows up among them
 		Page first = thread.top.comment.replies();
 		if (!thread.loaded && !thread.loading && first != null) loadReplies(thread, first);
 		int row = comments.firstRow(thread);

@@ -41,7 +41,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** The Shorts tab: pages mixed from Home, followed channels' Shorts tabs and searches for history topics. */
 final class ShortsFeed {
 	private static final String TAG = "ShortsFeed";
 	private static final int CHANNELS_PER_PAGE = 4;
@@ -52,22 +51,12 @@ final class ShortsFeed {
 	private ShortsFeed() {
 	}
 
-	/**
-	 * @param continuation previous page's {@code next}, or null for the first
-	 * @param taste        history picks, used for the first page's searches
-	 */
 	@NonNull
 	static FeedPage page(@Nullable Object continuation, @NonNull FeedClient.Taste taste,
 	                     @NonNull List<String> generalQueries, boolean signedIn) {
 		return page(continuation instanceof ShortsCursor cursor ? cursor : first(taste, generalQueries), signedIn);
 	}
 
-	/**
-	 * Where the next Shorts page comes from.
-	 * @param homeToken Home continuation; null with {@code homeDone} false means the first page
-	 * @param channels  followed channels whose Shorts weren't read yet
-	 * @param queries   searches not done yet
-	 */
 	private record ShortsCursor(@Nullable String homeToken, boolean homeDone,
 	                            @NonNull List<String> channels, @NonNull List<String> queries) {
 		boolean exhausted() {
@@ -79,10 +68,15 @@ final class ShortsFeed {
 	private static FeedPage page(@NonNull ShortsCursor cursor, boolean signedIn) {
 		List<String> channels = cursor.channels().subList(0, Math.min(cursor.channels().size(), CHANNELS_PER_PAGE));
 		List<String> queries = cursor.queries().subList(0, Math.min(cursor.queries().size(), QUERIES_PER_PAGE));
-		Future<FeedPage> home = cursor.homeDone() ? null : FEED_POOL.submit(() -> homeShorts(cursor.homeToken()));
+		Future<FeedPage> home = cursor.homeDone() ? null
+						: FEED_POOL.submit(DownloaderImpl.inCallerSession(() -> homeShorts(cursor.homeToken())));
 		List<Future<List<FeedItem>>> sources = new ArrayList<>();
-		for (String channelId : channels) sources.add(FEED_POOL.submit(() -> channelShorts(channelId)));
-		for (String query : queries) sources.add(FEED_POOL.submit(() -> searchShorts(query)));
+		for (String channelId : channels) {
+			sources.add(FEED_POOL.submit(DownloaderImpl.inCallerSession(() -> channelShorts(channelId))));
+		}
+		for (String query : queries) {
+			sources.add(FEED_POOL.submit(DownloaderImpl.inCallerSession(() -> searchShorts(query))));
+		}
 
 		long deadline = System.currentTimeMillis() + WAIT_MS;
 		List<List<FeedItem>> lists = new ArrayList<>();
@@ -113,14 +107,12 @@ final class ShortsFeed {
 	private static FeedPage homeShorts(@Nullable String token) throws IOException, ExtractionException {
 		FeedPage page = browsePage(Feed.HOME, token, null, new FeedWalker(true));
 		if (token == null && page.items().isEmpty()) {
-			// signed out Home can be empty without visitor data, retry with it
 			String visitor = visitorData();
 			if (visitor != null) page = browsePage(Feed.HOME, null, visitor, new FeedWalker(true));
 		}
 		return page;
 	}
 
-	/** Round robin so no single source fills the screen. */
 	@NonNull
 	private static List<FeedItem> interleave(@NonNull List<List<FeedItem>> lists) {
 		List<FeedItem> out = new ArrayList<>();
@@ -163,7 +155,6 @@ final class ShortsFeed {
 		return List.of();
 	}
 
-	/** Search results come with Shorts shelves; "#shorts" makes sure there are some. */
 	@NonNull
 	private static List<FeedItem> searchShorts(@NonNull String query) throws IOException, ExtractionException {
 		Localization localization = NewPipe.getPreferredLocalization();

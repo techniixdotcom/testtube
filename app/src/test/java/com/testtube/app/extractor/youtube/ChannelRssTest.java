@@ -16,7 +16,6 @@ public class ChannelRssTest {
 	public void readsVideosAndShorts() throws Exception {
 		ChannelRss.Feed feed = ChannelRss.parse(Fixtures.reader("channel_feed.xml"), "Old name");
 		assertEquals("Kernel Channel", feed.author());
-		// broken date and missing id are left out
 		assertEquals(2, feed.entries().size());
 
 		ChannelRss.Entry video = feed.entries().get(0);
@@ -29,7 +28,6 @@ public class ChannelRssTest {
 
 		ChannelRss.Entry shortVideo = feed.entries().get(1);
 		assertTrue(shortVideo.shortForm());
-		// no author in the entry: the feed's
 		assertEquals("Kernel Channel", shortVideo.author());
 		assertEquals(-1L, shortVideo.views());
 	}
@@ -45,7 +43,6 @@ public class ChannelRssTest {
 
 	@Test
 	public void refusesDocumentTypes() {
-		// no outside files or entity tricks in a feed
 		assertThrows(SAXException.class, () -> ChannelRss.parse(new StringReader(
 						"<?xml version=\"1.0\"?><!DOCTYPE feed [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
 										+ "<feed><title>&x;</title></feed>"), "n"));

@@ -48,7 +48,6 @@ import java.util.function.Supplier;
 public class TestTubePlayerView extends PlayerView {
 	private static final float SUBTITLE_LINE_FRACTION = 0.92f;
 	private static final float SUBTITLE_POSITION_FRACTION = 0.5f;
-	/** Widest and tallest PiP shapes Android allows. */
 	private static final float MAX_PIP_ASPECT = 2.39f;
 	private static final float PIP_ELEVATION_DP = 64f;
 	@NonNull
@@ -145,7 +144,6 @@ public class TestTubePlayerView extends PlayerView {
 		}
 	}
 
-	/** @return false if there's no PiP or it's off for the app */
 	public boolean enterPiP() {
 		if (activity.isInPictureInPictureMode()) return true;
 		if (!activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return false;
@@ -154,7 +152,6 @@ public class TestTubePlayerView extends PlayerView {
 		try {
 			if (activity.enterPictureInPictureMode(buildPiPParams(true))) return true;
 		} catch (IllegalStateException e) {
-			// thrown where PiP isn't available after all
 		}
 		normalHeight = previousHeight;
 		return false;
@@ -164,13 +161,11 @@ public class TestTubePlayerView extends PlayerView {
 		this.pipActions = actions;
 	}
 
-	/** Updates the PiP params: buttons, shape, and auto-enter on leave (12+, older is handled on leave). */
 	public void updatePiPParams(boolean autoEnter) {
 		if (!activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return;
 		try {
 			activity.setPictureInPictureParams(buildPiPParams(autoEnter));
 		} catch (IllegalArgumentException | IllegalStateException e) {
-			// activity finishing or PiP off for the app
 		}
 	}
 
@@ -195,7 +190,6 @@ public class TestTubePlayerView extends PlayerView {
 						.setAspectRatio(pipAspectRatio());
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			builder.setAutoEnterEnabled(autoEnter);
-			// seamless resize of a playing video costs more than it looks
 			builder.setSeamlessResizeEnabled(false);
 		}
 		Supplier<List<RemoteAction>> actions = pipActions;
@@ -211,7 +205,6 @@ public class TestTubePlayerView extends PlayerView {
 		return builder.build();
 	}
 
-	/** Video's own shape within what Android allows; 16:9 until known. */
 	@NonNull
 	private Rational pipAspectRatio() {
 		Player player = getPlayer();
@@ -359,7 +352,6 @@ public class TestTubePlayerView extends PlayerView {
 		super.onDetachedFromWindow();
 	}
 
-	/** Player is 16:9 of the screen width, max 60% of its height, outside fullscreen and PiP. */
 	public void fitToWidth() {
 		if (activity.isInPictureInPictureMode() || isFs) return;
 		View parent = getParent() instanceof View view ? view : null;

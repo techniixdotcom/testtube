@@ -4,13 +4,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black">
-
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/shorts_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:overScrollMode="never" />
-
     <ProgressBar
         android:id="@+id/shorts_loading"
         android:layout_width="48dp"
@@ -18,7 +16,6 @@
         android:layout_gravity="center"
         android:indeterminateTint="?attr/ttOnVideoAccent"
         android:visibility="gone" />
-
     <TextView
         android:id="@+id/shorts_message"
         android:layout_width="match_parent"

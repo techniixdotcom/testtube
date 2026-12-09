@@ -10,32 +10,21 @@ import java.util.regex.Pattern;
 
 import javax.annotation.Nonnull;
 
-/**
- * TestTube: a video description as the creator wrote it. The player response has it only as
- * plain text (the "next" response has links, but in the content language, translated by the
- * creator or by YouTube), so the links are put back here the way YouTube shows them: web
- * addresses, timestamps, hashtags and channel handles.
- */
 public final class OriginalDescription {
+    private static final String TIMESTAMP_REGEX =
+            "(?<![\\w:./])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\w:])";
     private static final Pattern TOKENS = Pattern.compile(
-            // web address, without punctuation that ends the sentence
             "(https?://[^\\s<>\"]+?)(?=[.,!?;:)\\]]*(?:\\s|$))"
-                    // timestamp: 1:23, 01:23 or 1:02:03
-                    + "|(?<![\\w:./])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\w:])"
-                    // hashtag
+                    + "|" + TIMESTAMP_REGEX
                     + "|(?<![\\w&#])#([\\p{L}\\p{N}_]+)"
-                    // channel handle
                     + "|(?<![\\w@./])@([A-Za-z0-9._-]{3,30})");
-    private static final Pattern TIMESTAMP = Pattern.compile(
-            "(?<![\\w:./])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\w:])");
-    /** Separators around a chapter title: "0:00 - Intro", "Intro (1:23)", "1:23 | Intro". */
+    private static final Pattern TIMESTAMP = Pattern.compile(TIMESTAMP_REGEX);
     private static final Pattern EDGES = Pattern.compile(
             "^[\\s\\-\u2013\u2014:|\u2022\u00b7()\\[\\]]+|[\\s\\-\u2013\u2014:|\u2022\u00b7()\\[\\]]+$");
 
     private OriginalDescription() {
     }
 
-    /** The text as HTML with its links; line breaks kept. */
     @Nonnull
     public static String toHtml(@Nonnull final String text, @Nonnull final String videoUrl) {
         final StringBuilder html = new StringBuilder(text.length() + 64);
@@ -63,10 +52,6 @@ public final class OriginalDescription {
         return html.toString().replace("\n", "<br>");
     }
 
-    /**
-     * Chapter titles written in the description, by start time in seconds: every line with a
-     * timestamp, minus the timestamp and the separators around it.
-     */
     @Nonnull
     public static Map<Integer, String> chapters(@Nonnull final String text) {
         final Map<Integer, String> chapters = new LinkedHashMap<>();

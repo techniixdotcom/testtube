@@ -4,14 +4,12 @@
     android:layout_height="wrap_content"
     android:minHeight="96dp"
     android:padding="24dp">
-
     <ProgressBar
         android:id="@+id/page_status_progress"
         android:layout_width="36dp"
         android:layout_height="36dp"
         android:layout_gravity="center"
         android:indeterminateTint="?attr/colorPrimary" />
-
     <TextView
         android:id="@+id/page_status_text"
         android:layout_width="match_parent"

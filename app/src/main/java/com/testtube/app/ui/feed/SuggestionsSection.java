@@ -26,15 +26,10 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
-/**
- * The list under the header: the open playlist, or suggestions that keep loading as you scroll.
- * Suggestions start with what autoplay plays next, and autoplay plays exactly that ({@link
- * TabManager#upNext}).
- */
 @UnstableApi
 final class SuggestionsSection {
-	/** Videos whose suggestions are asked for once YouTube's own list for this one ran out. */
 	private static final int SEEDS = 4;
+	private static final int MAX_EMPTY_PAGES = 3;
 	@NonNull
 	private final Handler handler;
 	@NonNull
@@ -47,7 +42,6 @@ final class SuggestionsSection {
 	private final ContentFilters filters;
 	@NonNull
 	private final VideoDetailsSection header;
-	/** Watched or played lately: not put first, so autoplay doesn't go back and forth. */
 	@NonNull
 	private final Predicate<String> seen;
 	@NonNull
@@ -58,31 +52,23 @@ final class SuggestionsSection {
 	private final List<FeedItem> shown = new ArrayList<>();
 	@NonNull
 	private final Set<String> shownIds = new HashSet<>();
-	/** Playlist title, or null for suggestions. */
 	@Nullable
 	private String section;
-	/** Shown instead of the section when there's nothing to suggest. */
 	@Nullable
 	private String note;
-	/** External video whose suggestions were requested, so it's only asked once. */
 	@Nullable
 	private String searchedFor;
-	/** Video whose suggestions or playlist this is. */
 	@Nullable
 	private String videoId;
-	/** Token for more of this video's own suggestions; null once they ran out (or not asked yet). */
 	@Nullable
 	private String continuation;
-	/** YouTube's own list (which has the token) was asked for. */
 	private boolean askedForMore;
-	/** Suggestions (not a playlist or nothing); only they are what autoplay picks from. */
+	private int seedFrom;
+	private int emptyPages;
 	private boolean suggestions;
-	/** The queue plays next, so the suggestions aren't "Up next". */
 	private boolean queueNext;
-	/** Video ids in the queue, in order. */
 	@NonNull
 	private List<String> queue = List.of();
-	/** Bumped by every new request; answers for an older one are dropped. */
 	private long token;
 	private boolean endless;
 	private boolean moreLoading;
@@ -105,7 +91,6 @@ final class SuggestionsSection {
 		this.header = header;
 		this.seen = seen;
 		items = new FeedAdapter(filters, new FeedAdapter.HostActions(host));
-		// avatars next to suggestions, like Home
 		items.setShowAvatars(true);
 		LinearLayoutManager layout = new LinearLayoutManager(list.getContext());
 		list.setLayoutManager(layout);
@@ -142,12 +127,23 @@ final class SuggestionsSection {
 		return items;
 	}
 
-	/** Blocked channels or watched marks changed. */
 	void refreshStates() {
-		items.refreshStates();
+		List<FeedItem> kept = visible(shown);
+		if (kept.size() == shown.size()) {
+			items.refreshStates();
+			return;
+		}
+		shown.clear();
+		shown.addAll(kept);
+		shownIds.clear();
+		for (FeedItem item : kept) {
+			if (item.videoId() != null) shownIds.add(item.videoId());
+		}
+		if (suggestions) putNextFirst();
+		items.submit(new ArrayList<>(shown));
+		publish();
 	}
 
-	/** Empties the list and drops whatever was still loading. */
 	void clear() {
 		token++;
 		section = null;
@@ -156,23 +152,17 @@ final class SuggestionsSection {
 		set(new ArrayList<>(), false, false);
 	}
 
-	/** Another video opened: what's next and the label follow it. */
 	void setVideo(@Nullable String videoId) {
 		if (Objects.equals(this.videoId, videoId)) return;
 		this.videoId = videoId;
 		updateQueueNext();
 	}
 
-	/** The queue changed; it plays next unless the open video is its last one. */
 	void setQueue(@NonNull List<String> videoIds) {
 		queue = List.copyOf(videoIds);
 		updateQueueNext();
 	}
 
-	/**
-	 * Loads what comes after {@code videoId}: the open playlist when there is one, otherwise
-	 * suggestions. What's shown stays until the answer comes, so a playlist doesn't flicker.
-	 */
 	void load(@NonNull String videoId, boolean playlist) {
 		long current = ++token;
 		note = null;
@@ -192,7 +182,6 @@ final class SuggestionsSection {
 		});
 	}
 
-	/** An external video has no YouTube suggestions: a search for its title (or author) instead, once. */
 	void searchFor(@NonNull VideoDetails details) {
 		if (details.getId().equals(searchedFor)) return;
 		searchedFor = details.getId();
@@ -201,10 +190,6 @@ final class SuggestionsSection {
 		if (query != null && !query.isBlank()) show(++token, feedClient.search(query, null));
 	}
 
-	/**
-	 * YouTube's suggestions for the video, in its order with its own autoplay pick first, and the
-	 * token for more; the extractor's copy if that fails.
-	 */
 	private void loadRelated(long current, @NonNull String videoId) {
 		section = null;
 		updateLabel();
@@ -239,7 +224,6 @@ final class SuggestionsSection {
 		}));
 	}
 
-	/** Shows what {@code call} brings, unless something newer was asked for meanwhile. */
 	private void show(long current, @NonNull FeedClient.Call call) {
 		call.result.whenComplete((page, error) -> handler.post(() -> {
 			if (current != token) return;
@@ -249,14 +233,9 @@ final class SuggestionsSection {
 		}));
 	}
 
-	/**
-	 * More of this video's own suggestions, most related first: YouTube's list for it page by page,
-	 * then suggestions of the first few shown.
-	 */
 	private void loadMore() {
 		String id = videoId;
 		if (moreLoading || shown.isEmpty() || id == null) return;
-		moreLoading = true;
 		long current = token;
 		boolean firstPage = !askedForMore;
 		String next = continuation;
@@ -267,8 +246,11 @@ final class SuggestionsSection {
 			askedForMore = true;
 			call = feedClient.related(id);
 		} else {
-			call = feedClient.relatedOf(firstIds(), new HashSet<>(shownIds));
+			List<String> seeds = nextSeeds();
+			if (seeds.isEmpty()) return;
+			call = feedClient.relatedOf(seeds, new HashSet<>(shownIds));
 		}
+		moreLoading = true;
 		call.result.whenComplete((page, error) -> handler.post(() -> {
 			if (current != token) return;
 			moreLoading = false;
@@ -282,27 +264,25 @@ final class SuggestionsSection {
 				}
 			}
 			if (added) {
+				emptyPages = 0;
 				items.submit(new ArrayList<>(shown));
 				publish();
-			} else if (continuation != null || firstPage) {
-				// YouTube's first page repeats what's shown: go on without waiting for another scroll
+			} else if ((continuation != null || firstPage) && ++emptyPages <= MAX_EMPTY_PAGES) {
 				loadMore();
 			}
 		}));
 	}
 
-	/** Ids of the first {@link #SEEDS} shown, most related first. */
 	@NonNull
-	private List<String> firstIds() {
+	private List<String> nextSeeds() {
 		List<String> ids = new ArrayList<>(SEEDS);
-		for (FeedItem item : shown) {
-			if (ids.size() >= SEEDS) break;
-			if (item.videoId() != null) ids.add(item.videoId());
+		while (seedFrom < shown.size() && ids.size() < SEEDS) {
+			String id = shown.get(seedFrom++).videoId();
+			if (id != null) ids.add(id);
 		}
 		return ids;
 	}
 
-	/** @param suggestions suggestions autoplay picks from, not a playlist */
 	private void set(@NonNull List<FeedItem> source, boolean grows, boolean suggestions) {
 		shown.clear();
 		shownIds.clear();
@@ -313,6 +293,8 @@ final class SuggestionsSection {
 		this.suggestions = suggestions;
 		continuation = null;
 		askedForMore = false;
+		seedFrom = 0;
+		emptyPages = 0;
 		if (suggestions) putNextFirst();
 		endless = grows;
 		moreLoading = false;
@@ -321,10 +303,6 @@ final class SuggestionsSection {
 		updateLabel();
 	}
 
-	/**
-	 * Moves what autoplay plays to the top: the most related suggestion not watched or played
-	 * lately. With none, the order stays and autoplay looks elsewhere.
-	 */
 	private void putNextFirst() {
 		for (int i = 0; i < shown.size(); i++) {
 			String id = shown.get(i).videoId();
@@ -334,7 +312,6 @@ final class SuggestionsSection {
 		}
 	}
 
-	/** Tells autoplay what's shown, so it plays the first. Nothing for a playlist. */
 	private void publish() {
 		tabManager.setUpNext(videoId, suggestions ? shown : List.of());
 	}

@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
     android:orientation="vertical">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -13,7 +12,6 @@
         android:orientation="horizontal"
         android:paddingStart="4dp"
         android:paddingEnd="12dp">
-
         <ImageButton
             android:id="@+id/page_back"
             android:layout_width="44dp"
@@ -22,7 +20,6 @@
             android:contentDescription="@string/close"
             android:src="@drawable/ic_arrow_back"
             app:tint="?attr/colorOnSurface" />
-
         <TextView
             android:id="@+id/page_bar_title"
             android:layout_width="0dp"
@@ -41,18 +38,15 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/page_list"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:paddingBottom="8dp" />
-
             <TextView
                 android:id="@+id/page_message"
                 android:layout_width="match_parent"

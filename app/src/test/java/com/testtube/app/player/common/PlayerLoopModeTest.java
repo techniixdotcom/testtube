@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public class PlayerLoopModeTest {
-
 	@Test
 	public void next_cyclesThroughAllModes() {
 		assertEquals(PlayerLoopMode.LOOP_ONE, PlayerLoopMode.PLAYLIST_NEXT.next());

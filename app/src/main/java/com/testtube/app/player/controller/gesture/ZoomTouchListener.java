@@ -20,7 +20,7 @@ public class ZoomTouchListener extends ScaleGestureDetector.SimpleOnScaleGesture
 	private Consumer<Boolean> onShowReset;
 	private float scaleFactor = 1.0f;
 	private float lastX, lastY;
-	private int state = 0; // 0 idle, 1 scaling, 2 panning
+	private int state = 0;
 
 	public ZoomTouchListener(Activity activity, TestTubePlayerView playerView) {
 		this.playerView = playerView;
@@ -57,7 +57,6 @@ public class ZoomTouchListener extends ScaleGestureDetector.SimpleOnScaleGesture
 
 			case MotionEvent.ACTION_POINTER_UP:
 				if (event.getPointerCount() > 2) {
-					// recenter when a finger lifts from multi-touch
 					lastX = centerX(event);
 					lastY = centerY(event);
 				} else {
@@ -69,7 +68,6 @@ public class ZoomTouchListener extends ScaleGestureDetector.SimpleOnScaleGesture
 
 	@Override
 	public boolean onScale(@NonNull ScaleGestureDetector detector) {
-		// zoom up to 500%
 		scaleFactor = Math.max(1.0f, Math.min(scaleFactor * detector.getScaleFactor(), 5.0f));
 		applyScale(scaleFactor);
 		checkResetVisibility();
@@ -124,7 +122,6 @@ public class ZoomTouchListener extends ScaleGestureDetector.SimpleOnScaleGesture
 			float nextX = target.getTranslationX() + dx;
 			float nextY = target.getTranslationY() + dy;
 
-			// clamp so the content stays inside the crop
 			float limitX = (target.getWidth() * scaleFactor - target.getWidth()) / 2f;
 			float limitY = (target.getHeight() * scaleFactor - target.getHeight()) / 2f;
 
@@ -134,15 +131,12 @@ public class ZoomTouchListener extends ScaleGestureDetector.SimpleOnScaleGesture
 	}
 
 	private View getTargetView() {
-		// prefer the content frame so zoom hits the video area
 		View contentFrame = playerView.findViewById(R.id.exo_content_frame);
 		if (contentFrame != null) return contentFrame;
 
-		// fallback: surface view
 		View surface = playerView.getVideoSurfaceView();
 		if (surface != null) return surface;
 
-		// last resort: first child of the player view
 		if (playerView.getChildCount() > 0) {
 			return playerView.getChildAt(0);
 		}
@@ -150,7 +144,6 @@ public class ZoomTouchListener extends ScaleGestureDetector.SimpleOnScaleGesture
 		return playerView;
 	}
 
-	// controller toggles the reset button with this
 	public boolean isZoomed() {
 		return scaleFactor > 1.01f;
 	}

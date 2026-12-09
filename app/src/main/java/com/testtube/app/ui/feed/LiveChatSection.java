@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -19,7 +20,6 @@ import com.testtube.app.util.ViewUtils;
 
 import java.util.Locale;
 
-/** YouTube's live chat page in a WebView, alive only while someone can see it. */
 final class LiveChatSection {
 	@NonNull
 	private final FrameLayout host;
@@ -27,7 +27,6 @@ final class LiveChatSection {
 	private final View hint;
 	@Nullable
 	private WebView web;
-	/** Video the chat page was opened for. */
 	@Nullable
 	private String videoId;
 
@@ -36,27 +35,20 @@ final class LiveChatSection {
 		hint = root.findViewById(R.id.watch_chat_hint);
 	}
 
-	/** Chat shows for live videos only; the hint goes with it. */
 	void setVisible(boolean visible) {
 		hint.setVisibility(visible ? View.VISIBLE : View.GONE);
 		host.setVisibility(visible ? View.VISIBLE : View.GONE);
 	}
 
-	/**
-	 * Opens chat for {@code videoId}, or closes it when null: a hidden one is a whole browser
-	 * doing nothing useful.
-	 */
 	void show(@Nullable String videoId) {
 		if (videoId == null) release();
 		else open(videoId);
 	}
 
-	/** The next {@link #show} loads the page again, even for the same video. */
 	void invalidate() {
 		videoId = null;
 	}
 
-	/** Closes the browser. */
 	void release() {
 		videoId = null;
 		WebView view = web;
@@ -81,10 +73,8 @@ final class LiveChatSection {
 			settings.setAllowContentAccess(false);
 			settings.setGeolocationEnabled(false);
 			settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-			// always dark, no white flash before chat loads
 			int surface = ViewUtils.themeColor(host.getContext(), com.google.android.material.R.attr.colorSurface);
 			view.setBackgroundColor(surface);
-			// stay on YouTube, ignore other links and schemes
 			view.setWebViewClient(new WebViewClient() {
 				@Override
 				public boolean shouldOverrideUrlLoading(WebView page, WebResourceRequest request) {
@@ -99,6 +89,13 @@ final class LiveChatSection {
 				public void onPageFinished(WebView page, String url) {
 					page.evaluateJavascript(darkChatScript(surface), null);
 				}
+
+				@Override
+				public boolean onRenderProcessGone(WebView page, RenderProcessGoneDetail detail) {
+					if (page == web) release();
+					else page.destroy();
+					return true;
+				}
 			});
 			host.addView(view, new FrameLayout.LayoutParams(
 							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -108,10 +105,6 @@ final class LiveChatSection {
 		view.loadUrl("https://www.youtube.com/live_chat?is_popout=1&dark_theme=1&v=" + id);
 	}
 
-	/**
-	 * YouTube's chat goes light unless told otherwise. Keeps its dark attribute set (the page resets
-	 * it while loading) and paints the page in our colour.
-	 */
 	@NonNull
 	private static String darkChatScript(int surface) {
 		String color = String.format(Locale.ROOT, "#%06X", surface & 0xFFFFFF);

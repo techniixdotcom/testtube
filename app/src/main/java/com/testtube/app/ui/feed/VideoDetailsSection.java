@@ -22,8 +22,8 @@ import com.testtube.app.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
-/** Title, numbers, channel, follow button, description and the label above the suggestions. */
 final class VideoDetailsSection {
 	private static final int COLLAPSED_LINES = 3;
 
@@ -33,7 +33,6 @@ final class VideoDetailsSection {
 	private final HeaderAdapter adapter = new HeaderAdapter();
 	@Nullable
 	private VideoDetails details;
-	/** What the suggestions are; "Up next" when null or blank. */
 	@Nullable
 	private String upNext;
 	private boolean expanded;
@@ -42,13 +41,11 @@ final class VideoDetailsSection {
 		this.host = host;
 	}
 
-	/** The one-row adapter that sits above the suggestions. */
 	@NonNull
 	RecyclerView.Adapter<?> adapter() {
 		return adapter;
 	}
 
-	/** Another video: nothing known yet, description collapsed. */
 	void clear() {
 		details = null;
 		expanded = false;
@@ -61,11 +58,11 @@ final class VideoDetailsSection {
 	}
 
 	void setUpNext(@Nullable String label) {
+		if (Objects.equals(upNext, label)) return;
 		upNext = label;
 		refresh();
 	}
 
-	/** Rebinds, e.g. after the channel got followed elsewhere. */
 	void refresh() {
 		adapter.notifyItemChanged(0);
 	}
@@ -161,7 +158,6 @@ final class VideoDetailsSection {
 
 		private void applyExpanded() {
 			description.setMaxLines(expanded ? Integer.MAX_VALUE : COLLAPSED_LINES);
-			// collapsed: a tap expands instead of opening a link
 			description.setMovementMethod(expanded ? LinkMovementMethod.getInstance() : null);
 			description.setClickable(true);
 		}

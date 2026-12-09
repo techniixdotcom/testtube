@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class SponsorBlockManager {
 	private static final String API_URL = "https://sponsor.ajay.app/api/skipSegments/";
@@ -35,11 +36,9 @@ public final class SponsorBlockManager {
 	@NonNull
 	private final PlayerPreferences preferences;
 	@NonNull
-	// written by the loader, read by the player thread
 	private volatile List<long[]> segments = Collections.emptyList();
-	/** Bumped on every load and clear so stale requests can't publish. */
 	private final AtomicInteger loadToken = new AtomicInteger();
-	private volatile Call inFlight;
+	private final AtomicReference<Call> inFlight = new AtomicReference<>();
 
 	public SponsorBlockManager(@NonNull OkHttpClient client, @NonNull Gson gson, @NonNull PlayerPreferences preferences) {
 		this.client = client;
@@ -47,17 +46,24 @@ public final class SponsorBlockManager {
 		this.preferences = preferences;
 	}
 
-	/** Drops the segments and cancels any running request. */
 	public void clear() {
-		loadToken.incrementAndGet();
+		Call call;
+		synchronized (inFlight) {
+			loadToken.incrementAndGet();
+			call = inFlight.getAndSet(null);
+		}
 		segments = Collections.emptyList();
-		Call call = inFlight;
 		if (call != null) call.cancel();
 	}
 
-	public void load(@NonNull String videoId) {
+	@NonNull
+	public Runnable prepare(@NonNull String videoId) {
 		int token = loadToken.incrementAndGet();
 		segments = Collections.emptyList();
+		return () -> load(videoId, token);
+	}
+
+	private void load(@NonNull String videoId, int token) {
 		try {
 			Set<String> cats = preferences.getSponsorBlockCategories();
 			String hash = StringUtils.sha256Hex(videoId).substring(0, 4);
@@ -67,14 +73,17 @@ public final class SponsorBlockManager {
 			url = url.newBuilder().addQueryParameter("service", "YouTube").addQueryParameter("categories", categoriesJson).build();
 			Request request = new Request.Builder().url(url).get().build();
 			Call call = client.newCall(request);
-			inFlight = call;
+			synchronized (inFlight) {
+				if (token != loadToken.get()) return;
+				inFlight.set(call);
+			}
 			try (Response response = call.execute()) {
 				if (!response.isSuccessful()) return;
 				try (InputStreamReader reader = new InputStreamReader(response.body().byteStream(), StandardCharsets.UTF_8)) {
 					parseSegments(reader, videoId, cats, token);
 				}
 			} finally {
-				inFlight = null;
+				inFlight.compareAndSet(call, null);
 			}
 		} catch (Exception e) {
 			if (token == loadToken.get()) {

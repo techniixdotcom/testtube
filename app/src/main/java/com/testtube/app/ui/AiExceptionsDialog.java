@@ -18,14 +18,12 @@ import com.testtube.app.util.ToastUtils;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Channels allowed past the AI filter: untick to remove, or add one by link or @handle. */
 final class AiExceptionsDialog {
 	private static final String CHANNEL_URL = "https://www.youtube.com/channel/";
 
 	private AiExceptionsDialog() {
 	}
 
-	/** @param changed after the list changed, main thread */
 	static void show(@NonNull Activity activity, @NonNull ContentFilters filters, @NonNull Runnable changed) {
 		List<ListedChannel> channels = filters.aiAllowedChannels();
 		MaterialAlertDialogBuilder builder = Dialogs.builder(activity)
@@ -80,7 +78,6 @@ final class AiExceptionsDialog {
 									ToastUtils.show(activity, R.string.subs_add_failed);
 								} else {
 									String name = channel.name().isBlank() ? null : channel.name();
-									// the handle typed in, too: lists link channels either way
 									String handle = text.startsWith("@") ? "https://www.youtube.com/" + text : text;
 									if (filters.allowPastAi(name, CHANNEL_URL + channel.id(), handle)) {
 										changed.run();

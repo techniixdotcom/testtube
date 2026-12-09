@@ -13,17 +13,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * YouTube cookies in the same store as the WebViews (sign-in, live chat), so our requests and
- * the pages are one visitor like a real browser. Cookies YouTube sets on our requests are kept
- * too; without them every request was a new visitor and refreshed sign-in cookies got lost.
- */
 public final class YoutubeCookies {
 	private static final String TAG = "YoutubeCookies";
 	private static final String COOKIE_URL = "https://www.youtube.com";
-	/** Never taken from responses: we send our own PREF (restricted mode). */
 	private static final Set<String> NOT_STORED = Set.of("PREF");
-	/** Signed-out visitor cookies; dropped to start over as someone new. */
 	private static final List<String> VISITOR_COOKIES = List.of(
 					"VISITOR_INFO1_LIVE", "VISITOR_PRIVACY_METADATA", "YSC", "__Secure-ROLLOUT_TOKEN",
 					"GPS");
@@ -48,7 +41,6 @@ public final class YoutubeCookies {
 		}
 	}
 
-	/** Stored cookies for a YouTube URL, or null. */
 	@Nullable
 	public static String forUrl(@NonNull String url) {
 		if (!isYoutubeHost(hostOf(url))) return null;
@@ -56,12 +48,10 @@ public final class YoutubeCookies {
 			String cookies = CookieManager.getInstance().getCookie(url);
 			return cookies == null || cookies.isBlank() ? null : cookies;
 		} catch (RuntimeException e) {
-			// WebView can be missing or mid-update
 			return null;
 		}
 	}
 
-	/** Keeps cookies a YouTube response set. */
 	public static void store(@NonNull String url, @Nullable List<String> setCookieHeaders) {
 		if (setCookieHeaders == null || setCookieHeaders.isEmpty() || !isYoutubeHost(hostOf(url))) return;
 		try {
@@ -77,18 +67,12 @@ public final class YoutubeCookies {
 		}
 	}
 
-	/**
-	 * Forgets the signed-out visitor so the next requests are someone new. Used after the bot
-	 * check, which is tied to the visitor as well as the network (took way too long to figure that
-	 * one out). Signed-in cookies are left alone.
-	 */
 	public static void startNewVisitor() {
 		String current = forUrl(COOKIE_URL);
 		if (current != null && (current.contains("SAPISID=") || current.contains("__Secure-3PAPISID="))) return;
 		try {
 			CookieManager manager = CookieManager.getInstance();
 			for (String name : VISITOR_COOKIES) {
-				// both the domain cookie and a host-only one, whichever YouTube set
 				manager.setCookie(COOKIE_URL, name + "=; Domain=.youtube.com; Path=/; Max-Age=0");
 				manager.setCookie(COOKIE_URL, name + "=; Path=/; Max-Age=0");
 			}

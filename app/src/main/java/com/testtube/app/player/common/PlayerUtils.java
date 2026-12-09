@@ -67,7 +67,6 @@ public final class PlayerUtils {
 		return sorted;
 	}
 
-	/** Height in px, from the label ("1080p60") when the stream doesn't say. */
 	public static int streamHeight(@NonNull VideoStream stream) {
 		int height = stream.getHeight();
 		return height > 0 ? height : StringUtils.parseHeight(stream.getResolution());
@@ -89,15 +88,9 @@ public final class PlayerUtils {
 		return s1.getBitrate() > s2.getBitrate();
 	}
 
-	/**
-	 * Playback preference at the same size: hardware AV1, hardware VP9 (both much smaller than
-	 * H.264), H.264, then software VP9 and AV1, which drain the battery. Hardware means at this
-	 * stream's size and frame rate.
-	 */
 	public static int getCodecPriority(@NonNull VideoStream stream) {
 		String codec = stream.getCodec();
 		if (codec == null) return 0;
-		// with HDR off, HDR loses to any SDR of the same size
 		if (isLikelyHdr(codec) && !AppSettings.allowHdr()) return -1;
 		return switch (codecFamily(codec)) {
 			case "av1" -> DecoderSupport.hardwareAv1(stream.getWidth(), streamHeight(stream), stream.getFps()) ? 6 : 1;
@@ -108,7 +101,6 @@ public final class PlayerUtils {
 		};
 	}
 
-	/** "avc", "vp9" (VP8 too), "hevc", "av1" or "other". */
 	@NonNull
 	public static String codecFamily(@Nullable String codec) {
 		if (codec == null) return "other";
@@ -120,16 +112,11 @@ public final class PlayerUtils {
 		return "other";
 	}
 
-	/** AV1 this phone would decode in software at this size. */
 	public static boolean isSoftwareAv1(@NonNull VideoStream stream) {
 		return "av1".equals(codecFamily(stream.getCodec()))
 						&& !DecoderSupport.hardwareAv1(stream.getWidth(), streamHeight(stream), stream.getFps());
 	}
 
-	/**
-	 * One stream per quality the way downloads always picked them: H.264 first (it merges into
-	 * MP4 reliably), then VP9, H.265, AV1; then frame rate and bitrate.
-	 */
 	@NonNull
 	public static List<VideoStream> downloadStreams(@NonNull List<VideoStream> streams) {
 		Map<String, VideoStream> best = new LinkedHashMap<>();
@@ -159,18 +146,12 @@ public final class PlayerUtils {
 		};
 	}
 
-	/** H.264. Never HDR on YouTube. */
 	public static boolean isAvc(@Nullable String codec) {
 		if (codec == null) return false;
 		String lower = codec.toLowerCase(Locale.ROOT);
 		return lower.startsWith("avc") || lower.startsWith("h264");
 	}
 
-	/**
-	 * HDR (10+ bit) by codec string: VP9 profile 2/3 ("vp09.02.…") or AV1 depth 10/12
-	 * ("av01.0.12M.10"). Parsed by field, not by searching ".10", which an AV1 level like "10M" would
-	 * match. Unclear means SDR so nothing playable gets dropped.
-	 */
 	public static boolean isLikelyHdr(@Nullable String codec) {
 		if (codec == null) return false;
 		String[] fields = codec.trim().toLowerCase(Locale.ROOT).split("\\.");
@@ -194,12 +175,11 @@ public final class PlayerUtils {
 		for (VideoStream s : streams) if (s.getResolution().equals(targetRes)) return s;
 
 		int targetHeight = StringUtils.parseHeight(targetRes);
-		for (VideoStream s : streams) if (s.getHeight() <= targetHeight) return s;
+		for (VideoStream s : streams) if (streamHeight(s) <= targetHeight) return s;
 
 		return streams.get(0);
 	}
 
-	/** First audio track, YouTube's default. */
 	@Nullable
 	public static AudioStream defaultAudioStream(@Nullable List<AudioStream> streams) {
 		return streams == null || streams.isEmpty() ? null : streams.get(0);

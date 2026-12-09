@@ -4,20 +4,17 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
-
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="16dp">
-
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/download_image"
                 android:layout_width="match_parent"
@@ -25,13 +22,11 @@
                 android:layout_marginBottom="8dp"
                 android:scaleType="centerCrop"
                 app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
-
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp">
-
                 <com.testtube.app.ui.widget.NestedScrollableTextInputEditText
                     android:id="@+id/download_edit_text"
                     android:layout_width="match_parent"
@@ -52,12 +47,10 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
                 android:scrollbars="none">
-
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
-
                     <Button
                         android:id="@+id/button_video"
                         style="@style/Widget.Material3.Button"
@@ -65,7 +58,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:text="@string/video" />
-
                     <Button
                         android:id="@+id/button_audio"
                         style="@style/Widget.Material3.Button"
@@ -73,7 +65,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:text="@string/audio_only" />
-
                     <Button
                         android:id="@+id/button_subtitle"
                         style="@style/Widget.Material3.Button"
@@ -81,7 +72,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:text="@string/subtitles" />
-
                     <Button
                         android:id="@+id/button_thumbnail"
                         style="@style/Widget.Material3.Button"
@@ -91,26 +81,22 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- Threads -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp"
                 android:orientation="vertical"
                 android:padding="4dp">
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/threads"
                     android:textAppearance="?attr/textAppearanceLabelMedium" />
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-
                     <SeekBar
                         android:id="@+id/threads_seekbar"
                         android:layout_width="0dp"
@@ -118,7 +104,6 @@
                         android:layout_weight="1"
                         android:max="15"
                         android:progress="3" />
-
                     <TextView
                         android:id="@+id/threads_count"
                         android:layout_width="wrap_content"
@@ -136,14 +121,12 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:orientation="horizontal">
-
                 <Button
                     android:id="@+id/button_cancel"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/cancel" />
-
                 <Button
                     android:id="@+id/button_download"
                     style="@style/Widget.Material3.Button"
@@ -166,7 +149,4 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>
-
-
-
 

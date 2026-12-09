@@ -1,13 +1,6 @@
 package com.testtube.app.downloader.core;
 
-import java.io.File;
-
+@FunctionalInterface
 public interface ProgressCallback {
 	void onProgress(int progress);
-
-	void onComplete(File file);
-
-	void onError(Exception error);
-
-	void onCancel();
 }

@@ -13,7 +13,6 @@
     android:paddingVertical="6dp"
     android:paddingStart="8dp"
     android:paddingEnd="2dp">
-
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/thumbnail"
         android:layout_width="112dp"
@@ -22,14 +21,12 @@
         android:contentDescription="@string/thumbnail"
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.TestTube.Thumbnail" />
-
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
-
         <TextView
             android:id="@+id/title"
             android:layout_width="match_parent"
@@ -38,7 +35,6 @@
             android:maxLines="2"
             android:textAppearance="@style/TextAppearance.TestTube.ListTitle"
             tools:text="Video title" />
-
         <TextView
             android:id="@+id/size_downloaded"
             android:layout_width="match_parent"
@@ -47,7 +43,6 @@
             android:maxLines="2"
             android:textAppearance="@style/TextAppearance.TestTube.ListMeta"
             tools:text="14.0MB/50.0MB(28%)" />
-
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress"
             android:layout_width="match_parent"
@@ -55,14 +50,12 @@
             android:layout_marginTop="6dp"
             app:trackCornerRadius="2dp"
             app:trackThickness="3dp" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="start|center_vertical"
             android:orientation="horizontal">
-
             <TextView
                 android:id="@+id/status_chip"
                 android:layout_width="wrap_content"
@@ -72,7 +65,6 @@
                 android:paddingVertical="2dp"
                 android:textAppearance="?attr/textAppearanceLabelSmall"
                 tools:text="Downloading" />
-
             <TextView
                 android:id="@+id/type_chip"
                 android:layout_width="wrap_content"

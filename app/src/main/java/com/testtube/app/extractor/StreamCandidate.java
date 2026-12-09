@@ -18,7 +18,6 @@ public class StreamCandidate {
 	@Nullable
 	private AudioStream audioStream;
 
-	// Gson fills these when copying out of the cache
 	private StreamCandidate() {
 	}
 

@@ -12,24 +12,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * The TV app's (TVHTML5) "next" response: the shelf of videos YouTube suggests for the one playing,
- * as tiles, and the token for more of that shelf. Plain Java, tested without Android.
- */
 public final class TvNext {
-	/**
-	 * A suggested video.
-	 * @param channelId       null if the tile doesn't link its channel
-	 * @param durationSeconds -1 if unknown (live)
-	 * @param viewsText       YouTube's wording ("81K views"), null if none or live
-	 * @param published       YouTube's wording ("4 months ago"), null if none
-	 */
 	public record Tile(@NonNull String videoId, @NonNull String title, @Nullable String author,
 	                   @Nullable String channelId, long durationSeconds, @Nullable String viewsText,
 	                   @Nullable String published, boolean live) {
 	}
 
-	/** @param continuation token for more of the same shelf, null at its end */
 	public record Page(@NonNull List<Tile> tiles, @Nullable String continuation) {
 	}
 
@@ -41,17 +29,11 @@ public final class TvNext {
 	private static final String OVERLAY_SHORTS = "SHORTS";
 	private static final String BADGE_LIVE = "BADGE_STYLE_TYPE_LIVE_NOW";
 	private static final String BADGE_MEMBERS_ONLY = "BADGE_STYLE_TYPE_MEMBERS_ONLY";
-	/** The playlist being played ("Up next" when a playlist plays), not suggestions. */
 	private static final String ICON_PLAYLISTS = "PLAYLISTS";
 
 	private TvNext() {
 	}
 
-	/**
-	 * The first shelf with videos in it, which is YouTube's own suggestions for the video. The
-	 * shelves after it (recent uploads, live now, mixes) are less about the video.
-	 * @param videoId the video playing, left out
-	 */
 	@NonNull
 	public static Page suggestions(@NonNull JsonObject response, @NonNull String videoId) {
 		JsonObject pivot = response.getObject("contents").getObject("singleColumnWatchNextResults")
@@ -68,7 +50,6 @@ public final class TvNext {
 		return new Page(List.of(), null);
 	}
 
-	/** The next part of a shelf, from a "next" request with its continuation token. */
 	@NonNull
 	public static Page more(@NonNull JsonObject response, @NonNull String videoId) {
 		JsonObject contents = response.getObject("continuationContents");
@@ -80,7 +61,6 @@ public final class TvNext {
 		return new Page(List.of(), null);
 	}
 
-	/** The video the TV app would autoplay next, or null. */
 	@Nullable
 	public static String autoplayId(@NonNull JsonObject response) {
 		JsonArray sets = response.getObject("contents").getObject("singleColumnWatchNextResults")
@@ -124,7 +104,6 @@ public final class TvNext {
 		return out;
 	}
 
-	/** A playable regular video's tile; null for Shorts, channels, playlists, members-only. */
 	@Nullable
 	private static Tile tile(@NonNull JsonObject tile) {
 		if (!CONTENT_TYPE_VIDEO.equals(tile.getString("contentType"))) return null;
@@ -198,7 +177,6 @@ public final class TvNext {
 		return true;
 	}
 
-	/** "4:36:02", "12:05" as seconds; -1 if it isn't a duration. */
 	static long seconds(@NonNull String text) {
 		String[] parts = text.trim().split(":");
 		if (parts.length < 2 || parts.length > 3) return -1;

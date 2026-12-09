@@ -1,5 +1,6 @@
 package com.testtube.app.ui;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -12,13 +13,14 @@ import com.google.android.material.shape.MaterialShapeDrawable;
 import com.testtube.app.R;
 import com.testtube.app.util.ViewUtils;
 
-/**
- * Every dialog starts here so it gets the theme's look: a thin accent edge along the rounded outline.
- */
 public final class Dialogs {
 	private static final float EDGE_DP = 1f;
 
 	private Dialogs() {
+	}
+
+	public static boolean canShow(@NonNull Context context) {
+		return !(context instanceof Activity activity) || !activity.isFinishing() && !activity.isDestroyed();
 	}
 
 	@NonNull
@@ -26,7 +28,6 @@ public final class Dialogs {
 		return withEdge(new MaterialAlertDialogBuilder(context));
 	}
 
-	/** @param themeOverlay dialog theme instead of the default */
 	@NonNull
 	public static MaterialAlertDialogBuilder builder(@NonNull Context context, @StyleRes int themeOverlay) {
 		return withEdge(new MaterialAlertDialogBuilder(context, themeOverlay));
@@ -36,7 +37,6 @@ public final class Dialogs {
 	private static MaterialAlertDialogBuilder withEdge(@NonNull MaterialAlertDialogBuilder builder) {
 		Drawable background = builder.getBackground();
 		Context themed = builder.getContext();
-		// a theme can leave the edge transparent for none
 		int edge = ViewUtils.themeColor(themed, R.attr.ttGlassEdge);
 		if (Color.alpha(edge) != 0 && background instanceof MaterialShapeDrawable shape) {
 			shape.setStroke(EDGE_DP * themed.getResources().getDisplayMetrics().density, edge);

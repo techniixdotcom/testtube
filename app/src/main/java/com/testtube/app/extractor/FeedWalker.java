@@ -23,13 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Walks a browse, search or next response for its videos and playlists, in page order, and the
- * next page's token. What to skip and where tokens are is in {@link FeedJson} (tested without
- * Android); each video goes through NewPipe's item readers.
- */
 final class FeedWalker {
-	/** Deepest nesting walked; real responses stay well under it. */
 	private static final int MAX_DEPTH = 48;
 
 	@NonNull
@@ -44,7 +38,6 @@ final class FeedWalker {
 		this(AppSettings.showShorts());
 	}
 
-	/** @param shorts collect Shorts */
 	FeedWalker(boolean shorts) {
 		this.shorts = shorts;
 	}
@@ -94,18 +87,17 @@ final class FeedWalker {
 			StreamType type = safeType(extractor);
 			long duration = safeDuration(extractor);
 			String published = safePublished(extractor);
-			// no duration, not live, no views, no date: promo, not a video. Shorts never have a duration
-			// or date in lists, so they're exempt.
-			if (!shortForm && duration <= 0 && !FeedClient.isLive(type) && safeViews(extractor) < 0
+			long views = safeViews(extractor);
+			boolean live = FeedClient.isLive(type);
+			if (!shortForm && duration <= 0 && !live && views < 0
 							&& (published == null || published.isBlank())) {
 				return;
 			}
 			items.add(new FeedItem(FeedItem.Kind.VIDEO, FeedClient.watchUrl(videoId), videoId,
 							extractor.getName(), safeUploader(extractor), FeedClient.mobile(safeUploaderUrl(extractor)),
-							FeedItem.thumbnailFor(videoId), duration, safeViews(extractor),
-							published, FeedClient.isLive(type), shortForm, safeAvatar(extractor)));
+							FeedItem.thumbnailFor(videoId), duration, views,
+							published, live, shortForm, safeAvatar(extractor)));
 		} catch (Exception ignored) {
-			// skip malformed entries
 		}
 	}
 
@@ -128,7 +120,6 @@ final class FeedWalker {
 			items.add(new FeedItem(FeedItem.Kind.PLAYLIST, url, null, extractor.getName(), author,
 							null, FeedClient.image(extractor.getThumbnails()), -1L, count, null, false));
 		} catch (Exception ignored) {
-			// skip unexpected shapes
 		}
 	}
 

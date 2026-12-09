@@ -22,12 +22,7 @@ import java.util.regex.Pattern;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 
-/**
- * Reads a Spotify link from the public embed page other sites show: no account, no app. The page
- * has its data as JSON in one of three forms Spotify used over time; all three work.
- */
 final class SpotifyReader {
-	/** Link can't be read; message is for the log only. */
 	static final class SpotifyException extends Exception {
 		SpotifyException(@NonNull String message) {
 			super(message);
@@ -37,13 +32,11 @@ final class SpotifyReader {
 	private static final Pattern SCRIPT = Pattern.compile(
 					"<script\\b[^>]*\\bid=\"(__NEXT_DATA__|resource|initial-state)\"[^>]*>(.*?)</script>",
 					Pattern.DOTALL);
-	/** Max album/playlist songs looked up, so long lists stay polite. */
 	static final int MAX_TRACKS = 50;
 
 	private SpotifyReader() {
 	}
 
-	/** Where a spotify.link short link points. */
 	@WorkerThread
 	@NonNull
 	static SpotifyLink.Ref resolve(@NonNull OkHttpClient client, @NonNull String url, @NonNull String userAgent)
@@ -70,7 +63,6 @@ final class SpotifyReader {
 			SpotifyItem item = parse(ref.type(), entity);
 			if (item != null) return item;
 		}
-		// page changed: the link preview still has a title to search
 		String title = oembedTitle(client, ref, userAgent);
 		if (title == null) title = page.meta("og:title");
 		if (title == null) throw new SpotifyException("no data in the embed page");
@@ -99,11 +91,9 @@ final class SpotifyReader {
 						if (entity != null) return entity;
 					}
 					default -> {
-						// not a data script
 					}
 				}
 			} catch (JsonParseException | IllegalArgumentException | IllegalStateException e) {
-				// next form
 			}
 		}
 		return null;
@@ -157,7 +147,6 @@ final class SpotifyReader {
 				tracks.add(new SpotifyItem.Track(name, show, duration(entity)));
 			}
 			default -> {
-				// artist or show: search by name
 			}
 		}
 		return new SpotifyItem(type, name, tracks);
@@ -207,7 +196,6 @@ final class SpotifyReader {
 					if (ms != null && ms.isJsonPrimitive() && ms.getAsJsonPrimitive().isNumber()) return ms.getAsLong();
 				}
 			} catch (NumberFormatException | IllegalStateException e) {
-				// not a number after all
 			}
 		}
 		return 0L;

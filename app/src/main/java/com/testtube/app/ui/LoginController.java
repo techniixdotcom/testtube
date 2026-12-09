@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -13,28 +14,19 @@ import android.webkit.WebViewClient;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.tencent.mmkv.MMKV;
 import com.testtube.app.Constant;
 import com.testtube.app.R;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * Google sign-in overlay. A plain WebView loads the login page; closes once it lands on YouTube
- * or a Google session cookie exists. Cookies shared via the default CookieManager.
- */
 public final class LoginController {
-	private static final String STORE_ID = "testtube_login";
-	private static final String KEY_DONE = "done";
 	private static final String LOGIN_URL =
 					"https://accounts.google.com/ServiceLogin?service=youtube&passive=true"
 									+ "&continue=https%3A%2F%2Fm.youtube.com%2F";
 
 	@NonNull
 	private final Activity activity;
-	@NonNull
-	private final MMKV store;
 	@Nullable
 	private WebView webView;
 	@Nullable
@@ -44,18 +36,14 @@ public final class LoginController {
 
 	public LoginController(@NonNull Activity activity) {
 		this.activity = activity;
-		this.store = MMKV.mmkvWithID(STORE_ID);
 	}
 
-	/** Signs out by removing the shared account cookies. */
 	public void signOut() {
-		store.encode(KEY_DONE, false);
 		CookieManager cookies = CookieManager.getInstance();
 		cookies.removeAllCookies(null);
 		cookies.flush();
 	}
 
-	/** @param onCancel user backed out without finishing */
 	@SuppressLint("SetJavaScriptEnabled")
 	public void show(@NonNull Runnable onComplete, @Nullable Runnable onCancel) {
 		this.onCancel = onCancel;
@@ -97,13 +85,19 @@ public final class LoginController {
 				}
 				return !isSignInUrl(url);
 			}
+
+			@Override
+			public boolean onRenderProcessGone(@NonNull WebView view, @NonNull RenderProcessGoneDetail detail) {
+				if (view == webView) cancel();
+				else view.destroy();
+				return true;
+			}
 		});
 		webView.loadUrl(LOGIN_URL);
 	}
 
 	private void complete(@NonNull ViewGroup container, @NonNull Runnable onComplete) {
 		if (webView == null) return;
-		store.encode(KEY_DONE, true);
 		WebView view = webView;
 		webView = null;
 		view.stopLoading();
@@ -113,10 +107,6 @@ public final class LoginController {
 		onComplete.run();
 	}
 
-	/**
-	 * Back while showing: goes back in the WebView first.
-	 * @return true if consumed
-	 */
 	public boolean handleBack() {
 		WebView view = webView;
 		if (view == null) return false;
@@ -124,35 +114,38 @@ public final class LoginController {
 			view.goBack();
 			return true;
 		}
-		// sign-in is optional, leaving the first page closes it
-		ViewGroup container = overlay;
-		Runnable cancel = onCancel;
-		webView = null;
-		overlay = null;
-		onCancel = null;
-		view.stopLoading();
-		view.destroy();
-		if (container != null) {
-			container.removeAllViews();
-			container.setVisibility(View.GONE);
-		}
-		if (cancel != null) cancel.run();
+		cancel();
 		return true;
+	}
+
+	private void cancel() {
+		ViewGroup container = overlay;
+		Runnable cancelled = onCancel;
+		release();
+		if (container != null) container.setVisibility(View.GONE);
+		if (cancelled != null) cancelled.run();
 	}
 
 	public boolean isShowing() {
 		return webView != null;
 	}
 
-	/** accounts.google.de, .co.uk, .com.br and so on, nothing longer. */
+	public void release() {
+		WebView view = webView;
+		ViewGroup container = overlay;
+		webView = null;
+		overlay = null;
+		onCancel = null;
+		if (view != null) {
+			view.stopLoading();
+			view.destroy();
+		}
+		if (container != null) container.removeAllViews();
+	}
+
 	private static final Pattern GOOGLE_COUNTRY_SIGN_IN =
 					Pattern.compile("accounts\\.google\\.(?:co\\.|com\\.)?[a-z]{2,3}");
 
-	/**
-	 * Where the sign-in page may go: https only (no intent:, file:, javascript: or http) and only
-	 * Google's and YouTube's sites, so a link in there can't take the session elsewhere. Whole domains,
-	 * not a host list: sign-in passes consent (EU), 2-step, recovery and country domains.
-	 */
 	private static boolean isSignInUrl(@NonNull String url) {
 		if (!url.regionMatches(true, 0, "https://", 0, 8)) return false;
 		try {

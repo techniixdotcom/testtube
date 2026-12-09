@@ -11,10 +11,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Channels saved under one key, matched by URL path or, as links don't always agree, by name. Every
- * list row asks, so lookups use an index rebuilt only on change.
- */
 final class ChannelList {
 	@NonNull
 	private final MMKV mmkv;
@@ -48,10 +44,6 @@ final class ChannelList {
 		return out;
 	}
 
-	/**
-	 * Adds a channel, replacing an entry for the same one.
-	 * @return false if there's neither a usable name nor a link
-	 */
 	synchronized boolean add(@Nullable String name, @Nullable String url, @Nullable String altUrl) {
 		String path = ContentFilters.channelPath(url);
 		String altPath = ContentFilters.channelPath(altUrl);
@@ -74,14 +66,12 @@ final class ChannelList {
 		return true;
 	}
 
-	/** Removes every entry for the channel with this name or link. */
 	synchronized void remove(@Nullable String name, @Nullable String url) {
 		String path = ContentFilters.channelPath(url);
 		List<ListedChannel> items = all();
 		if (items.removeIf(item -> matches(item, name, path))) write(items);
 	}
 
-	/** Removes exactly these entries. */
 	synchronized void removeAll(@NonNull List<ListedChannel> channels) {
 		List<ListedChannel> items = all();
 		if (items.removeAll(channels)) write(items);

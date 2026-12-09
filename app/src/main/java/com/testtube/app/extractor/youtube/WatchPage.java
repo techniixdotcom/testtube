@@ -6,23 +6,14 @@ import androidx.annotation.Nullable;
 import com.grack.nanojson.JsonObject;
 import com.testtube.app.Constant;
 
-/** The video itself from a watch page ({@code next} response): what a linked video's row shows. */
 public final class WatchPage {
 	private WatchPage() {
 	}
 
-	/**
-	 * @param views     -1 if not shown
-	 * @param published "3 days ago" or the date, as YouTube wrote it
-	 */
 	public record Summary(@NonNull String title, long views, boolean live, @Nullable String published,
 	                      @Nullable String channelName, @Nullable String channelUrl, @Nullable String avatarUrl) {
 	}
 
-	/**
-	 * The video YouTube itself would autoplay next, from the page's autoplay set or the player
-	 * overlay; null if it names none.
-	 */
 	@Nullable
 	public static String autoplayId(@NonNull JsonObject response) {
 		for (Object set : response.getObject("contents").getObject("twoColumnWatchNextResults")
@@ -36,7 +27,6 @@ public final class WatchPage {
 		return id == null || id.isBlank() ? null : id;
 	}
 
-	/** Null if the page has no title (removed, private, or not a watch page). */
 	@Nullable
 	public static Summary parse(@NonNull JsonObject response) {
 		JsonObject primary = null;

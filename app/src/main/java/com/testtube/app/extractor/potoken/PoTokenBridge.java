@@ -28,6 +28,10 @@ public final class PoTokenBridge {
 		return future;
 	}
 
+	void discard(@NonNull String requestId) {
+		pendingRequests.remove(requestId);
+	}
+
 	@JavascriptInterface
 	public void onSuccess(@NonNull String requestId, @NonNull String value) {
 		CompletableFuture<String> future = pendingRequests.remove(requestId);

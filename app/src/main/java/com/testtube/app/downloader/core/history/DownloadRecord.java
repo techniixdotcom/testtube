@@ -40,7 +40,14 @@ public class DownloadRecord {
 	public DownloadRecord() {
 	}
 
-	public DownloadRecord(@NonNull String taskId, @NonNull String videoId, @NonNull DownloadType type, @NonNull DownloadStatus status, int progress, @NonNull String fileName, @NonNull String outputPath, long createdAt, long updatedAt, @Nullable String errorMessage, long downloadedSize, long totalSize, @Nullable String parentId, @Nullable String title, @Nullable String thumbnailUrl, int itemCount, int doneCount, int failedCount, int runningCount, boolean sealed) {
+	@NonNull
+	DownloadRecord copy() {
+		return new DownloadRecord(taskId, videoId, type, status, progress, fileName, outputPath, createdAt, updatedAt,
+						errorMessage, downloadedSize, totalSize, parentId, title, thumbnailUrl, itemCount, doneCount,
+						failedCount, runningCount, sealed);
+	}
+
+	private DownloadRecord(@NonNull String taskId, @NonNull String videoId, @NonNull DownloadType type, @NonNull DownloadStatus status, int progress, @NonNull String fileName, @NonNull String outputPath, long createdAt, long updatedAt, @Nullable String errorMessage, long downloadedSize, long totalSize, @Nullable String parentId, @Nullable String title, @Nullable String thumbnailUrl, int itemCount, int doneCount, int failedCount, int runningCount, boolean sealed) {
 		this.taskId = taskId;
 		this.videoId = videoId;
 		this.type = type;

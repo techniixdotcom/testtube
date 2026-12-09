@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Channels followed without an account. Videos come from public feeds, no login needed. */
 public final class LocalSubscriptions {
 	private static final String KEY = "local_subscriptions";
 	private static final Pattern CHANNEL_ID = Pattern.compile("UC[\\w-]{22}");
@@ -45,7 +44,6 @@ public final class LocalSubscriptions {
 				}
 			}
 		} catch (RuntimeException ignored) {
-			// corrupt, start empty
 		}
 	}
 
@@ -64,7 +62,6 @@ public final class LocalSubscriptions {
 		return indexOf(id) >= 0;
 	}
 
-	/** @return true if the channel was new */
 	public synchronized boolean add(@NonNull Channel channel) {
 		int index = indexOf(channel.id());
 		if (index >= 0) {
@@ -79,7 +76,6 @@ public final class LocalSubscriptions {
 		return true;
 	}
 
-	/** @return how many were new */
 	public synchronized int addAll(@NonNull List<Channel> incoming) {
 		int added = 0;
 		for (Channel channel : incoming) {
@@ -99,7 +95,6 @@ public final class LocalSubscriptions {
 		save();
 	}
 
-	/** Fills in a name the import didn't have. */
 	public synchronized void rename(@NonNull String id, @NonNull String name) {
 		int index = indexOf(id);
 		if (index < 0 || name.isBlank() || !channels.get(index).name().isBlank()) return;
@@ -119,7 +114,6 @@ public final class LocalSubscriptions {
 		store.encode(KEY, Json.GSON.toJson(channels));
 	}
 
-	/** Takeout subscriptions.csv format ({@link #parseImport} reads it back). */
 	@NonNull
 	public synchronized String exportCsv() {
 		StringBuilder out = new StringBuilder("Channel Id,Channel Url,Channel Title\n");
@@ -137,7 +131,6 @@ public final class LocalSubscriptions {
 		return matcher.find() ? matcher.group() : null;
 	}
 
-	/** Parses Takeout CSV, NewPipe export, OPML or plain text with channel links. */
 	@NonNull
 	public static List<Channel> parseImport(@NonNull String text) {
 		Map<String, String> found = new LinkedHashMap<>();
@@ -150,15 +143,12 @@ public final class LocalSubscriptions {
 			while (matcher.find()) {
 				String name = "";
 				if (line.startsWith(matcher.group())) {
-					// Takeout rows: id,url,title
 					String[] columns = line.split(",", 3);
 					if (columns.length == 3) name = columns[2].trim().replaceAll("^\"|\"$", "");
 				}
 				keep(found, matcher.group(), name);
 			}
 		}
-		Matcher any = CHANNEL_ID.matcher(text);
-		while (any.find()) keep(found, any.group(), "");
 		List<Channel> out = new ArrayList<>(found.size());
 		for (Map.Entry<String, String> entry : found.entrySet()) out.add(new Channel(entry.getKey(), entry.getValue()));
 		return out;

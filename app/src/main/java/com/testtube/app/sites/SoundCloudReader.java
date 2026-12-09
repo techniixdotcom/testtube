@@ -25,41 +25,27 @@ import java.util.regex.Pattern;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 
-/**
- * Reads SoundCloud like its website does, no account: public client id from the site's scripts,
- * then api-v2 for a track, set or artist, then the track's audio. Same approach as NewPipe and yt-dlp.
- */
 final class SoundCloudReader {
 	private static final String TAG = "SoundCloudReader";
 	private static final String API = "https://api-v2.soundcloud.com/";
 	private static final Pattern SCRIPT = Pattern.compile("<script[^>]+src=\"([^\"]+)\"");
 	private static final Pattern CLIENT_ID = Pattern.compile("client_id\\s*:\\s*\"([0-9a-zA-Z]{32})\"");
-	/** Max songs of a set to queue. */
 	static final int MAX_SET_TRACKS = 100;
-	/** Track ids the API takes per request. */
 	private static final int IDS_PER_REQUEST = 50;
-	/** Found once per run, looked up again when SoundCloud rejects it. */
 	@Nullable
 	private static String clientId;
 
-	/** Thrown with what went wrong; the problem decides what the user sees. */
 	static final class SoundCloudException extends Exception {
 		enum Problem {
-			/** No such track, or private without its secret link. */
 			NOT_FOUND,
-			/** Not in this country. */
 			BLOCKED,
-			/** Only a 30 s preview (Go+). */
 			PREVIEW,
-			/** DRM only. */
 			UNPLAYABLE,
-			/** Didn't understand the answer. */
 			UNREADABLE
 		}
 
 		@NonNull
 		final Problem problem;
-		/** The song, to find on YouTube instead; null if unknown. */
 		@Nullable
 		final SpotifyItem.Track song;
 
@@ -70,9 +56,7 @@ final class SoundCloudReader {
 		}
 	}
 
-	/** A playable track. */
-	record Track(@NonNull String pageUrl,
-	             @NonNull String streamUrl,
+	record Track(@NonNull String streamUrl,
 	             boolean hls,
 	             @NonNull String title,
 	             @Nullable String author,
@@ -81,19 +65,16 @@ final class SoundCloudReader {
 	             long durationMs) {
 	}
 
-	/** A set song to queue; audio is read when it plays. */
 	record Entry(@NonNull String pageUrl, @NonNull String title, @Nullable String author,
 	             @Nullable String artworkUrl) {
 	}
 
-	/** What a link resolved to: track, set songs, or artist name. */
 	record Resolved(@NonNull String kind, @NonNull JsonObject json) {
 	}
 
 	private SoundCloudReader() {
 	}
 
-	/** Track, set or artist a link points to (short links too). */
 	@WorkerThread
 	@NonNull
 	static Resolved resolve(@NonNull OkHttpClient client, @NonNull String url)
@@ -105,7 +86,6 @@ final class SoundCloudReader {
 		return new Resolved(kind, json);
 	}
 
-	/** Audio of a resolved track. */
 	@WorkerThread
 	@NonNull
 	static Track track(@NonNull OkHttpClient client, @NonNull JsonObject track)
@@ -156,23 +136,13 @@ final class SoundCloudReader {
 		}
 		String artwork = text(track, "artwork_url");
 		if (artwork == null && user != null) artwork = text(user, "avatar_url");
-		return new Track(pageUrl, streamUrl, hls, title, author, largeArtwork(artwork), text(track, "description"),
+		return new Track(streamUrl, hls, title, author, largeArtwork(artwork), text(track, "description"),
 						duration);
 	}
 
-	/**
-	 * Which format to play.
-	 * @param best    null if none plays here
-	 * @param drmOnly every format is DRM
-	 * @param preview the best one is a 30 s preview
-	 */
 	record Choice(@Nullable JsonObject best, boolean hls, boolean drmOnly, boolean preview) {
 	}
 
-	/**
-	 * Best first: progressive MP3 (plays and seeks best), HLS AAC, HLS MP3; full tracks before
-	 * previews. DRM, Ogg/Opus HLS (Android's player can't demux it) and the broken "abr" ones are skipped.
-	 */
 	@NonNull
 	static Choice choose(@NonNull JsonArray transcodings) {
 		JsonObject best = null;
@@ -210,12 +180,10 @@ final class SoundCloudReader {
 				bestHls = hls;
 			}
 		}
-		// under 10 the best is a preview, SoundCloud only has 30 s of it (Go+)
 		boolean preview = best != null && bestRank < 10;
 		return new Choice(best, bestHls, drmOnly, preview);
 	}
 
-	/** Set songs in order, max {@link #MAX_SET_TRACKS}. */
 	@WorkerThread
 	@NonNull
 	static List<Entry> setTracks(@NonNull OkHttpClient client, @NonNull JsonObject set, @Nullable String secretToken)
@@ -233,7 +201,6 @@ final class SoundCloudReader {
 			if (text(track, "permalink_url") != null && text(track, "title") != null) full.put(id, track);
 			if (order.size() >= MAX_SET_TRACKS) break;
 		}
-		// past the first few SoundCloud only lists ids, fetch the rest in batches
 		List<Long> missing = new ArrayList<>();
 		for (long id : order) if (!full.containsKey(id)) missing.add(id);
 		long setId = number(set, "id");
@@ -273,7 +240,6 @@ final class SoundCloudReader {
 		return entries;
 	}
 
-	/** 500×500 artwork instead of the API's 100×100. */
 	@Nullable
 	private static String largeArtwork(@Nullable String url) {
 		return url == null ? null : url.replace("-large.", "-t500x500.");
@@ -287,7 +253,6 @@ final class SoundCloudReader {
 		return json.getAsJsonObject();
 	}
 
-	/** API request with the client id; a rejected id is looked up once more. */
 	@NonNull
 	private static JsonElement api(@NonNull OkHttpClient client, @NonNull HttpUrl url)
 					throws IOException, SoundCloudException {
@@ -311,7 +276,6 @@ final class SoundCloudReader {
 		throw new IOException("unreachable");
 	}
 
-	/** Client id the website uses, from its scripts. */
 	@NonNull
 	private static synchronized String clientId(@NonNull OkHttpClient client, boolean refresh)
 					throws IOException, SoundCloudException {
@@ -324,7 +288,6 @@ final class SoundCloudReader {
 			String src = matcher.group(1);
 			if (src.startsWith("https://") && src.contains("sndcdn.com/") && src.endsWith(".js")) scripts.add(src);
 		}
-		// it's in one of the last scripts
 		for (int i = scripts.size() - 1; i >= 0; i--) {
 			WebPage script = WebPage.get(client, scripts.get(i), Constant.DESKTOP_USER_AGENT);
 			Matcher id = CLIENT_ID.matcher(script.text);

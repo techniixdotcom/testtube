@@ -13,7 +13,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Finds a song on YouTube: search, then {@link YoutubeMatcher} picks the right video. */
 final class YoutubeSearch {
 	private static final String TAG = "YoutubeSearch";
 	private static final long TIMEOUT_S = 30L;
@@ -21,10 +20,6 @@ final class YoutubeSearch {
 	private YoutubeSearch() {
 	}
 
-	/**
-	 * YouTube video of the song, or null if nothing's close or the search failed. Blocks; not on the
-	 * main thread or the feed client's threads.
-	 */
 	@WorkerThread
 	@Nullable
 	static FeedItem find(@NonNull FeedClient feeds, @NonNull SpotifyItem.Track song) throws InterruptedException {

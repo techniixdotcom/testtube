@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public class StringUtilsTest {
-
 	@Test
 	public void parseHeight_extractsVisibleResolutionHeight() {
 		assertEquals(1080, StringUtils.parseHeight("1080p"));

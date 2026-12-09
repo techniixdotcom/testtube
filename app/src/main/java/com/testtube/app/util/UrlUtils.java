@@ -14,7 +14,6 @@ import java.util.Locale;
 public final class UrlUtils {
 	private static final Locale NORMAL_LOCALE = Locale.ROOT;
 
-	/** https links to youtube.com (and subdomains) or youtu.be. */
 	public static boolean isYoutubeLink(@Nullable String url) {
 		if (url == null || url.isEmpty()) return false;
 		try {
@@ -73,23 +72,14 @@ public final class UrlUtils {
 		}
 	}
 
-	/** Channel URLs, all tabs included. */
 	public static boolean isNativeChannelUrl(@Nullable String url) {
 		List<String> segments = youtubePath(url);
 		if (segments == null || segments.isEmpty()) return false;
 		String first = segments.get(0).toLowerCase(NORMAL_LOCALE);
-		int base;
-		if (first.startsWith("@") && first.length() > 1) {
-			base = 1;
-		} else if ((first.equals("channel") || first.equals("c") || first.equals("user")) && segments.size() >= 2) {
-			base = 2;
-		} else {
-			return false;
-		}
-		return segments.size() >= base;
+		if (first.startsWith("@")) return first.length() > 1;
+		return (first.equals("channel") || first.equals("c") || first.equals("user")) && segments.size() >= 2;
 	}
 
-	/** Playlist URLs. */
 	public static boolean isNativePlaylistUrl(@Nullable String url) {
 		List<String> segments = youtubePath(url);
 		if (segments == null || segments.size() != 1 || !"playlist".equalsIgnoreCase(segments.get(0))) return false;
@@ -129,7 +119,7 @@ public final class UrlUtils {
 		if (segments.isEmpty()) return Constant.PAGE_HOME;
 
 		return switch (segments.get(0).toLowerCase(NORMAL_LOCALE)) {
-			case "shorts", "watch", "live" -> Constant.PAGE_WATCH;
+			case "shorts", "watch", "live", "embed", "v" -> Constant.PAGE_WATCH;
 			case "results" -> "searching";
 			case "feed" -> segments.size() > 1 ? switch (segments.get(1).toLowerCase(NORMAL_LOCALE)) {
 				case "subscriptions" -> Constant.PAGE_SUBSCRIPTIONS;

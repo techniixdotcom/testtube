@@ -20,15 +20,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-/** The small dialogs around playlists: save a video, name one, delete one. */
 public final class PlaylistDialogs {
 	private PlaylistDialogs() {
 	}
 
-	/**
-	 * Save sheet: every playlist with a tick where the video already is, Watch later first.
-	 * Ticks apply right away; New playlist creates one with the video in it.
-	 */
 	public static void save(@NonNull Context context, @NonNull MediaItemMenuPayload video) {
 		LocalPlaylists store = LocalPlaylists.of(context);
 		List<LocalPlaylists.Playlist> playlists = store.all();
@@ -69,7 +64,6 @@ public final class PlaylistDialogs {
 						.show();
 	}
 
-	/** Asks for a name; {@code done} gets it only if it isn't blank. */
 	public static void askName(@NonNull Context context, @StringRes int title, @Nullable String current,
 	                           @NonNull Consumer<String> done) {
 		EditText input = new EditText(context);
@@ -99,7 +93,6 @@ public final class PlaylistDialogs {
 		input.requestFocus();
 	}
 
-	/** Rename or delete, for the playlist row's menu. */
 	public static void options(@NonNull Context context, @NonNull LocalPlaylists.Playlist playlist) {
 		LocalPlaylists store = LocalPlaylists.of(context);
 		String name = playlist.name(context);

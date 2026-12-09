@@ -17,7 +17,6 @@ import com.testtube.app.util.ToastUtils;
 
 import java.util.List;
 
-/** Followed channels: unfollow, add by link or handle, import a list. */
 final class SubscriptionsDialog {
 	private SubscriptionsDialog() {
 	}
@@ -87,6 +86,7 @@ final class SubscriptionsDialog {
 							ToastUtils.show(context, R.string.subs_looking_up);
 							Handler main = new Handler(Looper.getMainLooper());
 							client.resolveChannel(text).whenComplete((channel, error) -> main.post(() -> {
+								if (!Dialogs.canShow(context)) return;
 								if (error != null || channel == null) {
 									ToastUtils.show(context, R.string.subs_add_failed);
 								} else {

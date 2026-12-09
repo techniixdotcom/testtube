@@ -13,7 +13,6 @@
         android:id="@+id/nav_subscriptions"
         android:icon="@drawable/ic_subscriptions"
         android:title="@string/nav_subscriptions" />
-    <!-- Queue, History and Downloads -->
     <item
         android:id="@+id/nav_library"
         android:icon="@drawable/ic_library"

@@ -20,7 +20,6 @@
     <string name="segments">세그먼트</string>
     <string name="pip">PIP 모드</string>
     <string name="reset">초기화</string>
-    <string name="player_quality_auto">자동</string>
     <string name="action_fullscreen">전체 화면</string>
     <string name="lock_screen">화면 잠금</string>
     <string name="unlock_screen">화면 잠금 해제</string>
@@ -323,7 +322,6 @@
     <string name="watch_tab_chat">채팅</string>
     <string name="watch_tab_comments">댓글</string>
     <string name="watch_tab_description">설명</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">보관함</string>
     <string name="library_history">기록</string>
     <string name="library_downloads">다운로드</string>
@@ -349,7 +347,6 @@
     <string name="merging_file">병합 중: %1$s</string>
     <string name="download_finalizing">파일 마무리 중…</string>
     <string name="download_finished">다운로드 완료</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">이 동영상을 재생할 수 없습니다</string>
     <string name="failure_details">자세히</string>
     <string name="failure_retry">다시 시도</string>
@@ -367,7 +364,6 @@
     <string name="failure_unsupported">지원되지 않는 유형의 동영상입니다(예: 유료 또는 Premium 전용 콘텐츠).</string>
     <string name="failure_unavailable">이 동영상을 볼 수 없습니다. 삭제되었을 수 있습니다.</string>
     <string name="failure_other">이 동영상을 불러오는 중 문제가 발생했습니다. 다시 시도하거나 \'자세히\'를 눌러 내용을 확인하세요.</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">최소화 방식</string>
     <string name="setting_minimize_summary">하단 바 또는 플로팅 창</string>
     <string name="minimize_bottom_bar">하단 바</string>
@@ -388,7 +384,6 @@
     <string name="gesture_play_pause">재생 / 일시중지</string>
     <string name="floating_window">플로팅 동영상. 드래그해서 옮기고, 탭하면 컨트롤, 두 번 탭하면 크게 봅니다.</string>
     <string name="floating_expand">동영상 크게 보기</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">캐시 크기</string>
     <string name="setting_cache_size_summary">클수록 빠르게 시작</string>
     <string name="setting_clear_cache">캐시 지우기</string>
@@ -410,7 +405,15 @@
     <string name="clear_cache_confirm">저장된 동영상, 이미지, 웹 데이터 %1$s와 시청 기록, 대기열을 삭제할까요? 다운로드, 재생목록, 로그인 상태와 설정은 그대로 유지됩니다.</string>
     <string name="clear_cache_breakdown">동영상 %1$s, 이미지 %2$s, 기타 %3$s</string>
     <string name="cache_cleared">캐시를 지웠습니다</string>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
+    <string name="setting_clear_cache_summary_keep_history">동영상, 이미지, 웹 데이터</string>
+    <string name="setting_clear_history_too">기록과 대기열도 삭제</string>
+    <string name="setting_clear_history_too_summary">캐시를 직접 삭제하거나 종료 시 삭제할 때</string>
+    <string name="clear_cache_confirm_keep_history">저장된 동영상, 이미지, 웹 데이터 %1$s를 삭제할까요? 시청 기록, 대기열, 다운로드, 재생목록, 로그인 상태와 설정은 그대로 유지됩니다.</string>
+    <string name="settings_section_data">앱 데이터</string>
+    <string name="setting_reset_app">앱 초기화</string>
+    <string name="setting_reset_app_summary">모두 지우고 새로 설치한 상태로 되돌립니다</string>
+    <string name="reset_app_confirm">TestTube의 모든 데이터를 지울까요? 설정, 로그인 상태, 팔로우한 채널과 차단한 채널, 재생목록, 시청 기록, 대기열, 다운로드 목록이 삭제되고 앱이 종료됩니다. 다운로드한 파일은 휴대전화에 남습니다.</string>
+    <string name="reset_app_failed">앱을 초기화하지 못했습니다</string>
     <string name="links_prompt_title">%1$s에서 링크를 열까요?</string>
     <string name="links_prompt_message">Android에서는 허용한 앱만 링크를 열 수 있습니다. 다음 화면에서 지원되는 링크 열기를 켜고 추가를 탭한 뒤 모든 링크를 선택된 상태로 두세요. 받은 링크가 브라우저 대신 여기에서 열립니다.</string>
     <string name="links_prompt_open">설정 열기</string>
@@ -420,7 +423,6 @@
     <string name="setting_open_links_all">전체</string>
     <string name="setting_open_links_count">%2$d개 중 %1$d개</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">완료</string>
     <string name="action_delete">삭제</string>
     <string name="library_playlists">재생목록</string>

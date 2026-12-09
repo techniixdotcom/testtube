@@ -1,7 +1,3 @@
-//! `cargo bench -- <n code file> [function name]`: the first call (evaluates the code) and later
-//! calls, on code built by the extractor from a real player.
-//! Without a file it uses a small built-in function.
-
 use std::time::Instant;
 
 use testtube_core::engine::Engine;
@@ -34,7 +30,6 @@ fn main() {
         };
         println!("quickjs {input} -> {shown}  {:.3} ms", ms(started));
     }
-    // what the old code paid every time: a fresh evaluation
     let started = Instant::now();
     let mut fresh = Engine::new().expect("engine");
     let _ = fresh.run(&code, &name, &[inputs[0].to_string()]);
@@ -45,7 +40,6 @@ fn ms(started: Instant) -> f64 {
     started.elapsed().as_secs_f64() * 1000.0
 }
 
-/// Resident memory in KB (Linux; 0 elsewhere).
 fn rss_kb() -> u64 {
     std::fs::read_to_string("/proc/self/status")
         .ok()

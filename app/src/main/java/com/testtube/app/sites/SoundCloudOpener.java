@@ -27,15 +27,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import okhttp3.OkHttpClient;
 
-/**
- * Opens a SoundCloud link: tracks play, sets play the first song and queue the rest, artists
- * show a YouTube search. Short links get followed first.
- */
 @UnstableApi
 public final class SoundCloudOpener {
 	private static final String TAG = "SoundCloudOpener";
 	private static final ExecutorService WORKER = Threads.serial("testtube-soundcloud");
-	/** A newer link replaces one still being read. */
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 
 	private SoundCloudOpener() {
@@ -50,7 +45,6 @@ public final class SoundCloudOpener {
 		SoundCloudLink.Ref ref = SoundCloudLink.parse(url);
 		if (ref == null) return;
 		if (ref.kind() == SoundCloudLink.Kind.TRACK) {
-			// read in the player itself, like a YouTube video
 			target.playUrl(ref.url());
 			return;
 		}
@@ -80,7 +74,6 @@ public final class SoundCloudOpener {
 					throws IOException, SoundCloudReader.SoundCloudException {
 		SoundCloudLink.Ref ref = link;
 		if (ref.kind() == SoundCloudLink.Kind.SHORT) {
-			// the API doesn't take short links, follow it like a browser
 			WebPage page = WebPage.get(client, ref.url(), Constant.DESKTOP_USER_AGENT);
 			SoundCloudLink.Ref real = SoundCloudLink.parse(page.url.toString());
 			if (real == null || real.kind() == SoundCloudLink.Kind.SHORT) {
@@ -132,7 +125,6 @@ public final class SoundCloudOpener {
 		}
 	}
 
-	/** Private set's secret part (/s-…), needed to read its songs. */
 	@Nullable
 	private static String secretToken(@NonNull SoundCloudLink.Ref ref) {
 		String[] parts = ref.url().split("/");
@@ -140,7 +132,6 @@ public final class SoundCloudOpener {
 		return last.startsWith("s-") ? last : null;
 	}
 
-	/** Main thread, while the screen is alive and no newer link came in. */
 	private static void post(@NonNull Handler main, @NonNull LinkTarget target, int job, @NonNull Runnable action) {
 		main.post(() -> {
 			if (GENERATION.get() != job || !target.isAlive()) return;

@@ -6,10 +6,6 @@ import androidx.annotation.Nullable;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * One user agent for everything (pages, player, extractor): the WebView's Chrome version in
- * Chrome's reduced form, no device model.
- */
 public final class UserAgents {
 	private static final Pattern CHROME = Pattern.compile("Chrome/(\\d+)");
 	private static final String FALLBACK_MAJOR = "140";

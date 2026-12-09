@@ -23,6 +23,8 @@ public final class DownloadHistoryRepository {
 	private final MMKV mmkv;
 	@NonNull
 	private final Gson gson;
+	@Nullable
+	private List<DownloadRecord> cache;
 
 	public DownloadHistoryRepository(@NonNull MMKV mmkv, @NonNull Gson gson) {
 		this.mmkv = mmkv;
@@ -92,23 +94,54 @@ public final class DownloadHistoryRepository {
 	}
 
 	public synchronized void clear() {
+		cache = new ArrayList<>();
 		mmkv.removeValueForKey(KEY_DOWNLOAD_HISTORY);
 	}
 
 	@NonNull
 	private List<DownloadRecord> readAllInternal() {
+		if (cache == null) cache = load();
+		return copyOf(cache);
+	}
+
+	@NonNull
+	private List<DownloadRecord> load() {
 		String json = mmkv.decodeString(KEY_DOWNLOAD_HISTORY, null);
 		if (json == null || json.isBlank()) return new ArrayList<>();
 		try {
 			List<DownloadRecord> items = gson.fromJson(json, LIST_TYPE);
-			return items != null ? items : new ArrayList<>();
-		} catch (Exception ignored) {
+			if (items == null) return new ArrayList<>();
+			items.removeIf(Objects::isNull);
+			if (failInterrupted(items)) mmkv.encode(KEY_DOWNLOAD_HISTORY, gson.toJson(items, LIST_TYPE));
+			return items;
+		} catch (RuntimeException ignored) {
 			return new ArrayList<>();
 		}
 	}
 
+	private static boolean failInterrupted(@NonNull List<DownloadRecord> items) {
+		boolean changed = false;
+		for (DownloadRecord record : items) {
+			DownloadStatus status = record.getStatus();
+			if (status == DownloadStatus.COMPLETED || status == DownloadStatus.FAILED
+							|| status == DownloadStatus.CANCELED) {
+				continue;
+			}
+			record.setStatus(DownloadStatus.FAILED);
+			changed = true;
+		}
+		return changed;
+	}
+
 	private void writeAllInternal(@NonNull List<DownloadRecord> items) {
+		cache = copyOf(items);
 		mmkv.encode(KEY_DOWNLOAD_HISTORY, gson.toJson(items, LIST_TYPE));
 	}
-}
 
+	@NonNull
+	private static List<DownloadRecord> copyOf(@NonNull List<DownloadRecord> items) {
+		List<DownloadRecord> out = new ArrayList<>(items.size());
+		for (DownloadRecord record : items) out.add(record.copy());
+		return out;
+	}
+}

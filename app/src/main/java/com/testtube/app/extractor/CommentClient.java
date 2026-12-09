@@ -29,21 +29,11 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-/** A video's comments and replies, and liking, replying and posting as the signed-in account. */
 public final class CommentClient {
-	/**
-	 * @param replyCount   0 when there are none, -1 if YouTube didn't say
-	 * @param replies      first page of replies, null if there are none
-	 * @param likeParams   like as the signed-in account, null if YouTube doesn't offer it
-	 * @param unlikeParams take that like back
-	 * @param replyParams  reply as the signed-in account
-	 * @param liked        the signed-in account likes it
-	 */
 	public record Comment(@NonNull String author, @Nullable String avatarUrl, @NonNull String text,
 	                      @Nullable String published, int likes, boolean pinned, int replyCount,
 	                      @Nullable Page replies, @Nullable String likeParams,
 	                      @Nullable String unlikeParams, @Nullable String replyParams, boolean liked) {
-		/** One we just posted: no likes, replies or actions yet. */
 		@NonNull
 		public static Comment posted(@NonNull String author, @NonNull String text, @Nullable String published) {
 			return new Comment(author, null, text, published, 0, false, 0, null, null, null, null, false);
@@ -54,11 +44,6 @@ public final class CommentClient {
 		}
 	}
 
-	/**
-	 * @param next         next page token, null at the end
-	 * @param disabled     comments are off
-	 * @param createParams token for posting, first page only and only if the account may comment
-	 */
 	public record CommentPage(@NonNull List<Comment> items, @Nullable Page next, boolean disabled,
 	                          @Nullable String createParams) {
 	}
@@ -74,7 +59,6 @@ public final class CommentClient {
 		return tasks.isSignedIn();
 	}
 
-	/** A page of top-level comments, or of replies when {@code page} came from {@link Comment#replies()}. */
 	@NonNull
 	public CompletableFuture<CommentPage> comments(@NonNull String videoId, @Nullable Page page) {
 		return tasks.submit(false, () -> loadComments(videoId, page));
@@ -113,21 +97,12 @@ public final class CommentClient {
 		return new CommentPage(out, result.hasNextPage() ? result.getNextPage() : null, false, createParams);
 	}
 
-	/**
-	 * Posts a top-level comment as the signed-in account.
-	 * @param createParams from {@link CommentPage#createParams()}
-	 * @return the comment as YouTube shows it, with the account name if the answer had it
-	 */
 	@NonNull
 	public CompletableFuture<Comment> postComment(@NonNull String createParams, @NonNull String text) {
 		return tasks.submit(true, () -> postText("comment/create_comment", "createCommentParams", createParams,
 						"createCommentAction", text));
 	}
 
-	/**
-	 * Likes a comment or takes the like back, as the signed-in account.
-	 * @param action {@link Comment#likeParams()} or {@link Comment#unlikeParams()}
-	 */
 	@NonNull
 	public CompletableFuture<Void> commentAction(@NonNull String action) {
 		return tasks.submit(true, () -> {
@@ -136,10 +111,6 @@ public final class CommentClient {
 		});
 	}
 
-	/**
-	 * Replies to a comment as the signed-in account.
-	 * @param replyParams {@link Comment#replyParams()}
-	 */
 	@NonNull
 	public CompletableFuture<Comment> postReply(@NonNull String replyParams, @NonNull String text) {
 		return tasks.submit(true, () -> postText("comment/create_comment_reply", "createReplyParams", replyParams,
@@ -159,7 +130,6 @@ public final class CommentClient {
 		if (CommentResponses.actionFailed(response)) throw new IOException("YouTube did not apply the comment action");
 	}
 
-	/** Posts a comment or reply and returns it as YouTube confirmed it. */
 	@NonNull
 	private static Comment postText(@NonNull String endpoint, @NonNull String paramsKey, @NonNull String params,
 	                                @NonNull String actionKey, @NonNull String text)

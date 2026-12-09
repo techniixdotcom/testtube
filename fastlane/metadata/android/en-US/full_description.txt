@@ -10,7 +10,7 @@ It also opens links people send you from Spotify, Facebook and SoundCloud. A Spo
 * <b>Local queue, history and playlists</b>, kept on the phone
 * <b>Built-in downloader</b> for single videos and whole queues
 * <b>Two themes</b>, dark and light, following the phone by default
-* <b>9 languages</b>: English, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese (simplified and traditional)
+* <b>10 languages</b>: English, German, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese (simplified and traditional)
 
 <b>What it can't do</b>
 * It can't hide you from YouTube: YouTube and Google still see your IP address and the videos you watch, as with any YouTube client.

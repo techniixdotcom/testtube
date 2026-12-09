@@ -42,7 +42,6 @@ final class PlayerDataSource {
 	PlayerDataSource(@NonNull Context context, @Nullable SimpleCache cache) {
 		this.cache = cache;
 		liveHttp = StreamHttp.plain(context, Constant.USER_AGENT, 30_000, 45_000);
-		// web URLs come from the desktop WEB client, VISIONOS ones get their own agent
 		ytDashHttp = StreamHttp.youtube(context, Constant.DESKTOP_USER_AGENT, 30_000, true, true);
 		ytProgressiveHttp = StreamHttp.youtube(context, Constant.DESKTOP_USER_AGENT, 30_000, false, true);
 		YoutubeProgressiveDashManifestCreator.getCache().setMaximumSize(MANIFEST_CACHE_SIZE);
@@ -65,28 +64,25 @@ final class PlayerDataSource {
 	}
 
 	@NonNull
-	DashMediaSource.Factory youtubeProgressiveDashFactory(boolean live) {
-		DataSource.Factory source = live ? ytDashHttp : maybeCache(ytDashHttp);
-		return new DashMediaSource.Factory(source);
+	DashMediaSource.Factory youtubeProgressiveDashFactory() {
+		return new DashMediaSource.Factory(maybeCache(ytDashHttp));
 	}
 
 	@NonNull
-	ProgressiveMediaSource.Factory youtubeProgressiveFactory(boolean live) {
-		DataSource.Factory source = progressiveSource(live);
-		return new ProgressiveMediaSource.Factory(source)
+	ProgressiveMediaSource.Factory youtubeProgressiveFactory() {
+		return new ProgressiveMediaSource.Factory(progressiveSource())
 						.setContinueLoadingCheckIntervalBytes(PROGRESSIVE_LOAD_INTERVAL_BYTES);
 	}
 
 	@NonNull
-	DataSource.Factory progressiveSource(boolean live) {
-		return live ? ytProgressiveHttp : maybeCache(ytProgressiveHttp);
+	DataSource.Factory progressiveSource() {
+		return maybeCache(ytProgressiveHttp);
 	}
 
 	int loadIntervalBytes() {
 		return PROGRESSIVE_LOAD_INTERVAL_BYTES;
 	}
 
-	/** Writes into the player cache under playback's keys, or null without a cache. */
 	@Nullable
 	CacheDataSource.Factory preloadSource() {
 		return cache == null ? null : cacheFactory(cache, ytDashHttp);
@@ -112,7 +108,6 @@ final class PlayerDataSource {
 						.setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
 	}
 
-	/** Stream URLs change every extraction, so the key uses the stable parts (video, format, size). */
 	@NonNull
 	static String cacheKey(@NonNull DataSpec spec) {
 		if (spec.key != null) return spec.key;

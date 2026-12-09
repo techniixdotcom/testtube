@@ -60,7 +60,6 @@ public final class MediaItemMenuDialog {
 	                           @NonNull ContentFilters filters,
 	                           @NonNull Runnable onFiltersChanged) {
 		this.context = context;
-		// a local playlist link means nothing outside this app (share, download, queue)
 		this.item = new MediaItemMenuPayload(item.videoId(), LocalPlaylists.withoutLocalList(item.videoUrl(), item.videoId()),
 						item.title(), item.author(), item.thumbnailUrl(), item.channelUrl());
 		this.extractor = extractor;
@@ -85,7 +84,6 @@ public final class MediaItemMenuDialog {
 		author.setVisibility(item.author() != null && !item.author().isBlank() ? View.VISIBLE : View.GONE);
 
 		ImageUtils.load(thumb, thumbUrl, R.drawable.ic_thumbnail_placeholder);
-		// icons come in two sizes, every row shows one, in the theme accent
 		ColorStateList iconColor = ColorStateList.valueOf(
 						ViewUtils.themeColor(context, androidx.appcompat.R.attr.colorPrimary));
 		for (int id : MENU_ROWS) {
@@ -146,10 +144,6 @@ public final class MediaItemMenuDialog {
 		dialog.show();
 	}
 
-	/**
-	 * With the AI filter on, a channel it hides (seen on its own page or in Subscriptions) can be
-	 * let past it, and an allowed one handed back to it.
-	 */
 	private void bindAiAllow(@NonNull TextView row, @Nullable String pageChannel, @NonNull AlertDialog dialog) {
 		String url = item.channelUrl();
 		if (!filters.aiFilterEnabled() || url == null) return;
@@ -173,12 +167,10 @@ public final class MediaItemMenuDialog {
 		});
 	}
 
-	/** Looks up the video's channel (lists don't always have it), then asks to confirm. */
 	private void resolveChannelAndConfirm(@Nullable String pageChannel) {
 		ToastUtils.show(context, R.string.looking_up_channel);
 		Handler main = new Handler(Looper.getMainLooper());
 		AtomicBoolean handled = new AtomicBoolean(false);
-		// lookup too slow: use the name on the page
 		main.postDelayed(() -> {
 			if (!handled.compareAndSet(false, true)) return;
 			if (pageChannel != null && !pageChannel.isEmpty()) {
@@ -208,6 +200,7 @@ public final class MediaItemMenuDialog {
 	}
 
 	private void confirmBlock(@NonNull String channel, @Nullable String uploaderUrl) {
+		if (!Dialogs.canShow(context)) return;
 		Dialogs.builder(context)
 						.setTitle(R.string.block_channel)
 						.setMessage(context.getString(R.string.block_channel_confirm, channel))
@@ -232,7 +225,6 @@ public final class MediaItemMenuDialog {
 		ToastUtils.show(context, R.string.queue_item_play_next);
 	}
 
-	/** The item as a queue entry, or null (with a message) when it lacks a link, id or title. */
 	@Nullable
 	private QueueItem queueable() {
 		QueueItem queueItem = item.toQueueItem();

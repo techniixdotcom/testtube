@@ -12,21 +12,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Which of YouTube's efficient codecs this phone decodes in hardware, and up to what size and frame
- * rate. Software VP9 and AV1 eat battery, hardware ones beat H.264 on size at the same quality. Many
- * phones decode VP9 in hardware only up to 1080p or 30 fps; past that the stream counts as software.
- * The phone is asked once, answers per size are cached.
- */
 public final class DecoderSupport {
 	private static final String MIME_VP9 = "video/x-vnd.on2.vp9";
 	private static final String MIME_AV1 = "video/av01";
 
 	private static volatile boolean loaded;
-	/** Size limits of each hardware decoder; empty if there is none. */
 	private static List<MediaCodecInfo.VideoCapabilities> vp9 = List.of();
 	private static List<MediaCodecInfo.VideoCapabilities> av1 = List.of();
-	/** Tests: every size counts as hardware, or none. Null asks the real decoders. */
 	private static Boolean overrideVp9;
 	private static Boolean overrideAv1;
 	private static final Map<String, Boolean> answers = new ConcurrentHashMap<>();
@@ -34,7 +26,6 @@ public final class DecoderSupport {
 	private DecoderSupport() {
 	}
 
-	/** Asks the system now; call off the main thread so the first video doesn't. */
 	public static void load() {
 		if (loaded) return;
 		synchronized (DecoderSupport.class) {
@@ -53,7 +44,6 @@ public final class DecoderSupport {
 					}
 				}
 			} catch (RuntimeException e) {
-				// unknown: rank like before, H.264 first
 			}
 			vp9 = hardwareVp9;
 			av1 = hardwareAv1;
@@ -61,26 +51,22 @@ public final class DecoderSupport {
 		}
 	}
 
-	/** VP9 at this size in hardware. Width, height or fps 0 if unknown: any hardware decoder counts. */
 	public static boolean hardwareVp9(int width, int height, int fps) {
 		load();
 		return overrideVp9 != null ? overrideVp9 : supports("vp9", vp9, width, height, fps);
 	}
 
-	/** AV1 at this size in hardware. Width, height or fps 0 if unknown: any hardware decoder counts. */
 	public static boolean hardwareAv1(int width, int height, int fps) {
 		load();
 		return overrideAv1 != null ? overrideAv1 : supports("av1", av1, width, height, fps);
 	}
 
-	/** Tests: pretend these decoders exist for every size (or not at all). */
 	static synchronized void override(boolean hardwareVp9, boolean hardwareAv1) {
 		overrideVp9 = hardwareVp9;
 		overrideAv1 = hardwareAv1;
 		loaded = true;
 	}
 
-	/** Tests: ask the system again next time. */
 	static synchronized void reset() {
 		overrideVp9 = null;
 		overrideAv1 = null;
@@ -94,7 +80,6 @@ public final class DecoderSupport {
 			MediaCodecInfo.VideoCapabilities video = info.getCapabilitiesForType(type).getVideoCapabilities();
 			if (video != null) out.add(video);
 		} catch (IllegalArgumentException e) {
-			// listed but unusable for this type
 		}
 	}
 
@@ -104,7 +89,6 @@ public final class DecoderSupport {
 		if (width <= 0 || height <= 0) return true;
 		return answers.computeIfAbsent(family + ':' + width + 'x' + height + '@' + fps, key -> {
 			for (MediaCodecInfo.VideoCapabilities decoder : decoders) {
-				// portrait videos: some decoders only list landscape sizes
 				if (fits(decoder, width, height, fps) || fits(decoder, height, width, fps)) return true;
 			}
 			return false;
@@ -121,7 +105,6 @@ public final class DecoderSupport {
 
 	private static boolean isHardware(@NonNull MediaCodecInfo info) {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return info.isHardwareAccelerated();
-		// same name rules as Media3's MediaCodecUtil before Android 10
 		String name = info.getName().toLowerCase(Locale.ROOT);
 		if (name.startsWith("arc.")) return false;
 		return !(name.startsWith("omx.google.")

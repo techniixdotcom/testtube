@@ -9,12 +9,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Channel avatars for list rows. Anything seen in a list is remembered; channels never seen
- * (followed without an account, playlist entries) get looked up once. Requests are channel links.
- */
 public final class AvatarCache extends LookupCache<String> {
-	/** 36dp at xxhdpi. */
 	private static final String ROW_SIZE = "=s108";
 	private static final Pattern IMAGE_SIZE = Pattern.compile("=s\\d{2,4}(?=-|$)");
 	private static final Pattern CHANNEL_PATH = Pattern.compile(
@@ -25,7 +20,6 @@ public final class AvatarCache extends LookupCache<String> {
 	}
 
 	private AvatarCache() {
-		// no avatar found is a failure to retry later, not an answer
 		super("AvatarCache", "channel_avatars", 4000, TimeUnit.DAYS.toMillis(30), 80, false);
 	}
 
@@ -34,7 +28,6 @@ public final class AvatarCache extends LookupCache<String> {
 		return Holder.INSTANCE;
 	}
 
-	/** Same key for every link to a channel: id if present, else handle or custom path. */
 	@Nullable
 	public static String key(@Nullable String channelUrl) {
 		if (channelUrl == null || channelUrl.isBlank()) return null;
@@ -44,7 +37,6 @@ public final class AvatarCache extends LookupCache<String> {
 		return matcher.find() ? matcher.group(1).toLowerCase(Locale.ROOT) : null;
 	}
 
-	/** Asks YouTube's image server for row size. Other link formats stay as they are. */
 	@Nullable
 	public static String rowSize(@Nullable String imageUrl) {
 		if (imageUrl == null || imageUrl.isBlank()) return null;
@@ -57,7 +49,6 @@ public final class AvatarCache extends LookupCache<String> {
 		return matcher.find() ? matcher.replaceFirst(ROW_SIZE) : url;
 	}
 
-	/** Avatar for a channel link, or null if not known yet. */
 	@Nullable
 	public String find(@Nullable String channelUrl) {
 		return findFor(channelUrl);
@@ -67,7 +58,6 @@ public final class AvatarCache extends LookupCache<String> {
 		rememberFor(channelUrl, avatarUrl);
 	}
 
-	/** Stores the avatars that came with a list. */
 	public void rememberAll(@NonNull List<FeedItem> items) {
 		for (FeedItem item : items) {
 			if (item.authorAvatarUrl() != null) remember(item.authorUrl(), item.authorAvatarUrl());

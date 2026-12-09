@@ -22,15 +22,6 @@ import androidx.annotation.RequiresApi;
 
 import java.util.Arrays;
 
-/**
- * Frosted glass for bars floating over the screens: what's behind, blurred, under a translucent
- * tint, with a hairline on top.
- * <p>
- * On 12+ it's a RenderEffect over the BlurTargets' RenderNodes, on the render thread. The bar only
- * redraws when it or a target moves, shows or hides, never just because a list scrolls behind it.
- * Below 12 there's no cheap blur, so screw it: solid colour. Same with nothing to blur or no
- * hardware acceleration.
- */
 public final class GlassBackground extends Drawable {
 	private static final int STATE_SLOTS_PER_TARGET = 5;
 
@@ -58,7 +49,6 @@ public final class GlassBackground extends Drawable {
 	private final int[] hostLocation = new int[2];
 	@NonNull
 	private final int[] targetLocation = new int[2];
-	/** Where host and targets were at the last draw. */
 	@NonNull
 	private int[] drawnState = new int[0];
 	@NonNull
@@ -70,15 +60,6 @@ public final class GlassBackground extends Drawable {
 	@NonNull
 	private final ViewTreeObserver.OnPreDrawListener preDrawListener;
 
-	/**
-	 * @param host         view this is the background of
-	 * @param glassColor   translucent tint over the blur
-	 * @param solidColor   colour when there's nothing to blur
-	 * @param baseColor    page colour under the screens, behind anything transparent in them
-	 * @param hairline     top edge line, 0 for none
-	 * @param blurRadiusPx blur radius in px
-	 * @param targets      screens that can be behind the bar
-	 */
 	public GlassBackground(@NonNull View host,
 	                       @ColorInt int glassColor,
 	                       @ColorInt int solidColor,
@@ -110,7 +91,6 @@ public final class GlassBackground extends Drawable {
 		if (host.isAttachedToWindow()) host.getViewTreeObserver().addOnPreDrawListener(preDrawListener);
 	}
 
-	/** Sets the glass as the host's background so they redraw together. */
 	public static void install(@NonNull View host,
 	                                      @ColorInt int glassColor,
 	                                      @ColorInt int solidColor,
@@ -122,10 +102,6 @@ public final class GlassBackground extends Drawable {
 						blurRadiusPx, targets));
 	}
 
-	/**
-	 * Redraws the bar when it or a target moved, showed or hid since the last draw. Target content
-	 * needs no redraw here, the blur reads their RenderNodes live.
-	 */
 	private boolean onPreDraw() {
 		if (host.isShown() && !Arrays.equals(captureState(), drawnState)) invalidateSelf();
 		return true;
@@ -137,7 +113,6 @@ public final class GlassBackground extends Drawable {
 		if (bounds.isEmpty()) return;
 		drawnState = captureState().clone();
 		boolean blurred = false;
-		// a solid glass colour hides the blur anyway, skip it
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated()
 						&& blurRadiusPx > 0f && Color.alpha(glassColor) < 255) {
 			if (blur == null) blur = new Blur(blurRadiusPx);
@@ -149,7 +124,6 @@ public final class GlassBackground extends Drawable {
 		}
 	}
 
-	/** Host position, then per target: on screen (and recorded), position, size. */
 	@NonNull
 	private int[] captureState() {
 		int size = 2 + targets.length * STATE_SLOTS_PER_TARGET;
@@ -162,7 +136,6 @@ public final class GlassBackground extends Drawable {
 			BlurTarget target = targets[i];
 			int at = 2 + i * STATE_SLOTS_PER_TARGET;
 			boolean shown = target.isShown();
-			// 2 once recorded, so the first frame with content draws the blur
 			state[at] = shown ? (target.hasContent() ? 2 : 1) : 0;
 			if (shown) {
 				target.getLocationInWindow(targetLocation);
@@ -228,7 +201,6 @@ public final class GlassBackground extends Drawable {
 			node.setRenderEffect(RenderEffect.createBlurEffect(radiusPx, radiusPx, Shader.TileMode.CLAMP));
 		}
 
-		/** @return false if no target is on screen */
 		boolean draw(@NonNull GlassBackground glass, @NonNull Canvas canvas, @NonNull Rect bounds) {
 			int[] state = glass.drawnState;
 			int hostX = state[0];

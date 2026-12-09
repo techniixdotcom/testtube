@@ -1,10 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!--
-        NiiX, niixa.org look: NiiX Dark (values/colors.xml) or NiiX Light (values-notnight/colors.xml),
-        following the phone unless one is picked in settings. Every colour role, Material's and ours
-        (attrs.xml), is mapped once here so everything shares the same accent and surfaces without
-        per-view colours. JetBrains Mono everywhere.
-    -->
     <style name="Base.Theme.TestTube" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_accent</item>
@@ -48,7 +42,6 @@
         <item name="android:textColorLink">@color/link</item>
         <item name="android:textColorHint">@color/on_surface_variant</item>
 
-        <!-- Our own roles (attrs.xml) -->
         <item name="ttBrand">@color/brand</item>
         <item name="ttLogoWatermark">@color/logo_watermark</item>
         <item name="ttSponsorSegment">@color/sponsor_segment</item>
@@ -63,12 +56,10 @@
         <item name="ttLibraryPage">@color/surface</item>
         <item name="ttSettingsGroup">@android:color/transparent</item>
         <item name="ttSwipeBackground">@color/swipe_background</item>
-        <!-- Logo and Add / Follow on a swiped row, in the accent -->
         <item name="ttSwipeContent">@color/accent</item>
         <item name="ttCommentAuthor">@color/accent</item>
         <item name="ttOnVideoAccent">@color/accent</item>
 
-        <!-- JetBrains Mono everywhere: default, every type role and our own -->
         <item name="android:fontFamily">@font/jetbrains_mono</item>
         <item name="fontFamily">@font/jetbrains_mono</item>
         <item name="ttFontRegular">@font/jetbrains_mono</item>
@@ -95,26 +86,12 @@
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.TestTube.BottomSheetDialog</item>
 
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
-        <!--
-            We have our own dark and light colours. Without this a dark mode phone darkens NiiX Light
-            itself (inverting cards, switches and dialog icons).
-        -->
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
-        <!--
-            Android 16's "expanded dark theme" inverts every app whose theme says light and ignores
-            forceDarkAllowed. Like hell: NiiX Light was picked on purpose, it stays light.
-        -->
         <item name="android:isLightTheme" tools:targetApi="29">false</item>
     </style>
 
     <style name="Theme.TestTube" parent="Base.Theme.TestTube" />
-
-    <!--
-        On video, dark in every theme: white icons, light ripples. Used by the player, floating window
-        and Shorts.
-    -->
     <style name="ThemeOverlay.TestTube.OnVideo" parent="">
-        <!-- player's buffering spinner uses this -->
         <item name="android:colorControlActivated">?attr/ttOnVideoAccent</item>
         <item name="colorControlActivated">?attr/ttOnVideoAccent</item>
         <item name="colorControlNormal">#FFFFFF</item>
@@ -122,7 +99,6 @@
         <item name="android:colorControlHighlight">#33FFFFFF</item>
     </style>
 
-    <!-- Transparent host for share-to-download -->
     <style name="Theme.Transparent" parent="Theme.TestTube">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
@@ -131,10 +107,6 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <!--
-        Dialogs: see-through theme glass, soft dim, short fade and grow (blurred behind on 12+, see
-        values-v31)
-    -->
     <style name="Base.ThemeOverlay.TestTube.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="alertDialogStyle">@style/MaterialAlertDialog.TestTube</item>
         <item name="android:backgroundDimAmount">0.6</item>
@@ -146,8 +118,6 @@
     </style>
 
     <style name="ThemeOverlay.TestTube.AlertDialog" parent="Base.ThemeOverlay.TestTube.AlertDialog" />
-
-    <!-- Long-press menu and settings: same dialog on the player's colour instead of raised grey -->
     <style name="MaterialAlertDialog.TestTube.Page">
         <item name="backgroundTint">?attr/ttGlassDialogPage</item>
     </style>
@@ -167,13 +137,11 @@
     </style>
 
     <style name="ThemeOverlay.TestTube.BottomSheetDialog" parent="Base.ThemeOverlay.TestTube.BottomSheetDialog" />
-
     <style name="Widget.TestTube.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">?attr/ttGlassSheet</item>
         <item name="shapeAppearance">@style/ShapeAppearance.TestTube.BottomSheet</item>
     </style>
 
-    <!-- Tabs under the player and on channel pages -->
     <style name="Widget.TestTube.TabLayout" parent="Widget.Material3.TabLayout">
         <item name="android:background">@android:color/transparent</item>
         <item name="tabIndicatorColor">?attr/colorPrimary</item>
@@ -182,10 +150,6 @@
         <item name="tabTextAppearance">@style/TextAppearance.TestTube.PageTab</item>
     </style>
 
-    <!--
-        Bottom bar. Background set in code (GlassBackground), so no shadow: a translucent bar would show
-        it through itself.
-    -->
     <style name="Widget.TestTube.BottomNav" parent="Widget.Material3.BottomNavigationView">
         <item name="android:minHeight">0dp</item>
         <item name="backgroundTint">?attr/ttGlassBarSolid</item>
@@ -197,7 +161,6 @@
         <item name="itemTextAppearanceActive">@style/TextAppearance.TestTube.NavLabel.Active</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.TestTube.NavLabel</item>
         <item name="itemActiveIndicatorStyle">@style/Widget.TestTube.BottomNav.Indicator</item>
-        <!-- Labels on every tab, even with four -->
         <item name="labelVisibilityMode">labeled</item>
     </style>
 
@@ -207,7 +170,6 @@
         <item name="android:color">?attr/ttNavIndicator</item>
     </style>
 
-    <!-- One Library tab: icon, plus its label while it's the open one -->
     <style name="Widget.TestTube.LibraryTab" parent="">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
@@ -242,8 +204,6 @@
         <item name="android:maxLines">1</item>
     </style>
 
-    <!-- Menu row: icon and label, rounded highlight on touch (the long-press menu tints its icons in code) -->
-    <!-- Text over the video: a thin black outline keeps it readable on white -->
     <style name="Widget.TestTube.PlayerText" parent="">
         <item name="android:shadowColor">#FF000000</item>
         <item name="android:shadowDx">0</item>
@@ -269,7 +229,6 @@
         <item name="android:maxLines">1</item>
     </style>
 
-    <!-- Centred icon and message for an empty list -->
     <style name="Widget.TestTube.EmptyState" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
@@ -282,9 +241,6 @@
         <item name="android:visibility">gone</item>
     </style>
 
-    <!--
-        Text. Our text appearances take the typeface from the theme (ttFontRegular, ttFontMedium).
-    -->
     <style name="TextAppearance.TestTube.NavLabel" parent="TextAppearance.Material3.LabelMedium">
         <item name="android:fontFamily">?attr/ttFontMedium</item>
         <item name="fontFamily">?attr/ttFontMedium</item>
@@ -303,7 +259,6 @@
         <item name="textAllCaps">false</item>
     </style>
 
-    <!-- Small accent heading above a settings group -->
     <style name="TextAppearance.TestTube.SectionHeader" parent="TextAppearance.Material3.LabelLarge">
         <item name="android:fontFamily">?attr/ttFontMedium</item>
         <item name="fontFamily">?attr/ttFontMedium</item>
@@ -312,7 +267,6 @@
         <item name="android:letterSpacing">0.04</item>
     </style>
 
-    <!-- Settings rows -->
     <style name="Widget.TestTube.SettingTitle" parent="">
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
@@ -324,7 +278,6 @@
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <!-- Title and meta lines for Queue, History and Downloads rows -->
     <style name="TextAppearance.TestTube.ListTitle" parent="TextAppearance.Material3.BodyMedium">
         <item name="android:fontFamily">?attr/ttFontRegular</item>
         <item name="fontFamily">?attr/ttFontRegular</item>
@@ -339,7 +292,6 @@
         <item name="android:textSize">12sp</item>
     </style>
 
-    <!-- Material type scale in JetBrains Mono -->
     <style name="TextAppearance.TestTube.DisplayLarge" parent="TextAppearance.Material3.DisplayLarge">
         <item name="android:fontFamily">@font/jetbrains_mono</item>
         <item name="fontFamily">@font/jetbrains_mono</item>
@@ -415,7 +367,6 @@
         <item name="fontFamily">@font/jetbrains_mono</item>
     </style>
 
-    <!-- Shapes -->
     <style name="ShapeAppearance.TestTube.Thumbnail" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">8dp</item>

@@ -5,26 +5,22 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
     android:orientation="vertical">
-
     <com.google.android.material.tabs.TabLayout
         android:id="@+id/watch_tabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:tabGravity="fill"
         app:tabMode="fixed" />
-
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/watch_list"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:paddingBottom="8dp" />
-
         <LinearLayout
             android:id="@+id/watch_chat"
             android:layout_width="match_parent"
@@ -32,7 +28,6 @@
             android:background="?attr/colorSurface"
             android:orientation="vertical"
             android:visibility="gone">
-
             <TextView
                 android:id="@+id/watch_chat_hint"
                 android:layout_width="match_parent"
@@ -41,14 +36,11 @@
                 android:text="@string/watch_chat_hint"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
-
             <FrameLayout
                 android:id="@+id/watch_chat_host"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
-
-            <!-- Shown while replying: who to, and a way out back to commenting on the video. -->
             <LinearLayout
                 android:id="@+id/watch_reply_bar"
                 android:layout_width="match_parent"
@@ -59,7 +51,6 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="4dp"
                 android:visibility="gone">
-
                 <TextView
                     android:id="@+id/watch_reply_to"
                     android:layout_width="0dp"
@@ -69,7 +60,6 @@
                     android:maxLines="1"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
-
                 <ImageButton
                     android:id="@+id/watch_reply_cancel"
                     android:layout_width="36dp"
@@ -91,7 +81,6 @@
                 android:paddingEnd="4dp"
                 android:paddingBottom="4dp"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/watch_comment_layout"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
@@ -100,7 +89,6 @@
                     android:layout_weight="1"
                     android:hint="@string/comment_hint"
                     app:counterEnabled="false">
-
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/watch_comment_input"
                         android:layout_width="match_parent"
@@ -131,7 +119,6 @@
                 android:clipToPadding="false"
                 android:paddingBottom="8dp"
                 android:visibility="gone" />
-
             <TextView
                 android:id="@+id/watch_comments_message"
                 android:layout_width="match_parent"

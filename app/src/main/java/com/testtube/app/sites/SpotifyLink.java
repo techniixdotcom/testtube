@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Spotify link: open.spotify.com/track/… or a spotify.link short link. */
 final class SpotifyLink {
 	enum Type {
 		TRACK, ALBUM, PLAYLIST, ARTIST, EPISODE, SHOW
@@ -25,7 +24,6 @@ final class SpotifyLink {
 		}
 	}
 
-	/** open.spotify.com, optional /intl-xx/ part or embed form. */
 	private static final Pattern OPEN = Pattern.compile(
 					"https?://open\\.spotify\\.com/(?:intl-[A-Za-z0-9-]+/)?(?:embed/)?"
 									+ "(track|album|playlist|artist|episode|show)/([A-Za-z0-9]{22})(?![A-Za-z0-9])",
@@ -44,7 +42,6 @@ final class SpotifyLink {
 		return SHORT.matcher(url).matches();
 	}
 
-	/** Item a full link points to, or null (short links too). */
 	@Nullable
 	static Ref parse(@NonNull String url) {
 		Matcher matcher = OPEN.matcher(url);
@@ -52,7 +49,6 @@ final class SpotifyLink {
 		return new Ref(Type.valueOf(matcher.group(1).toUpperCase(Locale.ROOT)), matcher.group(2));
 	}
 
-	/** First full Spotify link in a page (where a short link lands). */
 	@Nullable
 	static Ref find(@NonNull String text) {
 		Matcher matcher = OPEN.matcher(text);

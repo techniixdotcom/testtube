@@ -6,14 +6,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent">
-
     <androidx.media3.ui.SubtitleView
         android:id="@+id/custom_subtitle_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:elevation="0dp"
         android:visibility="visible" />
-
     <TextView
         android:id="@+id/hint_text"
         android:layout_width="wrap_content"
@@ -24,30 +22,25 @@
         android:textColor="@android:color/white"
         android:textSize="12sp"
         android:visibility="gone" />
-
     <FrameLayout
         android:id="@+id/other_controls"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone">
-
         <View
             android:layout_width="match_parent"
             android:layout_height="100dp"
             android:layout_gravity="top"
             android:background="@drawable/gradient_top" />
-
         <View
             android:layout_width="match_parent"
             android:layout_height="100dp"
             android:layout_gravity="bottom"
             android:background="@drawable/gradient_bottom" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical">
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -56,7 +49,6 @@
                 android:paddingVertical="2dp"
                 android:paddingStart="2dp"
                 android:paddingEnd="10dp">
-
                 <TextView
                     android:id="@+id/tv_title"
                     style="@style/Widget.TestTube.PlayerText"
@@ -70,7 +62,6 @@
                     android:textColor="@android:color/white"
                     android:textSize="14sp"
                     android:textStyle="bold" />
-
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_queue"
                     android:layout_width="32dp"
@@ -85,7 +76,6 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_queue" />
-
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_segments"
                     android:layout_width="32dp"
@@ -101,7 +91,6 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_segment" />
-
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_subtitles"
                     android:layout_width="32dp"
@@ -117,7 +106,6 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_subtitles_off" />
-
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_loop"
                     android:layout_width="32dp"
@@ -133,7 +121,6 @@
                     android:padding="4dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_playback_end_next" />
-
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_more"
                     android:layout_width="32dp"
@@ -155,17 +142,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="-2dp">
-
                     <androidx.media3.ui.DefaultTimeBar
                         android:id="@+id/exo_progress"
                         android:layout_width="match_parent"
@@ -175,7 +159,6 @@
                         app:played_color="?attr/ttBrand"
                         app:scrubber_color="?attr/ttBrand"
                         app:unplayed_color="@color/scrubber_unplayed" />
-
                     <com.testtube.app.player.sponsor.SponsorOverlayView
                         android:id="@+id/sponsor_overlay"
                         android:layout_width="match_parent"
@@ -189,7 +172,6 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="12dp">
-
                     <TextView
                         android:id="@+id/exo_position"
                         style="@style/Widget.TestTube.PlayerText"
@@ -197,7 +179,6 @@
                         android:layout_height="wrap_content"
                         android:textColor="@android:color/white"
                         android:textSize="12sp" />
-
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -206,7 +187,6 @@
                         android:textColor="@android:color/white"
                         android:textSize="12sp"
                         tools:ignore="HardcodedText" />
-
                     <TextView
                         android:id="@+id/exo_duration"
                         style="@style/Widget.TestTube.PlayerText"
@@ -214,12 +194,10 @@
                         android:layout_height="wrap_content"
                         android:textColor="@android:color/white"
                         android:textSize="12sp" />
-
                     <View
                         android:layout_width="0dp"
                         android:layout_height="0dp"
                         android:layout_weight="1" />
-
                     <TextView
                         android:id="@+id/btn_quality"
                         style="@style/Widget.TestTube.PlayerText"
@@ -233,10 +211,8 @@
                         android:minHeight="28dp"
                         android:paddingStart="7dp"
                         android:paddingEnd="7dp"
-                        android:text="@string/player_quality_auto"
                         android:textColor="@android:color/white"
                         android:textSize="12sp" />
-
                     <com.testtube.app.player.controller.OutlinedImageButton
                         android:id="@+id/btn_fullscreen"
                         android:layout_width="32dp"
@@ -262,7 +238,6 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:visibility="gone">
-
         <com.testtube.app.player.controller.OutlinedImageButton
             android:id="@+id/btn_seek_back"
             android:layout_width="48dp"
@@ -278,7 +253,6 @@
             app:layout_constraintHorizontal_chainStyle="packed"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <com.testtube.app.player.controller.OutlinedImageButton
             android:id="@+id/btn_prev"
             android:layout_width="56dp"
@@ -292,7 +266,6 @@
             app:layout_constraintEnd_toStartOf="@+id/play_pause_container"
             app:layout_constraintStart_toEndOf="@+id/btn_seek_back"
             app:layout_constraintTop_toTopOf="parent" />
-
         <FrameLayout
             android:id="@+id/play_pause_container"
             android:layout_width="80dp"
@@ -302,7 +275,6 @@
             app:layout_constraintEnd_toStartOf="@+id/btn_next"
             app:layout_constraintStart_toEndOf="@+id/btn_prev"
             app:layout_constraintTop_toTopOf="parent">
-
             <com.testtube.app.player.controller.OutlinedImageButton
                 android:id="@+id/btn_play"
                 android:layout_width="match_parent"
@@ -312,7 +284,6 @@
                 android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_play" />
-
             <com.testtube.app.player.controller.OutlinedImageButton
                 android:id="@+id/btn_pause"
                 android:layout_width="match_parent"
@@ -337,7 +308,6 @@
             app:layout_constraintEnd_toStartOf="@+id/btn_seek_forward"
             app:layout_constraintStart_toEndOf="@+id/play_pause_container"
             app:layout_constraintTop_toTopOf="parent" />
-
         <com.testtube.app.player.controller.OutlinedImageButton
             android:id="@+id/btn_seek_forward"
             android:layout_width="48dp"
@@ -364,7 +334,6 @@
         android:text="@string/reset"
         android:textColor="@android:color/white"
         android:visibility="gone" />
-
     <com.testtube.app.player.controller.OutlinedImageButton
         android:id="@+id/btn_lock"
         android:layout_width="48dp"
@@ -376,6 +345,4 @@
         android:padding="12dp"
         android:src="@drawable/ic_unlock"
         android:visibility="gone" />
-
-
 </FrameLayout>

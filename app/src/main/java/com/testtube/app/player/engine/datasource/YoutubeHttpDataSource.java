@@ -1,5 +1,3 @@
-/* Based on ExoPlayer's DefaultHttpDataSource. */
-
 package com.testtube.app.player.engine.datasource;
 
 import static androidx.media3.datasource.DefaultHttpDataSource.DEFAULT_CONNECT_TIMEOUT_MILLIS;
@@ -17,7 +15,6 @@ import androidx.media3.common.util.Util;
 import androidx.media3.datasource.BaseDataSource;
 import androidx.media3.datasource.DataSourceException;
 import androidx.media3.datasource.DataSpec;
-import androidx.media3.datasource.DataSpec.HttpMethod;
 import androidx.media3.datasource.HttpDataSource;
 import androidx.media3.datasource.HttpUtil;
 
@@ -33,25 +30,15 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.MalformedURLException;
-import java.net.NoRouteToHostException;
 import java.net.URL;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
-/**
- * {@link HttpDataSource} on {@link HttpURLConnection} for YouTube streams, based on
- * {@link DefaultHttpDataSource}.
- */
 @UnstableApi
 public final class YoutubeHttpDataSource extends BaseDataSource implements HttpDataSource {
 	private static final String TAG = "TestTubePlayback";
-	private static final int MAX_REDIRECTS = 20;
-	private static final int HTTP_STATUS_TEMPORARY_REDIRECT = 307;
-	private static final int HTTP_STATUS_PERMANENT_REDIRECT = 308;
-	private final boolean allowCrossProtocolRedirects;
 	private final boolean rangeParameterEnabled;
 	private final boolean rnParameterEnabled;
 	private final int connectTimeoutMillis;
@@ -59,7 +46,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 	@Nullable
 	private final RequestProperties defaultRequestProperties;
 	private final RequestProperties requestProperties;
-	private final boolean keepPostFor302Redirects;
 	private final String userAgent;
 
 	@Nullable
@@ -74,16 +60,14 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 	private long bytesRead;
 	private long requestNumber;
 
-	private YoutubeHttpDataSource(int connectTimeoutMillis, int readTimeoutMillis, boolean allowCrossProtocolRedirects, boolean rangeParameterEnabled, boolean rnParameterEnabled, @Nullable RequestProperties defaultRequestProperties, boolean keepPostFor302Redirects, String userAgent) {
+	private YoutubeHttpDataSource(int connectTimeoutMillis, int readTimeoutMillis, boolean rangeParameterEnabled, boolean rnParameterEnabled, @Nullable RequestProperties defaultRequestProperties, String userAgent) {
 		super(true);
 		this.connectTimeoutMillis = connectTimeoutMillis;
 		this.readTimeoutMillis = readTimeoutMillis;
-		this.allowCrossProtocolRedirects = allowCrossProtocolRedirects;
 		this.rangeParameterEnabled = rangeParameterEnabled;
 		this.rnParameterEnabled = rnParameterEnabled;
 		this.defaultRequestProperties = defaultRequestProperties;
 		this.requestProperties = new RequestProperties();
-		this.keepPostFor302Redirects = keepPostFor302Redirects;
 		this.userAgent = userAgent;
 		this.requestNumber = 0;
 	}
@@ -108,7 +92,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 	@Override
 	public Map<String, List<String>> getResponseHeaders() {
 		if (connection == null) return ImmutableMap.of();
-		// HttpURLConnection keeps the status line under a null key, Media3 doesn't expect one
 		return Maps.filterKeys(connection.getHeaderFields(), Predicates.notNull());
 	}
 
@@ -237,48 +220,14 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 	@NonNull
 	private HttpURLConnection makeConnection(@NonNull DataSpec dataSpecToUse) throws IOException {
 		URL url = new URL(dataSpecToUse.uri.toString());
-		@HttpMethod int httpMethod = dataSpecToUse.httpMethod;
 		long position = dataSpecToUse.position;
 		long length = dataSpecToUse.length;
 		boolean allowGzip = dataSpecToUse.isFlagSet(DataSpec.FLAG_ALLOW_GZIP);
-
-		if (!allowCrossProtocolRedirects && !keepPostFor302Redirects)
-			return makeConnection(url, position, length, allowGzip, true, dataSpecToUse.httpRequestHeaders);
-
-		// follow redirects by hand so POST and ranges survive
-		int redirectCount = 0;
-		while (redirectCount++ <= MAX_REDIRECTS) {
-			HttpURLConnection connection = makeConnection(url, position, length, allowGzip, false, dataSpecToUse.httpRequestHeaders);
-			int code = connection.getResponseCode();
-			String location = connection.getHeaderField(HttpHeaders.LOCATION);
-
-			if ((httpMethod == DataSpec.HTTP_METHOD_GET || httpMethod == DataSpec.HTTP_METHOD_HEAD)
-							&& (code == HttpURLConnection.HTTP_MULT_CHOICE
-							|| code == HttpURLConnection.HTTP_MOVED_PERM
-							|| code == HttpURLConnection.HTTP_MOVED_TEMP
-							|| code == HttpURLConnection.HTTP_SEE_OTHER
-							|| code == HTTP_STATUS_TEMPORARY_REDIRECT
-							|| code == HTTP_STATUS_PERMANENT_REDIRECT)) {
-				connection.disconnect();
-				url = handleRedirect(url, location, dataSpecToUse);
-			} else if (httpMethod == DataSpec.HTTP_METHOD_POST
-							&& (code == HttpURLConnection.HTTP_MULT_CHOICE
-							|| code == HttpURLConnection.HTTP_MOVED_PERM
-							|| code == HttpURLConnection.HTTP_MOVED_TEMP
-							|| code == HttpURLConnection.HTTP_SEE_OTHER)) {
-				connection.disconnect();
-				if (!(keepPostFor302Redirects && code == HttpURLConnection.HTTP_MOVED_TEMP)) {
-					httpMethod = DataSpec.HTTP_METHOD_GET;
-				}
-				url = handleRedirect(url, location, dataSpecToUse);
-			} else return connection;
-		}
-
-		throw new HttpDataSourceException(new NoRouteToHostException("Too many redirects: " + redirectCount), dataSpecToUse, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, HttpDataSourceException.TYPE_OPEN);
+		return makeConnection(url, position, length, allowGzip, dataSpecToUse.httpRequestHeaders);
 	}
 
 	@NonNull
-	private HttpURLConnection makeConnection(@NonNull URL url, long position, long length, boolean allowGzip, boolean followRedirects, final Map<String, String> requestParameters) throws IOException {
+	private HttpURLConnection makeConnection(@NonNull URL url, long position, long length, boolean allowGzip, final Map<String, String> requestParameters) throws IOException {
 		boolean isVideoPlaybackUrl = YoutubeRequests.isVideoPlayback(url.getPath());
 		String requestUrl = YoutubeRequests.requestUrl(url.toString(), isVideoPlaybackUrl, rangeParameterEnabled,
 						position, length, rnParameterEnabled ? () -> requestNumber++ : null);
@@ -303,7 +252,7 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
 		conn.setRequestProperty(HttpHeaders.TE, "trailers");
 		conn.setRequestProperty(HttpHeaders.ACCEPT_ENCODING, allowGzip ? "gzip" : "identity");
-		conn.setInstanceFollowRedirects(followRedirects);
+		conn.setInstanceFollowRedirects(true);
 		if (isVideoPlaybackUrl) {
 			conn.setRequestMethod("POST");
 			conn.setDoOutput(true);
@@ -316,18 +265,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 			conn.connect();
 		}
 		return conn;
-	}
-
-	@NonNull
-	private URL handleRedirect(URL originalUrl, @Nullable String location, DataSpec dataSpecToHandleRedirect) throws HttpDataSourceException {
-		if (location == null)
-			throw new HttpDataSourceException("Null location redirect", dataSpecToHandleRedirect, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, HttpDataSourceException.TYPE_OPEN);
-
-		try {
-			return new URL(originalUrl, location);
-		} catch (MalformedURLException e) {
-			throw new HttpDataSourceException(e, dataSpecToHandleRedirect, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, HttpDataSourceException.TYPE_OPEN);
-		}
 	}
 
 	private void skipFully(long bytesToSkip, DataSpec dataSpec) throws IOException {
@@ -378,8 +315,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
 	public static final class Factory implements HttpDataSource.Factory {
 		private final RequestProperties defaultRequestProperties;
-		private final boolean allowCrossProtocolRedirects;
-		private final boolean keepPostFor302Redirects;
 		private final String userAgent;
 		private boolean rangeParameterEnabled;
 		private boolean rnParameterEnabled;
@@ -392,8 +327,6 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 			defaultRequestProperties = new RequestProperties();
 			connectTimeoutMs = DEFAULT_CONNECT_TIMEOUT_MILLIS;
 			readTimeoutMs = DEFAULT_READ_TIMEOUT_MILLIS;
-			allowCrossProtocolRedirects = false;
-			keepPostFor302Redirects = false;
 			rangeParameterEnabled = false;
 			rnParameterEnabled = false;
 		}
@@ -428,7 +361,7 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 		@NonNull
 		@Override
 		public YoutubeHttpDataSource createDataSource() {
-			return new YoutubeHttpDataSource(connectTimeoutMs, readTimeoutMs, allowCrossProtocolRedirects, rangeParameterEnabled, rnParameterEnabled, defaultRequestProperties, keepPostFor302Redirects, userAgent);
+			return new YoutubeHttpDataSource(connectTimeoutMs, readTimeoutMs, rangeParameterEnabled, rnParameterEnabled, defaultRequestProperties, userAgent);
 		}
 	}
 }

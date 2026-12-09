@@ -24,35 +24,19 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/**
- * Navigation between list screens and the watch screen. Leaving the watch screen sends the video
- * to the mini player.
- */
 @UnstableApi
 public class TabManager {
 	private static final int MAX_WATCH_BACK = 50;
 
-	/** Gets navigation changes. */
 	public interface Host {
-		/**
-		 * @param url video on the watch screen, null when closed
-		 * @param visible watch screen in front; false when minimized or closed
-		 */
 		void onWatchChanged(@Nullable String url, boolean visible);
 
-		/** Link to Home, Subscriptions, search or History. */
 		void onNativeRequested(@NonNull String pageClass);
 
-		/** Shows a channel or playlist page. */
 		void onNativePage(@NonNull PageSource.Kind kind, @NonNull String url);
 	}
 
-	/** Result of a playlist step. */
 	public interface PlaylistStep {
-		/**
-		 * @param url video to play, or null
-		 * @param end no more videos that way
-		 */
 		void onResult(@Nullable String url, boolean end);
 	}
 
@@ -66,14 +50,11 @@ public class TabManager {
 	private final Deque<String> watchBack = new ArrayDeque<>();
 	@Nullable
 	private Host host;
-	/** Watch screen video, null when closed. */
 	@Nullable
 	private String watchUrl;
 	private boolean watchVisible;
-	/** Video whose suggestions {@link #upNext} are. */
 	@Nullable
 	private String upNextFor;
-	/** What the watch screen shows under "Up next"; autoplay plays the first. */
 	@NonNull
 	private List<FeedItem> upNext = List.of();
 
@@ -87,13 +68,11 @@ public class TabManager {
 		this.host = host;
 	}
 
-	/** The watch screen's suggestions for {@code videoId}, first one first. Main thread. */
 	public void setUpNext(@Nullable String videoId, @NonNull List<FeedItem> items) {
 		upNextFor = videoId;
 		upNext = List.copyOf(items);
 	}
 
-	/** What the watch screen shows as up next after {@code videoId}; empty if it shows nothing for it. */
 	@NonNull
 	public List<FeedItem> upNext(@Nullable String videoId) {
 		return videoId != null && videoId.equals(upNextFor) ? upNext : List.of();
@@ -114,21 +93,22 @@ public class TabManager {
 		if (current != null) current.onWatchChanged(watchUrl, watchVisible);
 	}
 
-	/** Opens a YouTube URL on the right screen. Anything else is ignored. */
-	public void openTab(@NonNull String url, @Nullable String tag) {
+	public boolean openTab(@NonNull String url, @Nullable String tag) {
 		String targetTag = tag != null ? tag : UrlUtils.getPageClass(url);
 		if (isNativePage(targetTag) || "searching".equals(targetTag)) {
 			Host current = host;
 			String request = "searching".equals(targetTag) ? "searching:" + UrlUtils.getQueryParameter(url, "search_query") : targetTag;
 			if (current != null) current.onNativeRequested(request);
-			return;
+			return true;
 		}
 		if (Constant.PAGE_WATCH.equals(targetTag)) {
 			openWatch(url);
-			return;
+			return true;
 		}
 		PageSource.Kind kind = nativePageKind(url);
-		if (kind != null) openNativePage(kind, url);
+		if (kind == null) return false;
+		openNativePage(kind, url);
+		return true;
 	}
 
 	@Nullable
@@ -138,14 +118,12 @@ public class TabManager {
 		return null;
 	}
 
-	/** Shows a channel or playlist; a playing video gets minimized. */
 	public void openNativePage(@NonNull PageSource.Kind kind, @NonNull String url) {
 		leaveWatch();
 		Host current = host;
 		if (current != null) current.onNativePage(kind, url);
 	}
 
-	/** Brings the watch screen to the front and plays. */
 	public void openWatch(@NonNull String url) {
 		TestTubePlayer testtubePlayer = testtubePlayer();
 		if (testtubePlayer.isInMiniPlayer()) {
@@ -156,20 +134,14 @@ public class TabManager {
 		navigateWatch(url, true);
 	}
 
-	/** Plays on the watch screen wherever it is (front or mini player). */
 	public void playInWatch(@NonNull String url) {
 		navigateWatch(url, true);
 	}
 
-	/** Jumps the playing video to a time (a time tapped in its comments). */
 	public void seekWatch(@NonNull String videoId, long positionMs) {
 		testtubePlayer().seekTo(videoId, positionMs);
 	}
 
-	/**
-	 * Replaces the watch screen's link without a Back step (a SoundCloud preview playing from
-	 * YouTube instead).
-	 */
 	public void replaceWatch(@NonNull String url) {
 		navigateWatch(url, false);
 	}
@@ -186,7 +158,6 @@ public class TabManager {
 		notifyWatch();
 	}
 
-	/** Leaves the watch screen, a playing video gets minimized. */
 	public void showNative() {
 		leaveWatch();
 	}
@@ -220,7 +191,6 @@ public class TabManager {
 		return list == null || list.isBlank() ? null : list;
 	}
 
-	/** Loads the current video's playlist. */
 	public void loadPlaylist(@NonNull Consumer<PlaylistSource.Playlist> callback) {
 		String url = watchUrl;
 		String listId = playlistId(url);
@@ -234,7 +204,6 @@ public class TabManager {
 		}));
 	}
 
-	/** Next (+1), previous (-1) or random (0) playlist video. */
 	public void playlistStep(int offset, @NonNull PlaylistStep callback) {
 		String currentId = YoutubeExtractor.getVideoId(watchUrl);
 		loadPlaylist(playlist -> {
@@ -267,11 +236,6 @@ public class TabManager {
 		});
 	}
 
-	/**
-	 * Back like a browser: replays the previous video; with none left the video stops and the
-	 * screen it came from shows. Swiping the player down is what minimizes.
-	 * @return false if the watch screen isn't open
-	 */
 	public boolean goBack() {
 		if (!watchVisible) return false;
 		if (canGoBackInWatch()) {
@@ -282,15 +246,10 @@ public class TabManager {
 		return true;
 	}
 
-	/** Watch screen in front with a video that can be minimized. */
 	public boolean canMinimizeWatch() {
 		return watchVisible && testtubePlayer().canSuspendWatch();
 	}
 
-	/**
-	 * Minimizes the playing video.
-	 * @return false if the watch screen isn't in front or nothing can play
-	 */
 	public boolean minimizeWatch() {
 		if (!canMinimizeWatch()) return false;
 		TestTubePlayer testtubePlayer = testtubePlayer();
@@ -311,14 +270,12 @@ public class TabManager {
 	}
 
 	private void onMiniPlayerClosed() {
-		// player already stopped itself
 		watchUrl = null;
 		watchVisible = false;
 		watchBack.clear();
 		notifyWatch();
 	}
 
-	/** Stops the video and closes the watch screen. */
 	public void closeWatch() {
 		boolean wasOpen = watchUrl != null;
 		watchUrl = null;

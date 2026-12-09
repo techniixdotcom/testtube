@@ -7,7 +7,6 @@
     android:paddingHorizontal="12dp"
     android:paddingTop="6dp"
     android:paddingBottom="4dp">
-
     <View
         android:layout_width="40dp"
         android:layout_height="4dp"
@@ -15,13 +14,11 @@
         android:layout_marginBottom="6dp"
         android:background="@drawable/bg_bottom_sheet_indicator"
         android:importantForAccessibility="no" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -30,7 +27,6 @@
             android:textColor="?attr/colorOnSurface"
             android:textSize="20sp"
             android:textStyle="bold" />
-
         <ImageButton
             android:id="@+id/btn_queue_close"
             android:layout_width="36dp"
@@ -48,13 +44,11 @@
         android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-
             <ImageButton
                 android:id="@+id/btn_queue_download"
                 android:layout_width="40dp"
@@ -69,7 +63,6 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_download"
                 app:tint="?attr/colorOnSurface" />
-
             <ImageButton
                 android:id="@+id/btn_queue_order"
                 android:layout_width="40dp"
@@ -85,7 +78,6 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_playback_end_next"
                 app:tint="?attr/colorOnSurface" />
-
             <ImageButton
                 android:id="@+id/btn_queue_clear"
                 android:layout_width="40dp"
@@ -109,7 +101,6 @@
         android:layout_height="1dp"
         android:layout_marginTop="4dp"
         android:background="?attr/colorOutlineVariant" />
-
     <TextView
         android:id="@+id/queue_empty"
         android:layout_width="match_parent"
@@ -119,7 +110,6 @@
         android:text="@string/no_queue_items"
         android:textSize="15sp"
         android:visibility="gone" />
-
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/queue_items_recycler"
         android:layout_width="match_parent"
@@ -129,5 +119,4 @@
         android:clipToPadding="false"
         android:nestedScrollingEnabled="true"
         android:overScrollMode="never" />
-
 </LinearLayout>

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Overrides Material's so the bottom bar can be lower than 80dp -->
     <dimen name="m3_bottom_nav_min_height">0dp</dimen>
 </resources>

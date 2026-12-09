@@ -6,7 +6,6 @@
     android:paddingTop="8dp"
     android:paddingEnd="24dp"
     android:paddingBottom="8dp">
-
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/checkbox_delete_file"
         android:layout_width="match_parent"
@@ -15,5 +14,4 @@
         android:minHeight="48dp"
         android:text="@string/delete_local_file"
         android:textAppearance="?attr/textAppearanceBodyLarge" />
-
 </FrameLayout>

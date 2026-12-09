@@ -23,17 +23,10 @@ import com.testtube.app.player.controller.Controller;
 import com.testtube.app.player.engine.Engine;
 import com.testtube.app.util.ViewUtils;
 
-/**
- * Tap toggles the controls. Everything else follows the gesture settings ({@link AppSettings}).
- * Default: double tap skips 10 s (middle plays/pauses), sideways seeks, down drags the video to
- * minimize, up goes fullscreen. Custom gestures can make each half do brightness, volume or
- * nothing. Fullscreen always does brightness (left) and volume (right).
- */
 @UnstableApi
 public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListener {
 	private static final int AUTO_HIDE_DELAY_MS = 200;
 	private static final int SEEK_WINDOW_MS = 600;
-	/** Fully dark leaves nothing to see the next swipe on. */
 	private static final float MIN_BRIGHTNESS = 0.01f;
 
 	private final Activity activity;
@@ -55,7 +48,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 	private Runnable longPressAction;
 	@Nullable
 	private WatchDrag watchDrag;
-	/** Finger is dragging the video; moves go to {@link #onDragTouch} instead of the detector. */
 	private boolean dragging;
 	private float dragStartY;
 	@Nullable
@@ -100,10 +92,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 		return dragging;
 	}
 
-	/**
-	 * Follows the finger once a drag started. Screen coordinates because the video moves and shrinks
-	 * under the finger.
-	 */
 	public void onDragTouch(@NonNull MotionEvent ev) {
 		WatchDrag drag = watchDrag;
 		if (drag == null) {
@@ -140,7 +128,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 		}
 	}
 
-	/** Long press opens the same menu as the lists. */
 	public void setLongPressAction(@Nullable Runnable action) {
 		this.longPressAction = action;
 	}
@@ -297,10 +284,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 		}
 	}
 
-	/**
-	 * What a vertical swipe does on the half it started on. Fullscreen is always brightness (left)
-	 * and volume (right); Back or the corner button leave fullscreen.
-	 */
 	@NonNull
 	private GestureMode verticalMode(@NonNull MotionEvent start) {
 		boolean left = start.getX() < playerView.getWidth() / 2f;
@@ -327,7 +310,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 		}
 	}
 
-	/** Fraction of player height swiped up since the start (negative going down). */
 	private float swipedUp(@NonNull MotionEvent e1, @NonNull MotionEvent e2) {
 		float height = playerView.getHeight();
 		return height <= 0f ? 0f : (e1.getY() - e2.getY()) / height;
@@ -366,7 +348,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 		}
 	}
 
-	/** Hands brightness back to the system (minimized or closed). */
 	public void resetBrightness() {
 		Window window = activity.getWindow();
 		WindowManager.LayoutParams params = window.getAttributes();
@@ -382,7 +363,6 @@ public class PlayerGestureListener extends GestureDetector.SimpleOnGestureListen
 
 	private enum GestureMode {
 		NONE,
-		/** Swipe with its gesture off: swallowed until the finger lifts. */
 		IGNORED,
 		SEEK,
 		MINIMIZE,

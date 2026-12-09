@@ -24,13 +24,11 @@ public final class ViewUtils {
 	private static final float ALPHA_VISIBLE = 1.0f;
 	private static final float ALPHA_INVISIBLE = 0.0f;
 	private static final long FADE_IN_MS = 160L;
-	/** 38%, Material's disabled opacity */
 	private static final int DISABLED_ALPHA = 97;
 
 	private ViewUtils() {
 	}
 
-	/** A colour of the current theme, like {@code R.attr.colorPrimary}. */
 	@ColorInt
 	public static int themeColor(@NonNull Context context, @AttrRes int attr) {
 		TypedValue value = new TypedValue();
@@ -38,11 +36,6 @@ public final class ViewUtils {
 		return value.data;
 	}
 
-	/**
-	 * Colours an on/off option button (Video, Audio only, Subtitles…): accent fill with on-accent
-	 * text when on, quiet grey with normal text when off, faded when disabled. Text and fill change
-	 * together so the label stays readable in both themes.
-	 */
 	public static void paintToggle(@NonNull TextView button, boolean on) {
 		Context context = button.getContext();
 		int fill = themeColor(context, on
@@ -62,11 +55,6 @@ public final class ViewUtils {
 						new int[]{ColorUtils.setAlphaComponent(color, DISABLED_ALPHA), color});
 	}
 
-	/**
-	 * Theme typeface (ttFontRegular, JetBrains Mono) in a style like
-	 * {@link Typeface#BOLD}. For text styled in code, since {@code setTypeface(null, style)} quietly
-	 * falls back to the system font. Pain in the ass.
-	 */
 	@NonNull
 	public static Typeface appTypeface(@NonNull Context context, int style) {
 		Typeface family = null;
@@ -76,7 +64,6 @@ public final class ViewUtils {
 				try {
 					family = ResourcesCompat.getFont(context, value.resourceId);
 				} catch (Resources.NotFoundException e) {
-					// unreadable bundled font, use the system one
 				}
 			} else if (value.string != null) {
 				family = Typeface.create(value.string.toString(), Typeface.NORMAL);
@@ -85,7 +72,6 @@ public final class ViewUtils {
 		return Typeface.create(family != null ? family : Typeface.DEFAULT, style);
 	}
 
-	/** Gives a TextView's compound drawables one square size. */
 	public static void sizeCompoundDrawables(@NonNull TextView view, float sizeDp) {
 		int size = dpToPx(view.getContext(), sizeDp);
 		Drawable[] drawables = view.getCompoundDrawablesRelative();
@@ -95,17 +81,12 @@ public final class ViewUtils {
 		view.setCompoundDrawablesRelative(drawables[0], drawables[1], drawables[2], drawables[3]);
 	}
 
-	/** Short fade-in for a view that was just swapped in, so screens don't pop. */
 	public static void fadeIn(@NonNull View view) {
 		view.animate().cancel();
 		view.setAlpha(ALPHA_INVISIBLE);
 		view.animate().alpha(ALPHA_VISIBLE).setDuration(FADE_IN_MS).start();
 	}
 
-	/**
-	 * Adds a touch to {@code tracker} (made if null) in screen coordinates, so speeds stay right
-	 * while the view under the finger moves.
-	 */
 	@NonNull
 	public static VelocityTracker trackOnScreen(@Nullable VelocityTracker tracker, @NonNull MotionEvent event) {
 		VelocityTracker out = tracker != null ? tracker : VelocityTracker.obtain();

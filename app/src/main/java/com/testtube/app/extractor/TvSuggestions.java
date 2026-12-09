@@ -29,13 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * A video's suggestions as YouTube's TV app gets them: one shelf about the video itself, asked
- * for signed out so the account's history doesn't steer it. Null whenever YouTube gives nothing,
- * so callers fall back to the web suggestions.
- */
 final class TvSuggestions {
-	/** InnerTube's id for TVHTML5; requests with it get no browser cookies (DownloaderImpl). */
 	static final String CLIENT_ID = "7";
 	private static final String CLIENT_NAME = "TVHTML5";
 	private static final String CLIENT_VERSION = "7.20260901.15.00";
@@ -46,9 +40,7 @@ final class TvSuggestions {
 	private static final String ORIGIN = "https://www.youtube.com";
 	private static final String REFERER = ORIGIN + "/tv";
 	private static final String URL = YoutubeParsingHelper.YOUTUBEI_V1_URL + "next?prettyPrint=false";
-	/** Marks our continuation tokens apart from the web ones. */
 	private static final String TOKEN_PREFIX = "tv:";
-	/** After this many misses in a row, the TV client rests (YouTube may have retired its version). */
 	private static final int MISSES_BEFORE_REST = 3;
 	private static final long REST_MS = 60L * 60L * 1000L;
 	private static final String TAG = "TvSuggestions";
@@ -63,7 +55,6 @@ final class TvSuggestions {
 		return continuation != null && continuation.startsWith(TOKEN_PREFIX);
 	}
 
-	/** The video's suggestion shelf with its autoplay pick first; null if there's none to show. */
 	@Nullable
 	static FeedClient.FeedPage first(@NonNull String videoId, boolean signedIn)
 					throws InterruptedIOException, ReCaptchaException {
@@ -77,22 +68,10 @@ final class TvSuggestions {
 			return null;
 		}
 		misses.set(0);
-		String autoplay = TvNext.autoplayId(response);
-		if (autoplay != null) {
-			for (int i = 1; i < items.size(); i++) {
-				if (autoplay.equals(items.get(i).videoId())) {
-					items.add(0, items.remove(i));
-					break;
-				}
-			}
-		}
+		FeedClient.moveFirst(items, TvNext.autoplayId(response));
 		return new FeedClient.FeedPage(items, token(page.continuation()), signedIn);
 	}
 
-	/**
-	 * More of the shelf.
-	 * @param continuation a token from {@link #first} or an earlier page ({@link #isToken})
-	 */
 	@NonNull
 	static FeedClient.FeedPage more(@NonNull String videoId, @NonNull String continuation, boolean signedIn)
 					throws IOException, ExtractionException {
@@ -115,7 +94,6 @@ final class TvSuggestions {
 		}
 	}
 
-	/** The response, or null if YouTube refused or answered something unreadable. */
 	@Nullable
 	private static JsonObject post(@NonNull String key, @NonNull String value)
 					throws InterruptedIOException, ReCaptchaException {
@@ -162,7 +140,6 @@ final class TvSuggestions {
 							JsonWriter.string(body).getBytes(StandardCharsets.UTF_8), localization);
 			return JsonUtils.toJsonObject(YoutubeParsingHelper.getValidJsonResponseBody(response));
 		} catch (InterruptedIOException | ReCaptchaException e) {
-			// cancelled, or YouTube wants us slower: the web request wouldn't fare better
 			throw e;
 		} catch (IOException | ExtractionException | RuntimeException e) {
 			Log.w(TAG, "TV suggestions failed", e);
@@ -176,7 +153,6 @@ final class TvSuggestions {
 		List<FeedItem> out = new ArrayList<>();
 		for (TvNext.Tile tile : tiles) {
 			long views = views(tile.viewsText());
-			// no duration, not live, no views, no date: promo, not a video (as FeedWalker)
 			if (tile.durationSeconds() <= 0 && !tile.live() && views < 0 && tile.published() == null) continue;
 			String channelUrl = tile.channelId() == null ? null : Constant.HOME_URL + "/channel/" + tile.channelId();
 			out.add(new FeedItem(FeedItem.Kind.VIDEO, FeedClient.watchUrl(tile.videoId()), tile.videoId(),

@@ -7,14 +7,12 @@
     android:paddingStart="12dp"
     android:paddingTop="8dp"
     android:paddingEnd="12dp">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/page_banner_frame"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="16dp"
         android:visibility="gone">
-
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/page_banner"
             android:layout_width="0dp"
@@ -34,7 +32,6 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/page_avatar"
             android:layout_width="72dp"
@@ -45,13 +42,11 @@
             android:scaleType="centerCrop"
             android:src="@drawable/bg_avatar_placeholder"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.TestTube.Circle" />
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
-
             <TextView
                 android:id="@+id/page_title"
                 android:layout_width="wrap_content"
@@ -62,7 +57,6 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="22sp"
                 android:textStyle="bold" />
-
             <TextView
                 android:id="@+id/page_handle"
                 android:layout_width="match_parent"
@@ -73,7 +67,6 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="14sp"
                 android:visibility="gone" />
-
             <TextView
                 android:id="@+id/page_subtitle"
                 android:layout_width="match_parent"
@@ -96,7 +89,6 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textColorLink="?attr/colorPrimary"
         android:textSize="14sp" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/page_follow"
         android:layout_width="match_parent"
@@ -110,7 +102,6 @@
         android:textStyle="bold"
         android:visibility="gone"
         app:cornerRadius="24dp" />
-
     <com.google.android.material.button.MaterialButton
         android:id="@+id/page_play_all"
         android:layout_width="match_parent"
@@ -119,7 +110,6 @@
         android:layout_marginBottom="12dp"
         android:text="@string/page_play_all"
         app:icon="@drawable/ic_play" />
-
     <LinearLayout
         android:id="@+id/page_tabs_frame"
         android:layout_width="match_parent"
@@ -129,14 +119,12 @@
         android:layout_marginEnd="-12dp"
         android:orientation="vertical"
         android:visibility="gone">
-
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/page_tabs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:tabGravity="start"
             app:tabMode="scrollable" />
-
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"

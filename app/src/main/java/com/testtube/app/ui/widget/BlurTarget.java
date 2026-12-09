@@ -12,17 +12,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
-/**
- * A screen the frosted glass (GlassBackground) can blur. On 12+ the children go into our own
- * RenderNode, drawn here as usual and again, blurred, by the glass. Nothing gets copied: change a
- * child and both show it. Older Android just draws normally and the glass is solid.
- * <p>
- * Don't put the glass inside its own target or it blurs itself and the whole thing goes to hell.
- */
 public class BlurTarget extends FrameLayout {
 	@Nullable
 	private Content content;
-	/** Children recorded into the node at least once. */
 	private boolean recorded;
 
 	public BlurTarget(@NonNull Context context) {
@@ -56,12 +48,10 @@ public class BlurTarget extends FrameLayout {
 		super.dispatchDraw(canvas);
 	}
 
-	/** Children recorded for the glass (12+, after the first frame). */
 	boolean hasContent() {
 		return recorded;
 	}
 
-	/** Recorded children, or null before the first hardware frame and below 12. */
 	@Nullable
 	@RequiresApi(Build.VERSION_CODES.S)
 	RenderNode contentNode() {

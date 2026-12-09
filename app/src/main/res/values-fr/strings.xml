@@ -20,7 +20,6 @@
     <string name="segments">Segments</string>
     <string name="pip">Image dans l\'image</string>
     <string name="reset">Réinitialiser</string>
-    <string name="player_quality_auto">Auto</string>
     <string name="action_fullscreen">Plein écran</string>
     <string name="lock_screen">Verrouiller l\'écran</string>
     <string name="unlock_screen">Déverrouiller l\'écran</string>
@@ -339,7 +338,6 @@
     <string name="watch_tab_chat">Chat</string>
     <string name="watch_tab_comments">Commentaires</string>
     <string name="watch_tab_description">Description</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">Bibliothèque</string>
     <string name="library_history">Historique</string>
     <string name="library_downloads">Téléchargements</string>
@@ -365,7 +363,6 @@
     <string name="merging_file">Fusion : %1$s</string>
     <string name="download_finalizing">Finalisation du fichier…</string>
     <string name="download_finished">Téléchargement terminé</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">Impossible de lire cette vidéo</string>
     <string name="failure_details">Détails</string>
     <string name="failure_retry">Réessayer</string>
@@ -383,7 +380,6 @@
     <string name="failure_unsupported">Ce type de vidéo n\'est pas pris en charge (par exemple un contenu payant ou réservé à Premium).</string>
     <string name="failure_unavailable">Cette vidéo n\'est pas disponible. Elle a peut-être été supprimée.</string>
     <string name="failure_other">Un problème est survenu lors du chargement de cette vidéo. Réessayez, ou appuyez sur Détails pour voir ce qui s\'est passé.</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">Réduire vers</string>
     <string name="setting_minimize_summary">Barre du bas ou fenêtre flottante</string>
     <string name="minimize_bottom_bar">Barre du bas</string>
@@ -404,7 +400,6 @@
     <string name="gesture_play_pause">Lecture / pause</string>
     <string name="floating_window">Vidéo flottante. Faites-la glisser pour la déplacer, appuyez pour les commandes, appuyez deux fois pour l\'agrandir.</string>
     <string name="floating_expand">Agrandir la vidéo</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">Taille du cache</string>
     <string name="setting_cache_size_summary">Plus de cache, démarrage plus rapide</string>
     <string name="setting_clear_cache">Vider le cache</string>
@@ -426,7 +421,15 @@
     <string name="clear_cache_confirm">Supprimer %1$s de vidéo, d\'images et de données web enregistrées, ainsi que l\'historique et la file d\'attente ? Les téléchargements, les playlists, votre connexion et les paramètres sont conservés.</string>
     <string name="clear_cache_breakdown">Vidéo %1$s, images %2$s, autres %3$s.</string>
     <string name="cache_cleared">Cache vidé</string>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
+    <string name="setting_clear_cache_summary_keep_history">Vidéo, images et données web</string>
+    <string name="setting_clear_history_too">Effacer aussi l\'historique et la file d\'attente</string>
+    <string name="setting_clear_history_too_summary">Quand le cache est vidé, à la main ou à la fermeture</string>
+    <string name="clear_cache_confirm_keep_history">Supprimer %1$s de vidéo, d\'images et de données web enregistrées ? L\'historique, la file d\'attente, les téléchargements, les playlists, votre connexion et les paramètres sont conservés.</string>
+    <string name="settings_section_data">Données de l\'application</string>
+    <string name="setting_reset_app">Réinitialiser l\'application</string>
+    <string name="setting_reset_app_summary">Efface tout, comme après une nouvelle installation</string>
+    <string name="reset_app_confirm">Effacer toutes les données de TestTube ? Les paramètres, votre connexion, les chaînes suivies et bloquées, les playlists, l\'historique, la file d\'attente et la liste des téléchargements sont supprimés, puis l\'application se ferme. Les fichiers téléchargés restent sur votre téléphone.</string>
+    <string name="reset_app_failed">Impossible de réinitialiser l\'application</string>
     <string name="links_prompt_title">Ouvrir les liens dans %1$s ?</string>
     <string name="links_prompt_message">Android ne laisse une app ouvrir des liens que si vous l\'autorisez. Sur l\'écran suivant, activez Ouvrir les liens compatibles, appuyez sur Ajouter et laissez tous les liens cochés : les liens qu\'on vous envoie s\'ouvriront ici plutôt que dans le navigateur.</string>
     <string name="links_prompt_open">Ouvrir les paramètres</string>
@@ -436,7 +439,6 @@
     <string name="setting_open_links_all">Tous</string>
     <string name="setting_open_links_count">%1$d sur %2$d</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">OK</string>
     <string name="action_delete">Supprimer</string>
     <string name="library_playlists">Playlists</string>

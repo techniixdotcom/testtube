@@ -15,6 +15,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 import androidx.media3.common.util.UnstableApi;
 
 import com.testtube.app.AppGraph;
@@ -41,7 +42,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DownloadService extends Service {
 	private static final String TAG = "DownloadService";
 	public static final String ACTION_DOWNLOAD_RECORD_UPDATED = "com.testtube.app.action.DOWNLOAD_RECORD_UPDATED";
-	/** Opens Library > Downloads (notification tap). */
 	public static final String ACTION_OPEN_DOWNLOADS = "OPEN_DOWNLOADS";
 	public static final String EXTRA_TASK_ID = "extra_task_id";
 	private static final String CHANNEL_ID = "download_channel";
@@ -101,8 +101,19 @@ public class DownloadService extends Service {
 		return new DownloadBinder();
 	}
 
-	public void download(@NonNull List<Task> tasks) {
+	@Override
+	public int onStartCommand(@Nullable Intent intent, int flags, int startId) {
+		if (activeIds.isEmpty()) stopSelf();
+		return START_NOT_STICKY;
+	}
+
+	public synchronized void download(@NonNull List<Task> tasks) {
 		if (tasks.isEmpty()) return;
+		try {
+			ContextCompat.startForegroundService(this, new Intent(this, DownloadService.class));
+		} catch (IllegalStateException e) {
+			Log.w(TAG, "download service not started: " + e.getMessage());
+		}
 		initNotification();
 		for (Task task : tasks) {
 			startTask(task);
@@ -120,11 +131,11 @@ public class DownloadService extends Service {
 
 	private void startTask(@NonNull Task task) {
 		String taskId = task.videoId();
+		if (!activeIds.add(taskId)) return;
 		DownloadType type = inferType(task);
 		File expectedOut = expectedOutputFile(task, type);
 		long now = System.currentTimeMillis();
 
-		// record first, before callbacks start
 		DownloadRecord prev = historyRepository.findByTaskId(taskId);
 		long createdAt = prev != null ? prev.getCreatedAt() : now;
 		DownloadRecord record = new DownloadRecord();
@@ -145,7 +156,6 @@ public class DownloadService extends Service {
 		historyRepository.upsert(record);
 		broadcastRecordUpdated(taskId);
 		updateParentRecord(record.getParentId());
-		activeIds.add(taskId);
 		activeNames.put(taskId, task.fileName());
 
 		downloader.setCallback(taskId, new DownloadListener() {
@@ -163,6 +173,7 @@ public class DownloadService extends Service {
 					markRecordCompleted(taskId, outputReference, fileSize);
 					onTaskCompleted(taskId, file.getName(), true);
 				} catch (Exception e) {
+					Log.w(TAG, "could not save the download " + taskId, e);
 					updateRecordProgress(taskId, -1, -1, -1, DownloadStatus.FAILED);
 					onTaskCompleted(taskId, task.fileName(), false);
 				}
@@ -170,6 +181,7 @@ public class DownloadService extends Service {
 
 			@Override
 			public void onError(Exception error) {
+				Log.w(TAG, "download failed " + taskId, error);
 				updateRecordProgress(taskId, -1, -1, -1, DownloadStatus.FAILED);
 				onTaskCompleted(taskId, task.fileName(), false);
 			}
@@ -333,17 +345,11 @@ public class DownloadService extends Service {
 				startForeground(NOTIFICATION_ID, notificationBuilder.build());
 			}
 		} catch (IllegalStateException e) {
-			// 12+ refuses this in the background (next part of a playlist download). The open app keeps the
-			// service bound so it carries on, the notification just isn't a foreground one.
 			Log.w(TAG, "download notification not in the foreground: " + e.getMessage());
 			notificationManager.notify(NOTIFICATION_ID, notificationBuilder.build());
 		}
 	}
 
-	/**
-	 * 15+ gives dataSync 6 h a day in the foreground. When that runs out we have to step back now
-	 * or the system kills the app.
-	 */
 	@Override
 	public void onTimeout(int startId, int fgsType) {
 		stopForeground(STOP_FOREGROUND_DETACH);
@@ -391,6 +397,7 @@ public class DownloadService extends Service {
 		activeNames.remove(taskId);
 		if (activeIds.isEmpty()) {
 			finalizeNotification(fileName, success);
+			stopSelf();
 		} else {
 			updateRemainingNotification();
 		}
@@ -403,6 +410,7 @@ public class DownloadService extends Service {
 			stopForeground(STOP_FOREGROUND_REMOVE);
 			notificationManager.cancel(NOTIFICATION_ID);
 			notificationBuilder = null;
+			stopSelf();
 		} else {
 			updateRemainingNotification();
 		}

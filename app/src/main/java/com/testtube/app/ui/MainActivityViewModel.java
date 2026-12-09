@@ -14,9 +14,7 @@ import com.testtube.app.player.queue.QueueItem;
 import com.testtube.app.player.queue.QueueRepository;
 import com.testtube.app.player.queue.QueueState;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public final class MainActivityViewModel extends ViewModel {
 	@NonNull
@@ -64,23 +62,7 @@ public final class MainActivityViewModel extends ViewModel {
 	}
 
 	public void moveQueue(@NonNull List<QueueItem> order) {
-		List<QueueItem> items = new ArrayList<>(queueRepository.getItems());
-		for (int to = 0; to < order.size(); to++) {
-			String videoId = order.get(to).getVideoId();
-			if (videoId == null) continue;
-			int from = -1;
-			for (int i = 0; i < items.size(); i++) {
-				if (Objects.equals(videoId, items.get(i).getVideoId())) {
-					from = i;
-					break;
-				}
-			}
-			if (from < 0 || from == to) continue;
-			if (queueRepository.move(from, to)) {
-				QueueItem item = items.remove(from);
-				items.add(to, item);
-			}
-		}
+		queueRepository.reorder(order);
 	}
 
 	private void publish() {

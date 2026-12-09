@@ -1,6 +1,5 @@
 package com.testtube.app.player.queue;
 
-/** Which next/previous buttons work right now. */
 public record QueueNav(boolean next,
                        boolean queuePrev,
                        boolean prev) {

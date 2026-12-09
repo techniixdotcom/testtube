@@ -79,13 +79,15 @@ public final class PlaylistDownloadDialog {
 	@Nullable
 	private AlertDialog dialog;
 	@Nullable
-	private Button videoButton;	private final ServiceConnection connection = new ServiceConnection() {
+	private Button videoButton;
+
+	private final ServiceConnection connection = new ServiceConnection() {
 		@Override
 		public void onServiceConnected(ComponentName name, IBinder service) {
 			final DownloadService.DownloadBinder binder = (DownloadService.DownloadBinder) service;
 			downloadService = binder.getService();
 			isBound = true;
-			if (batchReq != null && !batchRunning && !batchCanceled) {
+			if (batchReq != null && !batchRunning) {
 				startBatchPreparation(batchReq);
 				return;
 			}
@@ -132,12 +134,9 @@ public final class PlaylistDownloadDialog {
 	@Nullable
 	private String playlistTitle;
 	@Nullable
-	private String terminalLoadMessage;
-	@Nullable
 	private DownloadService downloadService;
 	private boolean loadingTerminal;
 	private boolean batchRunning;
-	private boolean batchCanceled;
 	private boolean backgroundBatch;
 	private boolean resourcesDisposed;
 	private boolean bindingRequested;
@@ -378,8 +377,6 @@ public final class PlaylistDownloadDialog {
 		dialog.show();
 		AlertDialog activeDialog = dialog;
 		if (activeDialog != null) {
-			// keep the custom view and any scroll wrapper filling the dialog so weighted content pushes
-			// the buttons down
 			View parent = (View) dialogView.getParent();
 			while (parent != null) {
 				if (parent instanceof ScrollView) {
@@ -427,7 +424,6 @@ public final class PlaylistDownloadDialog {
 		items.clear();
 		items.addAll(seededItems);
 		loadingTerminal = true;
-		terminalLoadMessage = null;
 		refreshItems();
 		updateSelectionSummary();
 		updateStatusText();
@@ -438,11 +434,9 @@ public final class PlaylistDownloadDialog {
 		if (resourcesDisposed) return;
 		batchReq = null;
 		batchRunning = true;
-		batchCanceled = false;
 		parentRecord = batchRequest.parent;
 		batchPreparedCount = 0;
 		batchTotalCount = batchRequest.selectedIndexes.size();
-		// a whole playlist is a lot of videos, pace it as background work
 		batchExtractionSession = new ExtractionSession().setBackground(true);
 		lockUiForBatch(true);
 		updateStatusText();
@@ -464,7 +458,7 @@ public final class PlaylistDownloadDialog {
 		if (batchRequest.config.thumbnailEnabled()) requestedOutputs++;
 
 		for (int playlistIndex : batchRequest.selectedIndexes) {
-			if (batchCanceled || resourcesDisposed) break;
+			if (resourcesDisposed) break;
 			postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.PREPARING, null);
 			PlaylistDownloadItem item = findItem(playlistIndex);
 			if (item == null) continue;
@@ -472,7 +466,7 @@ public final class PlaylistDownloadDialog {
 				PlaybackDetails playbackDetails = youtubeExtractor.getInfo(
 								item.getVideoUrl(),
 								batchExtractionSession).get();
-				if (batchCanceled || resourcesDisposed) break;
+				if (resourcesDisposed) break;
 				List<Task> tasks = taskFactory.buildPlaylistTasksForItem(
 								playbackDetails,
 								batchRequest.config,
@@ -501,17 +495,15 @@ public final class PlaylistDownloadDialog {
 				}
 				processedIndexes.add(playlistIndex);
 			} catch (Exception e) {
-				// one video failing (removed, private, age limit) fails its row, not the whole batch
 				Throwable cause = e instanceof ExecutionException && e.getCause() != null ? e.getCause() : e;
 				boolean interrupted = cause instanceof InterruptedException || cause instanceof InterruptedIOException;
 				if (interrupted) Thread.currentThread().interrupt();
-				if (interrupted && (batchCanceled || resourcesDisposed)) {
+				if (interrupted && resourcesDisposed) {
 					postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.CANCELED, null);
 					processedIndexes.add(playlistIndex);
 					break;
 				}
 				failedRows++;
-				// same translated reason the player gives
 				postRowBatchStatus(playlistIndex, PlaylistDownloadItem.BatchResultStatus.FAILED,
 								interrupted ? null : context.getString(Failure.of(e).message));
 				processedIndexes.add(playlistIndex);
@@ -524,7 +516,7 @@ public final class PlaylistDownloadDialog {
 			}
 		}
 
-		boolean canceled = batchCanceled || resourcesDisposed;
+		boolean canceled = resourcesDisposed;
 		if (canceled) {
 			for (int playlistIndex : batchRequest.selectedIndexes) {
 				if (processedIndexes.contains(playlistIndex)) continue;
@@ -541,7 +533,6 @@ public final class PlaylistDownloadDialog {
 				batchExtractionSession = null;
 			}
 			batchRunning = false;
-			batchCanceled = false;
 			batchPreparedCount = batchTotalCount;
 			lockUiForBatch(false);
 			updateStatusText();
@@ -609,9 +600,7 @@ public final class PlaylistDownloadDialog {
 			return;
 		}
 		if (items.isEmpty()) {
-			summaryView.setText(terminalLoadMessage == null
-							? context.getString(R.string.playlist_download_empty)
-							: terminalLoadMessage);
+			summaryView.setText(R.string.playlist_download_empty);
 			return;
 		}
 		summaryView.setText(context.getString(
@@ -752,4 +741,3 @@ public final class PlaylistDownloadDialog {
 	                            @NonNull DownloadRecord parent) {
 	}
 }
-

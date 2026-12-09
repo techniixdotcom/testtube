@@ -51,22 +51,12 @@ import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import javax.xml.parsers.ParserConfigurationException;
 
-/**
- * Subscriptions for channels followed in TestTube: each channel's RSS feed (cached, with the
- * extractor as fallback) merged newest first, then older uploads page by page from channel pages.
- */
 final class ChannelFeeds {
 	private static final String TAG = "ChannelFeeds";
-	/** Max wait for channel feeds on page one; slow ones show their saved videos until next time. */
 	private static final long FEED_WAIT_MS = 9_000L;
 	private static final long FALLBACK_WAIT_MS = 8_000L;
 	private static final int MAX_FALLBACK_CHANNELS = 6;
-	/**
-	 * How long a channel's videos count as fresh, like an RSS poll interval. Survives restarts so
-	 * opening Subscriptions doesn't refetch everything.
-	 */
 	private static final long CHANNEL_CACHE_MS = 15 * 60_000L;
-	/** Older entries still show while loading or when loading fails. */
 	private static final long CHANNEL_CACHE_KEEP_MS = 7L * 24 * 60 * 60_000L;
 	private static final String CHANNEL_STORE_ID = "testtube_channel_feeds";
 	private static final long OLDER_BUDGET_MS = 25_000L;
@@ -75,12 +65,6 @@ final class ChannelFeeds {
 	private ChannelFeeds() {
 	}
 
-	/**
-	 * Latest uploads of {@code channels}, newest first; next pages go older. On page one
-	 * {@code partial} gets the whole list again each time more channels answer (worker thread).
-	 * @param continuation previous page's {@code next}, or null
-	 * @param force refetch every channel (pull to refresh) instead of using recent results
-	 */
 	@NonNull
 	static FeedPage page(@NonNull List<LocalSubscriptions.Channel> channels, @Nullable Object continuation,
 	                     boolean force, @Nullable Consumer<List<FeedItem>> partial) throws IOException {
@@ -89,11 +73,6 @@ final class ChannelFeeds {
 						: loadLocalFeed(channels, force, partial);
 	}
 
-	/**
-	 * @param time     upload time, {@link #UNKNOWN_TIME} until placed among the channel's videos
-	 * @param dateText YouTube's wording ("2 days ago") for channel page videos where the time is a
-	 *                 guess; null for feed entries, which have exact times
-	 */
 	private record RssVideo(@NonNull String id, @NonNull String title, @NonNull String author,
 	                        @NonNull String channelId, long views, long time, boolean shortForm,
 	                        @Nullable String dateText) {
@@ -104,10 +83,6 @@ final class ChannelFeeds {
 
 	private static final long UNKNOWN_TIME = Long.MIN_VALUE;
 
-	/**
-	 * Paging state per channel (ones without older uploads dropped) plus everything loaded so far.
-	 * An older page from one channel can still be newer than another's oldest, so every page resorts.
-	 */
 	private record LocalCursor(@NonNull Map<String, ChannelCursor> channels, @NonNull List<RssVideo> loaded) {
 	}
 
@@ -117,7 +92,6 @@ final class ChannelFeeds {
 	private record CachedChannel(long loadedAt, @NonNull List<RssVideo> videos) {
 	}
 
-	/** Recent results per channel so reopening Subscriptions doesn't refetch everything. */
 	private static final Map<String, CachedChannel> CHANNEL_CACHE = new ConcurrentHashMap<>();
 
 	@Nullable
@@ -149,7 +123,6 @@ final class ChannelFeeds {
 			try {
 				MMKV.mmkvWithID(CHANNEL_STORE_ID).encode(channel.id(), Json.GSON.toJson(cached));
 			} catch (RuntimeException ignored) {
-				// only a cache
 			}
 		}
 		return videos;
@@ -159,7 +132,6 @@ final class ChannelFeeds {
 	private static FeedPage loadLocalFeed(@NonNull List<LocalSubscriptions.Channel> channels, boolean force,
 	                                      @Nullable Consumer<List<FeedItem>> partial) throws IOException {
 		long start = System.currentTimeMillis();
-		// fresh videos per channel; channels that haven't answered show saved ones
 		Map<String, List<RssVideo>> fresh = new LinkedHashMap<>();
 		Map<String, List<RssVideo>> saved = new HashMap<>();
 		ExecutorCompletionService<List<RssVideo>> done = new ExecutorCompletionService<>(FEED_POOL);
@@ -170,13 +142,13 @@ final class ChannelFeeds {
 				fresh.put(channel.id(), cached.videos());
 			} else {
 				if (cached != null) saved.put(channel.id(), cached.videos());
-				pending.put(done.submit(RequestPacer.inBackground(() -> channelVideos(channel))), channel);
+				pending.put(done.submit(DownloaderImpl.inCallerSession(
+								RequestPacer.inBackground(() -> channelVideos(channel)))), channel);
 			}
 		}
 		if (partial != null && (!fresh.isEmpty() || !saved.isEmpty())) {
 			partial.accept(toFeedItems(merge(fresh, saved), MAX_LOCAL_VIDEOS));
 		}
-		// every answer updates the whole list, slow channels just slot in
 		List<LocalSubscriptions.Channel> failed = new ArrayList<>();
 		long limit = start + FEED_WAIT_MS;
 		while (!pending.isEmpty()) {
@@ -184,7 +156,6 @@ final class ChannelFeeds {
 			try {
 				Future<List<RssVideo>> first = done.poll(Math.max(0L, limit - System.currentTimeMillis()),
 								TimeUnit.MILLISECONDS);
-				// the rest keeps loading and lands in the cache
 				if (first == null) break;
 				for (Future<List<RssVideo>> ready = first; ready != null; ready = done.poll()) {
 					LocalSubscriptions.Channel channel = pending.remove(ready);
@@ -208,11 +179,11 @@ final class ChannelFeeds {
 			}
 			if (partial != null && changed) partial.accept(toFeedItems(merge(fresh, saved), MAX_LOCAL_VIDEOS));
 		}
-		// retry failed or empty feeds through the extractor, in parallel
 		if (!failed.isEmpty()) {
 			Map<LocalSubscriptions.Channel, Future<List<RssVideo>>> fallbacks = new LinkedHashMap<>();
 			for (LocalSubscriptions.Channel channel : failed.subList(0, Math.min(failed.size(), MAX_FALLBACK_CHANNELS))) {
-				fallbacks.put(channel, FEED_POOL.submit(RequestPacer.inBackground(() -> videosFromExtractor(channel))));
+				fallbacks.put(channel, FEED_POOL.submit(DownloaderImpl.inCallerSession(
+								RequestPacer.inBackground(() -> videosFromExtractor(channel)))));
 			}
 			long until = System.currentTimeMillis() + FALLBACK_WAIT_MS;
 			for (Map.Entry<LocalSubscriptions.Channel, Future<List<RssVideo>>> fallback : fallbacks.entrySet()) {
@@ -226,7 +197,6 @@ final class ChannelFeeds {
 			}
 		}
 		List<RssVideo> all = merge(fresh, saved);
-		// nothing loaded at all, that's an error not an empty list
 		if (all.isEmpty() && !channels.isEmpty()) throw new IOException("no followed channel could be loaded");
 		Map<String, ChannelCursor> older = new LinkedHashMap<>();
 		for (LocalSubscriptions.Channel channel : channels) {
@@ -235,7 +205,6 @@ final class ChannelFeeds {
 		return new FeedPage(toFeedItems(new ArrayList<>(all), MAX_LOCAL_VIDEOS), new LocalCursor(older, all), true, true);
 	}
 
-	/** Fresh videos plus saved ones of channels that haven't answered yet. */
 	@NonNull
 	private static List<RssVideo> merge(@NonNull Map<String, List<RssVideo>> fresh,
 	                                    @NonNull Map<String, List<RssVideo>> saved) {
@@ -247,11 +216,6 @@ final class ChannelFeeds {
 		return out;
 	}
 
-	/**
-	 * Gives undated videos a time from their neighbours in the channel's order: just above the next
-	 * older one or just below the newer one. Using "now" put two day old videos at the top.
-	 * @param newerThan time of the channel's oldest known video, or {@link #UNKNOWN_TIME}
-	 */
 	@NonNull
 	private static List<RssVideo> placeUndated(@NonNull List<RssVideo> channelOrder, long newerThan) {
 		List<RssVideo> out = new ArrayList<>(channelOrder);
@@ -261,7 +225,6 @@ final class ChannelFeeds {
 				i++;
 				continue;
 			}
-			// run of undated videos between a newer and an older dated one (either may be missing)
 			int end = i;
 			while (end < out.size() && out.get(end).time() == UNKNOWN_TIME) end++;
 			long newer = i > 0 ? out.get(i - 1).time() : newerThan;
@@ -276,7 +239,6 @@ final class ChannelFeeds {
 				} else if (newer != UNKNOWN_TIME) {
 					time = newer - 60_000L * (r + 1);
 				} else {
-					// nothing to go by: bottom, not top
 					time = -60_000L * r;
 				}
 				out.set(i + r, out.get(i + r).withTime(time));
@@ -295,7 +257,6 @@ final class ChannelFeeds {
 		for (RssVideo video : videos) {
 			if (items.size() >= limit) break;
 			if (video.shortForm() && !shorts) continue;
-			// the channel's own feed has the creator's title and name
 			Originals.get().remember(video.id(), video.title(), video.author());
 			items.add(new FeedItem(FeedItem.Kind.VIDEO, watchUrl(video.id()), video.id(), video.title(),
 							video.author(), mobile("https://www.youtube.com/channel/" + video.channelId()),
@@ -311,13 +272,12 @@ final class ChannelFeeds {
 	                          @NonNull List<RssVideo> videos) {
 	}
 
-	/** Next batch of older uploads, one page per channel, newest first. */
 	@NonNull
 	private static FeedPage olderLocalVideos(@NonNull LocalCursor cursor) {
 		Map<String, Future<OlderRound>> pending = new LinkedHashMap<>();
 		for (Map.Entry<String, ChannelCursor> entry : cursor.channels().entrySet()) {
-			pending.put(entry.getKey(), FEED_POOL.submit(RequestPacer.inBackground(
-							() -> olderRound(entry.getKey(), entry.getValue()))));
+			pending.put(entry.getKey(), FEED_POOL.submit(DownloaderImpl.inCallerSession(
+							RequestPacer.inBackground(() -> olderRound(entry.getKey(), entry.getValue())))));
 		}
 		long deadline = System.currentTimeMillis() + OLDER_BUDGET_MS;
 		Map<String, ChannelCursor> next = new LinkedHashMap<>();
@@ -328,7 +288,6 @@ final class ChannelFeeds {
 			try {
 				OlderRound round = entry.getValue().get(Math.max(1L, deadline - System.currentTimeMillis()),
 								TimeUnit.MILLISECONDS);
-				// below the channel's oldest so far; exact feed times beat estimates
 				long oldest = UNKNOWN_TIME;
 				for (RssVideo video : videos) {
 					if (video.channelId().equals(entry.getKey()) && (oldest == UNKNOWN_TIME || video.time() < oldest)) {
@@ -340,7 +299,6 @@ final class ChannelFeeds {
 				}
 				if (round.next() != null) next.put(round.channelId(), round.next());
 			} catch (TimeoutException e) {
-				// timed out, retry next page
 				entry.getValue().cancel(true);
 				next.put(entry.getKey(), cursor.channels().get(entry.getKey()));
 			} catch (InterruptedException | ExecutionException e) {
@@ -388,7 +346,6 @@ final class ChannelFeeds {
 		return new OlderRound(channelId, next, videos);
 	}
 
-	/** Upload time of a channel page video; live counts as now. */
 	private static long timeOf(@NonNull StreamInfoItem stream) {
 		if (stream.getStreamType() == StreamType.LIVE_STREAM || stream.getStreamType() == StreamType.AUDIO_LIVE_STREAM) {
 			return System.currentTimeMillis();
@@ -420,11 +377,9 @@ final class ChannelFeeds {
 		return placeUndated(out, UNKNOWN_TIME);
 	}
 
-	/** Channel RSS through the same client, cookies, identity and pacing as every other request. */
 	@NonNull
 	private static List<RssVideo> fetchChannelFeed(@NonNull LocalSubscriptions.Channel channel)
 					throws IOException, SAXException, ParserConfigurationException, ExtractionException {
-		// never cached, a 15 min old feed misses the video that just went up
 		org.schabi.newpipe.extractor.downloader.Response response = NewPipe.getDownloader()
 						.get("https://www.youtube.com/feeds/videos.xml?channel_id=" + channel.id(),
 										Map.of("Cache-Control", List.of("no-cache")));

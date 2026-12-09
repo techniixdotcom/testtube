@@ -17,11 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.LongSupplier;
 
-/**
- * How a YouTube stream request has to look, whatever stack sends it. googlevideo is picky as
- * hell: playback URLs get POSTed with a two-byte body, ranges go in the query, and headers have to
- * match the client that got the player response, or it's a 403.
- */
 final class YoutubeRequests {
 	static final byte[] POST_BODY = new byte[]{0x78, 0};
 	static final String POST_CONTENT_TYPE = "application/x-www-form-urlencoded";
@@ -33,10 +28,6 @@ final class YoutubeRequests {
 		return path != null && path.startsWith("/videoplayback");
 	}
 
-	/**
-	 * Adds the request number and, when ranges go in the query, the byte range.
-	 * @param requestNumber next request number, or null to leave it out
-	 */
 	@NonNull
 	static String requestUrl(@NonNull String url,
 	                         boolean playback,
@@ -55,15 +46,10 @@ final class YoutubeRequests {
 		return requestUrl;
 	}
 
-	/**
-	 * Headers on top of what the player asked for: cookies, the browser-ish headers web streams
-	 * expect, and the user agent of the URL's client.
-	 */
 	@NonNull
 	static Map<String, String> headers(@NonNull String requestUrl, @NonNull String userAgent) {
 		Map<String, String> headers = new LinkedHashMap<>();
 
-		// cookies only go to YouTube's own hosts
 		String host = Uri.parse(requestUrl).getHost();
 		if (host != null && (host.endsWith(".googlevideo.com") || host.equals("youtube.com") || host.endsWith(".youtube.com"))) {
 			String cookies = CookieManager.getInstance().getCookie(requestUrl);
@@ -80,8 +66,6 @@ final class YoutubeRequests {
 
 		headers.put(HttpHeaders.ACCEPT, "*/*");
 
-		// googlevideo checks the stream request comes from the client that got the player response, so
-		// send that client's user agent
 		headers.put(HttpHeaders.USER_AGENT, isVisionOsStreamingUrl(requestUrl) ? getVisionOsUserAgent(null) : userAgent);
 		return headers;
 	}

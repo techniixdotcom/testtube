@@ -6,7 +6,6 @@ import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -14,10 +13,6 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-/**
- * Keeps the error that closed the app so the next start can show it and people can paste it
- * into a bug report instead of "it crashed". Stays on the phone, nothing is sent.
- */
 public final class CrashLog {
 	private static final String FILE = "last_crash.txt";
 
@@ -33,19 +28,16 @@ public final class CrashLog {
 				StringWriter trace = new StringWriter();
 				error.printStackTrace(new PrintWriter(trace));
 				String version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName;
-				// the version picks the R8 mapping that decodes the trace (dist/<apk>.mapping.txt)
 				String report = "TestTube " + version + ", Android " + Build.VERSION.RELEASE
 								+ " (" + Build.VERSION.SDK_INT + "), " + Build.MANUFACTURER + " " + Build.MODEL
 								+ "\nThread: " + thread.getName() + "\n\n" + trace;
 				Files.write(file.toPath(), report.getBytes(StandardCharsets.UTF_8));
 			} catch (Throwable ignored) {
-				// writing the report must never hide the real error
 			}
 			if (previous != null) previous.uncaughtException(thread, error);
 		});
 	}
 
-	/** Last crash report, once; null if the app closed normally. */
 	@Nullable
 	public static String take(@NonNull Context context) {
 		File file = new File(context.getFilesDir(), FILE);
@@ -55,7 +47,6 @@ public final class CrashLog {
 		} catch (IOException e) {
 			return null;
 		} finally {
-			//noinspection ResultOfMethodCallIgnored
 			file.delete();
 		}
 	}

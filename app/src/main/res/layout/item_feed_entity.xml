@@ -9,7 +9,6 @@
     android:orientation="horizontal"
     android:paddingHorizontal="12dp"
     android:paddingVertical="8dp">
-
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/entity_thumbnail"
         android:layout_width="112dp"
@@ -19,14 +18,12 @@
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.TestTube.Thumbnail" />
-
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:orientation="vertical">
-
         <TextView
             android:id="@+id/entity_title"
             android:layout_width="match_parent"
@@ -36,7 +33,6 @@
             android:textColor="?attr/colorOnSurface"
             android:textSize="15sp"
             android:textStyle="bold" />
-
         <TextView
             android:id="@+id/entity_meta"
             android:layout_width="match_parent"

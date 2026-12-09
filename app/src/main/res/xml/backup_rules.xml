@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No backup: we store YouTube session cookies and tokens. -->
 <full-backup-content>
     <exclude domain="root" path="." />
     <exclude domain="file" path="." />

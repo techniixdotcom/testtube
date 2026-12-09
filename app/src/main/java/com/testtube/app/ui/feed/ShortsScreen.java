@@ -14,6 +14,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.VideoSize;
 import androidx.media3.common.util.UnstableApi;
@@ -40,8 +41,8 @@ import com.testtube.app.player.engine.ShortsEngine;
 import com.testtube.app.util.ImageUtils;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,20 +50,13 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-/**
- * Shorts tab: one per screen, swipe up/down for the next. Plays when it settles and loops; tap
- * pauses.
- */
 @UnstableApi
 public final class ShortsScreen {
-	/** Load the next page this many Shorts before the end. */
 	private static final int LOAD_MORE_AT = 3;
-	/** Pages with nothing new before giving up for now. */
+	private static final int MAX_KEPT_DETAILS = 40;
 	private static final int MAX_EMPTY_PAGES = 3;
 	private static final long PROGRESS_INTERVAL_MS = 250L;
-	/** Shorts extracted ahead. The first goes into the standby player, the rest get their start cached. */
 	private static final int PREFETCH_AHEAD = 3;
-	/** Some phones never report the first frame of a player loaded off screen. */
 	private static final long FIRST_FRAME_FALLBACK_MS = 200L;
 
 	@NonNull
@@ -100,7 +94,12 @@ public final class ShortsScreen {
 	@NonNull
 	private final Set<String> seen = new HashSet<>();
 	@NonNull
-	private final Map<String, VideoDetails> details = new HashMap<>();
+	private final Map<String, VideoDetails> details = new LinkedHashMap<>() {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<String, VideoDetails> eldest) {
+			return size() > MAX_KEPT_DETAILS;
+		}
+	};
 	@NonNull
 	private final Runnable updateProgress = this::updateProgress;
 
@@ -114,17 +113,14 @@ public final class ShortsScreen {
 	private int current = RecyclerView.NO_POSITION;
 	@Nullable
 	private String startedId;
-	/** Bumped on every start so late extractions for an older Short get dropped. */
 	private long startToken;
 	private boolean retried;
 	private boolean firstFrameShown;
 	private boolean active;
 	@Nullable
 	private Runnable onStartedPlaying;
-	/** Next Short, extracted, waiting for the current one to show before loading its video. */
 	@Nullable
 	private PlaybackDetails nextUp;
-	/** Further ones, extracted, waiting for the same before their start gets cached. */
 	@NonNull
 	private final List<PlaybackDetails> warmUps = new ArrayList<>();
 
@@ -146,8 +142,6 @@ public final class ShortsScreen {
 		list = root.findViewById(R.id.shorts_list);
 		loading = root.findViewById(R.id.shorts_loading);
 		message = root.findViewById(R.id.shorts_message);
-		// inflated against a plain FrameLayout like the slots it moves between; the list can't make
-		// layout params before it has a layout manager
 		playerView = (PlayerView) LayoutInflater.from(root.getContext())
 						.inflate(R.layout.view_shorts_player, new FrameLayout(root.getContext()), false);
 		playerView.setPlayer(engine.player());
@@ -172,7 +166,6 @@ public final class ShortsScreen {
 
 			@Override
 			public void onVideoSize(@NonNull VideoSize size) {
-				// vertical Shorts fill the screen, the odd landscape one shows whole
 				boolean landscape = size.width > size.height;
 				playerView.setResizeMode(landscape
 								? AspectRatioFrameLayout.RESIZE_MODE_FIT : AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
@@ -207,7 +200,6 @@ public final class ShortsScreen {
 		firstFrameShown = true;
 		ShortHolder holder = holderAt(current);
 		if (holder != null) holder.showVideo();
-		// now the next one can load without slowing this one
 		PlaybackDetails next = nextUp;
 		nextUp = null;
 		if (next != null && active) engine.preload(next);
@@ -217,7 +209,6 @@ public final class ShortsScreen {
 		warmUps.clear();
 	}
 
-	/** Tab came into view (true), or was left, covered or backgrounded (false). Only active plays. */
 	public void setActive(boolean active) {
 		if (this.active == active) return;
 		this.active = active;
@@ -240,12 +231,40 @@ public final class ShortsScreen {
 		}
 	}
 
-	/** Runs whenever a Short starts or resumes. */
+	public void onFiltersChanged() {
+		boolean playingRemoved = false;
+		boolean changed = false;
+		for (int i = items.size() - 1; i >= 0; i--) {
+			if (isShown(items.get(i))) continue;
+			items.remove(i);
+			adapter.notifyItemRemoved(i);
+			changed = true;
+			if (i < current) current--;
+			else if (i == current) playingRemoved = true;
+		}
+		if (!changed) return;
+		if (playingRemoved) {
+			startToken++;
+			startedId = null;
+			current = RecyclerView.NO_POSITION;
+			engine.stop();
+			handler.removeCallbacks(updateProgress);
+			detachPlayer();
+		}
+		if (items.isEmpty()) {
+			if (exhausted) showMessage(R.string.shorts_empty);
+			else load();
+		} else if (playingRemoved) {
+			OneShotPreDrawListener.add(list, this::settle);
+		} else if (current >= items.size() - LOAD_MORE_AT) {
+			load();
+		}
+	}
+
 	public void setOnStartedPlaying(@Nullable Runnable listener) {
 		onStartedPlaying = listener;
 	}
 
-	/** Pauses the Short on screen until it's tapped. */
 	public void pause() {
 		if (active) engine.pause();
 	}
@@ -275,7 +294,6 @@ public final class ShortsScreen {
 			loading.setVisibility(View.GONE);
 			if (error != null || page == null) {
 				if (items.isEmpty()) {
-					// say why when the user can do something about it (offline, pause)
 					Failure failure = error != null ? Failure.report(error) : Failure.OTHER;
 					showMessage(failure == Failure.OFFLINE || failure == Failure.SLOW_DOWN || failure == Failure.TIMEOUT
 									? failure.message : R.string.shorts_load_failed);
@@ -323,10 +341,6 @@ public final class ShortsScreen {
 		if (active) start(false);
 	}
 
-	/**
-	 * Extracts the current Short and plays it.
-	 * @param refresh skip the cached extraction (its URLs got rejected)
-	 */
 	private void start(boolean refresh) {
 		if (current == RecyclerView.NO_POSITION || current >= items.size()) return;
 		FeedItem item = items.get(current);
@@ -357,7 +371,6 @@ public final class ShortsScreen {
 				target.attachPlayer(playerView);
 			}
 			try {
-				// preloaded player took over, show that one
 				if (engine.play(result)) playerView.setPlayer(engine.player());
 			} catch (IllegalArgumentException e) {
 				if (target != null) target.showError();
@@ -369,7 +382,6 @@ public final class ShortsScreen {
 		}));
 	}
 
-	/** URLs can expire; one more try with a fresh extraction before giving up. */
 	private void onPlaybackFailed() {
 		if (!retried) {
 			retried = true;
@@ -380,11 +392,6 @@ public final class ShortsScreen {
 		if (holder != null) holder.showError();
 	}
 
-	/**
-	 * Extracts the next few Shorts now so swiping doesn't wait for YouTube. Once the current one
-	 * shows, the next loads its video and the rest get their start cached; earlier they'd only slow
-	 * it down.
-	 */
 	private void prefetchAhead() {
 		int from = current;
 		for (int i = 1; i <= PREFETCH_AHEAD && from + i < items.size(); i++) {
@@ -516,7 +523,6 @@ public final class ShortsScreen {
 		}
 
 		void bind(@NonNull FeedItem item, int position) {
-			// replaced by the player's (original) title once it loads
 			title.setText(Originals.get().apply(item).title());
 			loadThumbnail(item.videoId());
 			more.setOnClickListener(v -> host.showMenu(item));
@@ -542,7 +548,6 @@ public final class ShortsScreen {
 				thumbnail.setImageDrawable(null);
 				return;
 			}
-			// vertical thumbnail, or the normal one if there's none
 			ImageUtils.loadWithFallback(thumbnail, "https://i.ytimg.com/vi/" + videoId + "/oar2.jpg",
 							"https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg");
 		}
@@ -569,7 +574,6 @@ public final class ShortsScreen {
 							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 		}
 
-		/** Thumbnail only, like every Short that isn't playing. */
 		void showCover() {
 			thumbnail.setVisibility(View.VISIBLE);
 			buffering.setVisibility(View.GONE);

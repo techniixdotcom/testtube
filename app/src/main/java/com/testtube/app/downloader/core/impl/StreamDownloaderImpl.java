@@ -6,7 +6,6 @@ import androidx.annotation.Nullable;
 import com.tencent.mmkv.MMKV;
 import com.testtube.app.downloader.core.ProgressCallback;
 import com.testtube.app.downloader.core.StreamDownloader;
-import com.testtube.app.util.StringUtils;
 import com.testtube.app.util.Threads;
 
 import okhttp3.Dispatcher;
@@ -19,12 +18,11 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.RandomAccessFile;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
+import java.net.HttpURLConnection;
 import java.util.BitSet;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -33,19 +31,21 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.stream.IntStream;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
-/** Chunked download with resume state in MMKV. */
 public class StreamDownloaderImpl implements StreamDownloader {
+	private static final long CHUNK_BYTES = 512L * 1024L;
+	private static final int MAX_CHUNKS = 128;
+	private static final int MAX_THREADS = 8;
+	private static final int CHUNK_ATTEMPTS = 3;
+	private static final long RETRY_PAUSE_MS = 1_000L;
+	private static final int BUFFER_BYTES = 8192;
+	private static final String[] STORED_RESUME_PREFIXES = {"dl_", "dl2_"};
+
 	private final OkHttpClient client;
-	private final MMKV mmkv;
 	private final ExecutorService executor;
 	private final Map<String, TaskContext> tasks = new ConcurrentHashMap<>();
-	private static final long CHUNK_BYTES = 512L * 1024L;
-	private static final int MAX_THREADS = 8;
-	/** Resume key. "dl2_" since the chunk layout changed, old "dl_" ones get deleted. */
-	private static final String KEY_PREFIX = "dl2_";
-	private static final String LEGACY_KEY_PREFIX = "dl_";
 
 	public StreamDownloaderImpl(OkHttpClient client, MMKV mmkv) {
 		this.client = client.newBuilder()
@@ -56,16 +56,17 @@ public class StreamDownloaderImpl implements StreamDownloader {
 						.writeTimeout(30L, TimeUnit.SECONDS)
 						.readTimeout(60L, TimeUnit.SECONDS)
 						.build();
-		this.mmkv = mmkv;
-		this.executor = Threads.fixed("dl-node", 8);
-		this.executor.execute(this::removeLegacyResumeData);
+		this.executor = Threads.fixed("dl-node", MAX_THREADS);
+		this.executor.execute(() -> removeStoredResumeData(mmkv));
 	}
 
-	private void removeLegacyResumeData() {
+	private static void removeStoredResumeData(@NonNull MMKV mmkv) {
 		String[] keys = mmkv.allKeys();
 		if (keys == null) return;
 		for (String key : keys) {
-			if (key.startsWith(LEGACY_KEY_PREFIX)) mmkv.removeValueForKey(key);
+			for (String prefix : STORED_RESUME_PREFIXES) {
+				if (key.startsWith(prefix)) mmkv.removeValueForKey(key);
+			}
 		}
 	}
 
@@ -76,240 +77,268 @@ public class StreamDownloaderImpl implements StreamDownloader {
 		return dispatcher;
 	}
 
-	private static long chunkLength(int idx, int totalChunks, long partSize, long totalLen) {
-		long start = idx * partSize;
-		long end = (idx == totalChunks - 1 && totalLen > 0) ? totalLen - 1 : (start + partSize - 1);
-		if (totalLen <= 0 || end < start) return 0;
-		return end - start + 1;
-	}
-
-	private static void maybeReportProgress(@NonNull TaskContext task, long totalLen) {
-		if (task.callback == null || totalLen <= 0) return;
-		long downloaded = Math.min(totalLen, Math.max(0, task.downloadedBytes.get()));
-		int progress = (int) Math.min(99, (downloaded * 100) / totalLen);
-		synchronized (task.progressLock) {
-			int prev;
-			do {
-				prev = task.lastProgress.get();
-				if (progress <= prev) return;
-			} while (!task.lastProgress.compareAndSet(prev, progress));
-			task.callback.onProgress(progress);
-		}
-	}
-
-	@Override
-	public CompletableFuture<File> download(@NonNull String url, @NonNull File out, @Nullable ProgressCallback callback, int threads) {
-		CompletableFuture<File> future = new CompletableFuture<>();
-		TaskContext task = new TaskContext(
-						url,
-						out,
-						KEY_PREFIX + md5(url),
-						Math.max(1, Math.min(MAX_THREADS, threads)),
-						future,
-						callback,
-						new AtomicBoolean(),
-						new AtomicBoolean(),
-						new AtomicInteger(),
-						new AtomicLong(),
-						new AtomicInteger(-1));
-		tasks.put(url, task);
-		startTask(task);
-		return future;
-	}
-
 	@NonNull
 	private static Request.Builder streamRequest(@NonNull String url) {
-		// no HTTP cache, it'd just double disk use
 		Request.Builder builder = new Request.Builder().url(url).header("Cache-Control", "no-store");
-		// googlevideo rejects requests whose user agent doesn't match the client that made the URL
 		if (YoutubeParsingHelper.isVisionOsStreamingUrl(url)) {
 			builder.header("User-Agent", YoutubeParsingHelper.getVisionOsUserAgent(null));
 		}
 		return builder;
 	}
 
-	private void runTask(TaskContext task) {
-		RandomAccessFile raf = null;
-		try {
-			// metadata
-			final long total;
-			final boolean range;
-			try (Response head = client.newCall(streamRequest(task.url).head().build()).execute()) {
-				if (!head.isSuccessful()) throw new IOException("HEAD " + head.code());
-				total = Long.parseLong(head.header("Content-Length", "-1"));
-				range = head.code() == 206 || "bytes".equalsIgnoreCase(head.header("Accept-Ranges"));
-			}
-
-			int chunks;
-			if (total <= 0 || !range) chunks = 1;
-			else {
-				// one chunk per 512 KB, 1 to 128
-				chunks = (int) Math.max(1L, Math.min(128L, total / CHUNK_BYTES));
-			}
-			long part = total > 0 ? total / chunks : total;
-
-			// resume or start fresh
-			byte[] saved = mmkv.decodeBytes(task.key);
-			BitSet bits = (range && saved != null) ? BitSet.valueOf(saved) : new BitSet();
-			task.done.set(bits.cardinality());
-			if (total > 0) {
-				long initialDownloaded = IntStream.range(0, chunks)
-								.filter(bits::get)
-								.mapToLong(i -> chunkLength(i, chunks, part, total))
-								.sum();
-				task.downloadedBytes.set(initialDownloaded);
-				maybeReportProgress(task, total);
-			}
-			raf = new RandomAccessFile(task.out, "rw");
-			if (total > 0) raf.setLength(total);
-			else raf.setLength(0);
-
-			if (task.done.get() < chunks) {
-				RandomAccessFile finalRaf = raf;
-				// one worker per connection, each grabs the next unfinished chunk
-				ConcurrentLinkedQueue<Integer> pending = new ConcurrentLinkedQueue<>();
-				IntStream.range(0, chunks).filter(i -> !bits.get(i)).forEach(pending::add);
-				int workers = Math.min(task.threads, pending.size());
-				CompletableFuture<?>[] running = new CompletableFuture<?>[workers];
-				for (int w = 0; w < workers; w++) {
-					running[w] = CompletableFuture.runAsync(() -> {
-						Integer next;
-						while ((next = pending.poll()) != null) {
-							if (task.isInactive()) return;
-							downloadChunk(task, next, chunks, part, total, range, finalRaf, bits);
-						}
-					}, executor);
-				}
-				CompletableFuture.allOf(running).join();
-			}
-
-			if (!task.isInactive()) {
-				mmkv.removeValueForKey(task.key);
-				tasks.remove(task.url);
-				task.future.complete(task.out);
-				if (task.callback != null) task.callback.onComplete(task.out);
-			}
-		} catch (Exception e) {
-			if (!task.isInactive()) {
-				tasks.remove(task.url);
-				task.future.completeExceptionally(e);
-				if (task.callback != null)
-					task.callback.onError(e instanceof RuntimeException && e.getCause() instanceof Exception ? (Exception) e.getCause() : e);
-			}
-		} finally {
-			try {
-				if (raf != null) raf.close();
-			} catch (IOException ignored) {
-			}
-		}
+	@NonNull
+	private static String keyOf(@NonNull File out) {
+		return out.getAbsolutePath();
 	}
 
-	private void downloadChunk(TaskContext task, int idx, int totalChunks, long partSize, long totalLen, boolean rangeSupported, RandomAccessFile raf, BitSet bits) {
-		if (task.isInactive()) return;
-		long start = idx * partSize;
-		long end = (idx == totalChunks - 1 && totalLen > 0) ? totalLen - 1 : (start + partSize - 1);
-		String range = rangeSupported && totalLen > 0 ? "bytes=" + start + "-" + end : null;
-
-		Request.Builder rb = streamRequest(task.url);
-		if (range != null) rb.header("Range", range);
-
-		try (Response resp = client.newCall(rb.build()).execute()) {
-			if (!resp.isSuccessful()) throw new IOException("GET " + resp.code());
-			try (InputStream is = resp.body().byteStream()) {
-				byte[] buf = new byte[8192];
-				int read;
-				long offset = start;
-				while ((read = is.read(buf)) != -1) {
-					if (task.isInactive()) throw new IOException("Stop");
-					synchronized (task.lock) {
-						raf.seek(offset);
-						raf.write(buf, 0, read);
-					}
-					if (totalLen > 0) {
-						task.downloadedBytes.addAndGet(read);
-						maybeReportProgress(task, totalLen);
-					}
-					offset += read;
-				}
-				if (range != null) synchronized (task.lock) {
-					bits.set(idx);
-					mmkv.encode(task.key, bits.toByteArray());
-				}
-			}
-		} catch (Exception e) {
-			throw new RuntimeException(e);
-		}
+	// ---- Control --------------------------------------------------------------------------------
+	@Override
+	public CompletableFuture<File> download(@NonNull String url, @NonNull File out, @Nullable ProgressCallback callback, int threads) {
+		TaskContext task = new TaskContext(url, out, Math.max(1, Math.min(MAX_THREADS, threads)), callback);
+		TaskContext replaced = tasks.put(keyOf(out), task);
+		if (replaced != null) replaced.cancelled.set(true);
+		start(task);
+		return task.future;
 	}
 
 	@Override
-	public void pause(@NonNull String url) {
-		Optional.ofNullable(tasks.get(url)).ifPresent(t -> t.paused.set(true));
+	public void pause(@NonNull File out) {
+		TaskContext task = tasks.get(keyOf(out));
+		if (task != null) task.paused.set(true);
 	}
 
 	@Override
-	public void cancel(@NonNull String url) {
-		TaskContext t = tasks.remove(url);
-		if (t != null) {
-			t.cancelled.set(true);
-			t.future.cancel(true);
-			mmkv.removeValueForKey(t.key);
-			if (t.callback != null) t.callback.onCancel();
-		}
+	public void resume(@NonNull File out) {
+		TaskContext task = tasks.get(keyOf(out));
+		if (task != null && task.paused.compareAndSet(true, false)) start(task);
 	}
 
 	@Override
-	public void resume(@NonNull String url) {
-		TaskContext t = tasks.get(url);
-		if (t != null && t.paused.compareAndSet(true, false)) startTask(t);
+	public void cancel(@NonNull File out) {
+		TaskContext task = tasks.remove(keyOf(out));
+		if (task == null) return;
+		task.cancelled.set(true);
+		task.future.cancel(true);
 	}
 
-	private void startTask(@NonNull TaskContext task) {
-		Thread thread = new Thread(() -> runTask(task), "testtube-download");
+	private void start(@NonNull TaskContext task) {
+		int run = task.run.incrementAndGet();
+		Thread thread = new Thread(() -> runTask(task, run), "testtube-download");
 		thread.setDaemon(true);
 		thread.start();
 	}
 
-	private static String md5(String s) {
+	// ---- One run --------------------------------------------------------------------------------
+	private void runTask(@NonNull TaskContext task, int run) {
 		try {
-			return StringUtils.hex(MessageDigest.getInstance("MD5").digest(s.getBytes(StandardCharsets.UTF_8)));
+			Layout layout = task.layout;
+			if (layout == null) {
+				layout = probe(task.url);
+				task.layout = layout;
+			}
+			if (task.stopped(run)) return;
+			try (RandomAccessFile file = new RandomAccessFile(task.out, "rw")) {
+				long wanted = Math.max(0L, layout.total);
+				if (file.length() != wanted || !layout.ranged) {
+					file.setLength(wanted);
+					task.forgetChunks();
+				}
+				downloadPending(task, run, layout, file);
+			}
+			if (task.stopped(run) || !tasks.remove(keyOf(task.out), task)) return;
+			task.future.complete(task.out);
 		} catch (Exception e) {
-			return String.valueOf(s.hashCode());
+			if (!task.stopped(run) && tasks.remove(keyOf(task.out), task)) task.future.completeExceptionally(e);
+		} finally {
+			if (task.cancelled.get() && !tasks.containsKey(keyOf(task.out)) && !task.out.delete() && task.out.exists()) {
+				task.out.deleteOnExit();
+			}
+		}
+	}
+
+	@NonNull
+	private Layout probe(@NonNull String url) throws IOException {
+		try (Response head = client.newCall(streamRequest(url).head().build()).execute()) {
+			if (!head.isSuccessful()) throw new IOException("HEAD " + head.code());
+			long total = contentLength(head.header("Content-Length"));
+			boolean ranged = total > 0 && (head.code() == HttpURLConnection.HTTP_PARTIAL
+							|| "bytes".equalsIgnoreCase(head.header("Accept-Ranges")));
+			int chunks = ranged ? (int) Math.max(1L, Math.min(MAX_CHUNKS, total / CHUNK_BYTES)) : 1;
+			return new Layout(total, ranged, chunks, total > 0 ? total / chunks : 0L);
+		}
+	}
+
+	private static long contentLength(@Nullable String header) {
+		if (header == null) return -1L;
+		try {
+			return Long.parseLong(header.trim());
+		} catch (NumberFormatException e) {
+			return -1L;
+		}
+	}
+
+	private void downloadPending(@NonNull TaskContext task, int run, @NonNull Layout layout,
+	                             @NonNull RandomAccessFile file) throws Exception {
+		ConcurrentLinkedQueue<Integer> pending = new ConcurrentLinkedQueue<>();
+		AtomicLong downloaded = new AtomicLong();
+		synchronized (task.lock) {
+			for (int index = 0; index < layout.chunks; index++) {
+				if (task.done.get(index)) downloaded.addAndGet(layout.length(index));
+				else pending.add(index);
+			}
+		}
+		reportProgress(task, downloaded.get(), layout.total);
+		if (pending.isEmpty()) return;
+
+		AtomicReference<Exception> failure = new AtomicReference<>();
+		BooleanSupplier halted = () -> failure.get() != null || task.stopped(run);
+		CompletableFuture<?>[] workers = new CompletableFuture<?>[Math.min(task.threads, pending.size())];
+		for (int worker = 0; worker < workers.length; worker++) {
+			workers[worker] = CompletableFuture.runAsync(() -> {
+				Integer next;
+				while (!halted.getAsBoolean() && (next = pending.poll()) != null) {
+					try {
+						downloadChunk(task, halted, layout, next, file, downloaded);
+					} catch (IOException | RuntimeException e) {
+						failure.compareAndSet(null, e);
+					}
+				}
+			}, executor);
+		}
+		CompletableFuture.allOf(workers).join();
+		Exception failed = failure.get();
+		if (failed != null) throw failed;
+	}
+
+	private void downloadChunk(@NonNull TaskContext task, @NonNull BooleanSupplier halted, @NonNull Layout layout,
+	                           int index, @NonNull RandomAccessFile file, @NonNull AtomicLong downloaded)
+					throws IOException {
+		IOException last = null;
+		for (int attempt = 0; attempt < CHUNK_ATTEMPTS; attempt++) {
+			if (halted.getAsBoolean()) return;
+			if (attempt > 0) pauseBeforeRetry();
+			long written = 0L;
+			try {
+				written = fetchChunk(task, halted, layout, index, file, downloaded);
+				if (halted.getAsBoolean()) return;
+				if (layout.total > 0 && written != layout.length(index)) {
+					throw new IOException("chunk " + index + " ended after " + written + " bytes");
+				}
+				synchronized (task.lock) {
+					task.done.set(index);
+				}
+				return;
+			} catch (IOException e) {
+				downloaded.addAndGet(-written);
+				last = e;
+			}
+		}
+		if (last != null && !halted.getAsBoolean()) throw last;
+	}
+
+	private long fetchChunk(@NonNull TaskContext task, @NonNull BooleanSupplier halted, @NonNull Layout layout,
+	                        int index, @NonNull RandomAccessFile file, @NonNull AtomicLong downloaded)
+					throws IOException {
+		long start = layout.start(index);
+		Request.Builder request = streamRequest(task.url);
+		if (layout.ranged) request.header("Range", "bytes=" + start + "-" + layout.end(index));
+		long written = 0L;
+		try (Response response = client.newCall(request.build()).execute()) {
+			boolean accepted = layout.ranged ? response.code() == HttpURLConnection.HTTP_PARTIAL : response.isSuccessful();
+			if (!accepted) throw new IOException("GET " + response.code());
+			try (InputStream body = response.body().byteStream()) {
+				if (layout.total <= 0) {
+					synchronized (task.lock) {
+						file.setLength(0L);
+					}
+				}
+				byte[] buffer = new byte[BUFFER_BYTES];
+				int read;
+				while ((read = body.read(buffer)) != -1) {
+					if (halted.getAsBoolean()) return written;
+					if (layout.total > 0 && written + read > layout.length(index)) {
+						throw new IOException("chunk " + index + " is longer than asked for");
+					}
+					synchronized (task.lock) {
+						file.seek(start + written);
+						file.write(buffer, 0, read);
+					}
+					written += read;
+					reportProgress(task, downloaded.addAndGet(read), layout.total);
+				}
+			}
+		} catch (IOException e) {
+			downloaded.addAndGet(-written);
+			throw e;
+		}
+		return written;
+	}
+
+	private static void pauseBeforeRetry() throws InterruptedIOException {
+		try {
+			Thread.sleep(RETRY_PAUSE_MS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new InterruptedIOException("download interrupted");
+		}
+	}
+
+	private static void reportProgress(@NonNull TaskContext task, long downloaded, long total) {
+		if (task.callback == null || total <= 0) return;
+		int progress = (int) Math.min(99L, Math.max(0L, downloaded) * 100L / total);
+		synchronized (task.progressLock) {
+			if (progress <= task.lastProgress) return;
+			task.lastProgress = progress;
+			task.callback.onProgress(progress);
+		}
+	}
+
+	private record Layout(long total, boolean ranged, int chunks, long chunkSize) {
+		long start(int index) {
+			return index * chunkSize;
+		}
+
+		long end(int index) {
+			return index == chunks - 1 ? total - 1 : start(index) + chunkSize - 1;
+		}
+
+		long length(int index) {
+			return total > 0 ? end(index) - start(index) + 1 : 0L;
 		}
 	}
 
 	private static final class TaskContext {
 		final String url;
 		final File out;
-		final String key;
 		final int threads;
-		final CompletableFuture<File> future;
+		@Nullable
 		final ProgressCallback callback;
+		final CompletableFuture<File> future = new CompletableFuture<>();
 		final Object lock = new Object();
 		final Object progressLock = new Object();
-		final AtomicBoolean paused;
-		final AtomicBoolean cancelled;
-		final AtomicInteger done;
-		final AtomicLong downloadedBytes;
-		final AtomicInteger lastProgress;
+		final BitSet done = new BitSet();
+		final AtomicBoolean paused = new AtomicBoolean();
+		final AtomicBoolean cancelled = new AtomicBoolean();
+		final AtomicInteger run = new AtomicInteger();
+		@Nullable
+		volatile Layout layout;
+		int lastProgress = -1;
 
-		TaskContext(String url, File out, String key, int threads, CompletableFuture<File> future,
-		            ProgressCallback callback, AtomicBoolean paused, AtomicBoolean cancelled,
-		            AtomicInteger done, AtomicLong downloadedBytes, AtomicInteger lastProgress) {
+		TaskContext(@NonNull String url, @NonNull File out, int threads, @Nullable ProgressCallback callback) {
 			this.url = url;
 			this.out = out;
-			this.key = key;
 			this.threads = threads;
-			this.future = future;
 			this.callback = callback;
-			this.paused = paused;
-			this.cancelled = cancelled;
-			this.done = done;
-			this.downloadedBytes = downloadedBytes;
-			this.lastProgress = lastProgress;
 		}
 
-		boolean isInactive() {
-			return paused.get() || cancelled.get() || future.isCancelled();
+		boolean stopped(int run) {
+			return paused.get() || cancelled.get() || future.isCancelled() || this.run.get() != run;
+		}
+
+		void forgetChunks() {
+			synchronized (lock) {
+				done.clear();
+			}
 		}
 	}
 }

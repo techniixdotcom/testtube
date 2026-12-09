@@ -23,28 +23,21 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Something per key that rows show once known: looked up in the background a few at a time, newest
- * request first (the rows on screen), kept in memory and on disk, listeners told when it changes.
- * Lookups are capped per run so long scrolls don't flood YouTube.
- */
 public abstract class LookupCache<V> {
 	private static final long RETRY_MS = TimeUnit.MINUTES.toMillis(10);
+	private static final int MAX_IN_MEMORY = 4096;
 	private static final int LOOKUP_THREADS = 2;
 
-	/** Fetches the value for a request. Background thread. */
 	public interface Loader<V> {
 		@Nullable
 		V load(@NonNull String request) throws Exception;
 	}
 
-	/** Called on the main thread when a key's value becomes known or changes. */
 	public interface Listener {
 		@MainThread
 		void onKnown(@NonNull String key);
 	}
 
-	/** @param value null when the answer was "nothing" (kept only if {@link #keepsMissing}) */
 	private record Cached<V>(@Nullable V value, long time) {
 	}
 
@@ -55,7 +48,6 @@ public abstract class LookupCache<V> {
 	private final int maxStored;
 	private final long staleMs;
 	private final int maxLookupsPerRun;
-	/** "Nothing" is an answer to keep, not a failure to retry. */
 	private final boolean keepsMissing;
 	@NonNull
 	private final Cached<V> missing = new Cached<>(null, 0L);
@@ -67,7 +59,6 @@ public abstract class LookupCache<V> {
 	private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
 	@NonNull
 	private final Map<String, Long> failed = new ConcurrentHashMap<>();
-	/** Weak, so closed screens aren't kept alive. Main thread only. */
 	@NonNull
 	private final Set<Listener> listeners = Collections.newSetFromMap(new WeakHashMap<>());
 	@NonNull
@@ -91,19 +82,15 @@ public abstract class LookupCache<V> {
 		pool = Threads.newestFirst(storeId + "-lookup", LOOKUP_THREADS);
 	}
 
-	/** Key for a request, null if it can't have one. */
 	@Nullable
 	abstract String keyOf(@NonNull String request);
 
-	/** What gets kept for a loaded or remembered value, null for "nothing". */
 	@Nullable
 	abstract V clean(@Nullable V value);
 
-	/** Stored form, no line break before the value's own content starts. */
 	@NonNull
 	abstract String encode(@NonNull V value);
 
-	/** @return null if unreadable */
 	@Nullable
 	abstract V decode(@NonNull String stored);
 
@@ -121,7 +108,6 @@ public abstract class LookupCache<V> {
 		listeners.remove(listener);
 	}
 
-	/** Value for a request, or null if not known (yet). */
 	@Nullable
 	final V findFor(@Nullable String request) {
 		String key = request != null ? keyOf(request) : null;
@@ -130,14 +116,12 @@ public abstract class LookupCache<V> {
 		return cached != null ? cached.value() : null;
 	}
 
-	/** Keeps a value that came along with something else (a list, the player). */
 	final void rememberFor(@Nullable String request, @Nullable V value) {
 		String key = request != null ? keyOf(request) : null;
 		V kept = clean(value);
 		if (key != null && kept != null) save(key, kept);
 	}
 
-	/** Looks it up in the background unless known and recent. */
 	public final void request(@Nullable String request) {
 		Loader<V> current = loader;
 		String key = request != null ? keyOf(request) : null;
@@ -156,7 +140,6 @@ public abstract class LookupCache<V> {
 
 	private void lookup(@NonNull Loader<V> current, @NonNull String key, @NonNull String request) {
 		try {
-			// another list or the player may have brought it meanwhile
 			if (isFresh(cached(key), System.currentTimeMillis())) return;
 			if (lookups.incrementAndGet() > maxLookupsPerRun) return;
 			V value = clean(current.load(request));
@@ -182,7 +165,6 @@ public abstract class LookupCache<V> {
 		long now = System.currentTimeMillis();
 		Cached<V> previous = cached(key);
 		boolean changed = previous == null || !Objects.equals(value, previous.value());
-		// unchanged and saved recently, nothing to write
 		if (!changed && now - previous.time() < staleMs / 2) return;
 		memory.put(key, new Cached<>(value, now));
 		MMKV storage = storage();
@@ -208,11 +190,14 @@ public abstract class LookupCache<V> {
 		Cached<V> cached = memory.get(key);
 		if (cached != null) return cached == missing ? null : cached;
 		Cached<V> stored = readStored(key);
+		if (memory.size() >= MAX_IN_MEMORY) {
+			memory.clear();
+			failed.clear();
+		}
 		memory.putIfAbsent(key, stored != null ? stored : missing);
 		return stored;
 	}
 
-	/** Stored as "time\nvalue", an empty value meaning "nothing". */
 	@Nullable
 	private Cached<V> readStored(@NonNull String key) {
 		MMKV storage = storage();
@@ -237,11 +222,9 @@ public abstract class LookupCache<V> {
 		if (store != null || storeFailed) return store;
 		try {
 			MMKV opened = MMKV.mmkvWithID(storeId);
-			// rare, starting over beats tracking ages
 			if (opened.count() > maxStored) opened.clearAll();
 			store = opened;
 		} catch (RuntimeException | UnsatisfiedLinkError e) {
-			// no MMKV, memory only
 			storeFailed = true;
 		}
 		return store;

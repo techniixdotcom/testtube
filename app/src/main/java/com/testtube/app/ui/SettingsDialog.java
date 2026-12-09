@@ -1,6 +1,7 @@
 package com.testtube.app.ui;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.pm.PackageManager;
@@ -42,20 +43,12 @@ import com.testtube.app.util.ViewUtils;
 
 import java.util.function.ToIntFunction;
 
-/**
- * Welcome dialog on first start and the settings behind the logo. Same choices grouped by topic,
- * saved on close.
- */
 final class SettingsDialog {
 	private static final float DISABLED_ALPHA = 0.38f;
 
 	private SettingsDialog() {
 	}
 
-	/**
-	 * @param onShortsChanged Shorts toggled, lists should reload
-	 * @param onSaved         after saving
-	 */
 	static void showWelcome(@NonNull Activity activity,
 	                        @NonNull AiChannelList aiChannels,
 	                        @NonNull PlayerPreferences prefs,
@@ -74,7 +67,6 @@ final class SettingsDialog {
 		show(activity, aiChannels, prefs, filters, false, onShortsChanged, onSaved);
 	}
 
-	/** "All", or how many links open here ("2 of 4"). */
 	@NonNull
 	private static String openLinksValue(@NonNull Activity activity) {
 		LinkDefaults.Status status = LinkDefaults.status(activity);
@@ -116,18 +108,15 @@ final class SettingsDialog {
 			View aiAllowed = form.value(feeds, R.string.setting_ai_allowed, R.string.setting_ai_allowed_summary,
 							String.valueOf(filters.aiAllowedChannels().size()));
 			TextView aiAllowedCount = aiAllowed.findViewById(R.id.setting_value);
-			// applies right away; lists catch up when settings close
 			aiAllowed.setOnClickListener(v -> AiExceptionsDialog.show(activity, filters,
 							() -> aiAllowedCount.setText(String.valueOf(filters.aiAllowedChannels().size()))));
 		}
 
-		// 12+: whether other apps' links open here (system setting)
 		if (!welcome && LinkDefaults.supported()) {
 			View openLinks = form.value(feeds, R.string.setting_open_links, R.string.setting_open_links_summary,
 							openLinksValue(activity));
 			TextView openLinksValue = openLinks.findViewById(R.id.setting_value);
 			openLinks.setOnClickListener(v -> LinkDefaults.openSettings(activity));
-			// back from Android's screen, show what was picked
 			openLinks.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
 				if (hasFocus) openLinksValue.setText(openLinksValue(activity));
 			});
@@ -141,7 +130,6 @@ final class SettingsDialog {
 		Slider threshold = form.percentSlider(watched, R.string.setting_watched_threshold_title,
 						R.string.setting_watched_threshold_summary, R.string.setting_watched_threshold_description,
 						50, 100, filters.watchedThreshold());
-		// darkness only matters while greying is on
 		View dimRow = (View) dim.getParent();
 		enable(dimRow, dim, greyWatched.isChecked());
 		greyWatched.setOnCheckedChangeListener((button, checked) -> enable(dimRow, dim, checked));
@@ -165,23 +153,32 @@ final class SettingsDialog {
 						R.string.setting_cache_size_summary, cacheValues, cacheLabels, cacheShortLabels,
 						AppSettings.cacheSize());
 
-		View clearCache = form.value(playback, R.string.setting_clear_cache, R.string.setting_clear_cache_summary,
-						PENDING_SIZE);
+		View clearCache = form.value(playback, R.string.setting_clear_cache,
+						clearSummary(AppSettings.clearHistoryWithCache()), PENDING_SIZE);
 		TextView cacheSize = clearCache.findViewById(R.id.setting_value);
-		// last measured, main thread only; null while measuring
+		TextView clearCacheSummary = clearCache.findViewById(R.id.setting_summary);
 		AppGraph.CacheUsage[] usage = new AppGraph.CacheUsage[1];
 		showCacheSize(activity, cacheSize, usage, false);
-		clearCache.setOnClickListener(v -> Dialogs.builder(activity)
-						.setTitle(R.string.setting_clear_cache)
-						.setMessage(clearMessage(activity, cacheSize.getText(), usage[0]))
-						.setNegativeButton(R.string.cancel, null)
-						.setPositiveButton(R.string.clear, (dialog, which) -> {
-							clearHistory(activity, filters);
-							showCacheSize(activity, cacheSize, usage, true);
-						})
-						.show());
 		MaterialSwitch clearOnExit = form.toggle(playback, R.string.setting_clear_cache_on_exit,
 						R.string.setting_clear_cache_on_exit_summary, AppSettings.clearCacheOnExit());
+		MaterialSwitch clearHistoryToo = form.toggle(playback, R.string.setting_clear_history_too,
+						R.string.setting_clear_history_too_summary, AppSettings.clearHistoryWithCache());
+		clearHistoryToo.setOnCheckedChangeListener((button, checked) -> {
+			AppSettings.setClearHistoryWithCache(checked);
+			clearCacheSummary.setText(clearSummary(checked));
+		});
+		clearCache.setOnClickListener(v -> {
+			boolean withHistory = clearHistoryToo.isChecked();
+			Dialogs.builder(activity)
+							.setTitle(R.string.setting_clear_cache)
+							.setMessage(clearMessage(activity, cacheSize.getText(), usage[0], withHistory))
+							.setNegativeButton(R.string.cancel, null)
+							.setPositiveButton(R.string.clear, (dialog, which) -> {
+								if (withHistory) AppGraph.of(activity).clearHistoryAndQueue();
+								showCacheSize(activity, cacheSize, usage, true);
+							})
+							.show();
+		});
 		MaterialSwitch allowHdr = form.toggle(playback, R.string.setting_allow_hdr,
 						R.string.setting_allow_hdr_summary, AppSettings.allowHdr());
 		MaterialSwitch preferAvc = form.toggle(playback, R.string.setting_prefer_avc,
@@ -204,7 +201,6 @@ final class SettingsDialog {
 						R.string.setting_gesture_double_tap, 0, doubleTapValues,
 						labels(doubleTapValues, value -> value.label),
 						AppSettings.savedGestureDoubleTap());
-		// only apply with custom gestures on
 		ChoiceRow<?>[] gestureRows = {left, right, horizontal, doubleTap};
 		for (ChoiceRow<?> row : gestureRows) row.setEnabled(customGestures.isChecked());
 		customGestures.setOnCheckedChangeListener((button, checked) -> {
@@ -214,6 +210,17 @@ final class SettingsDialog {
 		ViewGroup comments = form.section(R.string.settings_section_comments);
 		MaterialSwitch commenting = form.toggle(comments, R.string.setting_commenting,
 						R.string.setting_commenting_summary, AppSettings.commentingEnabled());
+
+		if (!welcome) {
+			ViewGroup data = form.section(R.string.settings_section_data);
+			View reset = form.value(data, R.string.setting_reset_app, R.string.setting_reset_app_summary, "");
+			reset.setOnClickListener(v -> Dialogs.builder(activity)
+							.setTitle(R.string.setting_reset_app)
+							.setMessage(R.string.reset_app_confirm)
+							.setNegativeButton(R.string.cancel, null)
+							.setPositiveButton(R.string.reset, (dialog, which) -> resetApp(activity))
+							.show());
+		}
 
 		View header = inflater.inflate(R.layout.dialog_settings_header, null, false);
 		((TextView) header.findViewById(R.id.settings_title)).setText(welcome ? R.string.welcome_title : R.string.settings_title);
@@ -230,7 +237,6 @@ final class SettingsDialog {
 							AppSettings.setShowShorts(shorts.isChecked());
 							AppSettings.setShowSubscriptions(subscriptions.isChecked());
 							AppSettings.setSearchOnlyHome(searchOnlyHome.isChecked());
-							// downloads the list when turned on; lists refresh once it's in
 							aiChannels.setEnabled(aiFilter.isChecked());
 							AppSettings.setFullChannelPages(channelPages.isChecked());
 							AppSettings.setGreyOutWatched(greyWatched.isChecked());
@@ -244,7 +250,6 @@ final class SettingsDialog {
 								AppGraph.of(activity).applyCacheSize();
 							}
 							AppSettings.setClearCacheOnExit(clearOnExit.isChecked());
-							// applies from the next video (the current one keeps its streams)
 							AppSettings.setAllowHdr(allowHdr.isChecked());
 							AppSettings.setPreferAvc(preferAvc.isChecked());
 							AppSettings.setGesturesEnabled(customGestures.isChecked());
@@ -260,15 +265,12 @@ final class SettingsDialog {
 		showMoreArrow(settingsDialog, view.findViewById(R.id.settings_scroll));
 	}
 
-	/** Switches colours now. The screen rebuilds and an open video reopens where it was. */
 	private static void applyTheme(@NonNull Activity activity, @NonNull AppSettings.Theme theme) {
 		boolean wasNight = isNight(activity.getResources().getConfiguration());
 		AppCompatDelegate.setDefaultNightMode(theme.nightMode);
 		boolean night = theme.nightMode == AppCompatDelegate.MODE_NIGHT_YES
 						|| theme == AppSettings.Theme.SYSTEM && isNight(Resources.getSystem().getConfiguration());
-		// same colours either way (System on a dark phone and NiiX Dark): nothing to rebuild
 		if (night == wasNight) return;
-		// once the dialog is fully gone, not inside its dismiss
 		activity.getWindow().getDecorView().post(() -> {
 			if (activity.isFinishing() || activity.isDestroyed()) return;
 			if (activity instanceof MainActivity main) {
@@ -279,11 +281,6 @@ final class SettingsDialog {
 		});
 	}
 
-	/**
-	 * Down arrow on the button row, level with Close, while there are more settings below. Tapping
-	 * scrolls most of a screen. On the button row so it never covers a setting; people kept missing
-	 * everything below the fold, damn it.
-	 */
 	private static void showMoreArrow(@NonNull AlertDialog dialog, @NonNull NestedScrollView scroll) {
 		FrameLayout content = dialog.findViewById(android.R.id.content);
 		Button close = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
@@ -304,7 +301,6 @@ final class SettingsDialog {
 		arrow.setVisibility(View.GONE);
 		content.addView(arrow, new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
 
-		// level with Close: centres on one line wherever the dialog sits
 		int[] closeAt = new int[2];
 		int[] contentAt = new int[2];
 		Runnable place = () -> {
@@ -317,7 +313,6 @@ final class SettingsDialog {
 		content.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> place.run());
 		scroll.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener)
 						(v, x, y, oldX, oldY) -> update.run());
-		// rows that show or grow change what's left below
 		View.OnLayoutChangeListener relayout = (v, l, t, r, b, ol, ot, or, ob) -> update.run();
 		scroll.addOnLayoutChangeListener(relayout);
 		if (scroll.getChildCount() > 0) scroll.getChildAt(0).addOnLayoutChangeListener(relayout);
@@ -332,11 +327,6 @@ final class SettingsDialog {
 	private static final float MORE_ARROW_DP = 40f;
 	private static final float MORE_ARROW_PADDING_DP = 6f;
 
-	/**
-	 * Measures the cache in the background and shows its size. With {@code clear} first clears the
-	 * WebView cache (main thread) and then our caches; downloads, history, queue, sign-in and
-	 * settings stay.
-	 */
 	private static void showCacheSize(@NonNull Activity activity, @NonNull TextView view,
 	                                  @NonNull AppGraph.CacheUsage[] usage, boolean clear) {
 		AppGraph app = AppGraph.of(activity);
@@ -354,19 +344,23 @@ final class SettingsDialog {
 		});
 	}
 
-	/** Watch history, watched marks and the queue, which Clear cache empties too. Main thread. */
-	private static void clearHistory(@NonNull Activity activity, @NonNull ContentFilters filters) {
-		AppGraph app = AppGraph.of(activity);
-		app.watchHistory().clear();
-		app.queueRepository().clear();
-		filters.clearWatched();
+	private static void resetApp(@NonNull Activity activity) {
+		ActivityManager manager = activity.getSystemService(ActivityManager.class);
+		if (manager == null || !manager.clearApplicationUserData()) {
+			ToastUtils.show(activity, R.string.reset_app_failed);
+		}
 	}
 
-	/** The total, and once measured what it's made of. */
+	@StringRes
+	private static int clearSummary(boolean withHistory) {
+		return withHistory ? R.string.setting_clear_cache_summary : R.string.setting_clear_cache_summary_keep_history;
+	}
+
 	@NonNull
 	private static String clearMessage(@NonNull Activity activity, @NonNull CharSequence total,
-	                                   @Nullable AppGraph.CacheUsage usage) {
-		String message = activity.getString(R.string.clear_cache_confirm, total);
+	                                   @Nullable AppGraph.CacheUsage usage, boolean withHistory) {
+		String message = activity.getString(
+						withHistory ? R.string.clear_cache_confirm : R.string.clear_cache_confirm_keep_history, total);
 		if (usage == null) return message;
 		return message + "\n\n" + activity.getString(R.string.clear_cache_breakdown,
 						Formatter.formatFileSize(activity, usage.video()),
@@ -390,7 +384,6 @@ final class SettingsDialog {
 	}
 
 	private record Form(@NonNull Activity activity, @NonNull LayoutInflater inflater, @NonNull ViewGroup content) {
-		/** Adds a titled group, returns the container for its rows. */
 		@NonNull
 		ViewGroup section(@StringRes int title) {
 			View section = inflater.inflate(R.layout.item_settings_section, content, false);
@@ -408,7 +401,6 @@ final class SettingsDialog {
 			return toggle;
 		}
 
-		/** 0–100% slider with the value next to the title. */
 		@NonNull
 		Slider percentSlider(@NonNull ViewGroup group, @StringRes int title, @StringRes int summary,
 		                     @StringRes int description, int from, int to, int value) {
@@ -418,7 +410,6 @@ final class SettingsDialog {
 			slider.setValueFrom(from);
 			slider.setValueTo(to);
 			slider.setStepSize(5);
-			// slider only takes whole steps in range
 			int clamped = Math.max(from, Math.min(to, value));
 			slider.setValue(from + Math.round((clamped - from) / 5f) * 5);
 			slider.setContentDescription(activity.getString(description));
@@ -428,7 +419,6 @@ final class SettingsDialog {
 			return slider;
 		}
 
-		/** Row showing a value; returned so the caller can make it open a picker. */
 		@NonNull
 		View value(@NonNull ViewGroup group, @StringRes int title, @StringRes int summary, @NonNull String value) {
 			View row = row(group, R.layout.item_settings_value, title, summary);
@@ -474,10 +464,6 @@ final class SettingsDialog {
 			this(form, group, title, summary, values, labels, labels, current);
 		}
 
-		/**
-		 * @param labels      choices as listed in the picker
-		 * @param shortLabels same, short enough for next to the title
-		 */
 		ChoiceRow(@NonNull Form form, @NonNull ViewGroup group, @StringRes int title, @StringRes int summary,
 		          @NonNull T[] values, @NonNull int[] labels, @NonNull int[] shortLabels, @NonNull T current) {
 			this.value = current;
@@ -537,7 +523,6 @@ final class SettingsDialog {
 			});
 		}
 
-		/** Offered quality closest to the saved one (could be a player pick like "720p60"). */
 		private static int closest(@NonNull String[] options, @NonNull String quality) {
 			int height = StringUtils.parseHeight(quality);
 			int best = -1;

@@ -26,18 +26,13 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-/**
- * Playlists kept on the phone, nothing goes to YouTube. Watch later is one of them, always there
- * and always first. YouTube videos only.
- */
 public final class LocalPlaylists {
-	/** Id of the built-in Watch later list. */
 	public static final String WATCH_LATER = "wl";
-	/** Starts a local playlist's id in a watch link's list param. YouTube's never contain a colon. */
 	public static final String LIST_PREFIX = "local:";
 	public static final int MAX_NAME_LENGTH = 100;
 	private static final int MAX_PLAYLISTS = 500;
 	private static final int MAX_ITEMS = 5000;
+	private static final int MAX_TEXT = 300;
 	private static final String KEY = "local_playlists";
 	private static final String EXPORT_KEY = "testtube_playlists";
 	private static final int EXPORT_VERSION = 1;
@@ -46,7 +41,6 @@ public final class LocalPlaylists {
 
 	private static LocalPlaylists instance;
 
-	/** One saved video. */
 	public static final class Entry {
 		private String videoId;
 		@Nullable
@@ -106,7 +100,6 @@ public final class LocalPlaylists {
 		}
 	}
 
-	/** A playlist; {@code name} is null for Watch later, whose name follows the app's language. */
 	public static final class Playlist {
 		private String id;
 		@Nullable
@@ -137,7 +130,6 @@ public final class LocalPlaylists {
 			return isWatchLater() || name == null ? context.getString(R.string.playlist_watch_later) : name;
 		}
 
-		/** Copy, safe to keep. */
 		@NonNull
 		public List<Entry> items() {
 			List<Entry> copy = new ArrayList<>(items.size());
@@ -149,13 +141,11 @@ public final class LocalPlaylists {
 			return items.size();
 		}
 
-		/** First video's picture for the playlist's row, null when empty. */
 		@Nullable
 		public String firstThumbnailUrl() {
 			return items.isEmpty() ? null : items.get(0).thumbnailUrl();
 		}
 
-		/** Watch link that plays the playlist from {@code index}. */
 		@NonNull
 		public String urlAt(int index) {
 			return watchUrl(items.get(index).videoId(), id, index);
@@ -178,7 +168,6 @@ public final class LocalPlaylists {
 		}
 	}
 
-	/** After any change. Changes are made on the main thread, so that's where this runs. */
 	public interface Listener {
 		void onPlaylistsChanged();
 	}
@@ -186,14 +175,11 @@ public final class LocalPlaylists {
 	@NonNull
 	private final MMKV store;
 	@NonNull
-	private final Context context;
-	@NonNull
 	private final List<Playlist> playlists = new ArrayList<>();
 	@NonNull
 	private final List<Listener> listeners = new CopyOnWriteArrayList<>();
 
-	private LocalPlaylists(@NonNull Context context, @NonNull MMKV store) {
-		this.context = context.getApplicationContext();
+	private LocalPlaylists(@NonNull MMKV store) {
 		this.store = store;
 		String json = store.decodeString(KEY, null);
 		if (json != null) {
@@ -206,7 +192,6 @@ public final class LocalPlaylists {
 					}
 				}
 			} catch (RuntimeException ignored) {
-				// corrupt, start over rather than crash every start
 			}
 		}
 		Playlist watchLater = find(WATCH_LATER);
@@ -220,7 +205,7 @@ public final class LocalPlaylists {
 
 	@NonNull
 	public static synchronized LocalPlaylists of(@NonNull Context context) {
-		if (instance == null) instance = new LocalPlaylists(context, MMKV.defaultMMKV());
+		if (instance == null) instance = new LocalPlaylists(MMKV.defaultMMKV());
 		return instance;
 	}
 
@@ -228,22 +213,16 @@ public final class LocalPlaylists {
 		return listId != null && listId.startsWith(LIST_PREFIX);
 	}
 
-	/** Playlist id inside a local list param, or null. */
 	@Nullable
 	public static String idOfList(@Nullable String listId) {
 		return isLocalList(listId) ? listId.substring(LIST_PREFIX.length()) : null;
 	}
 
-	/** Watch link inside a local playlist. */
 	@NonNull
 	public static String watchUrl(@NonNull String videoId, @NonNull String playlistId, int index) {
 		return Constant.HOME_URL + "/watch?v=" + videoId + "&list=" + LIST_PREFIX + playlistId + "&index=" + (index + 1);
 	}
 
-	/**
-	 * The plain watch link for sharing, queueing and downloads: a local list means nothing to
-	 * YouTube or other apps.
-	 */
 	@NonNull
 	public static String withoutLocalList(@NonNull String url, @NonNull String videoId) {
 		return isLocalList(UrlUtils.getQueryParameter(url, "list")) ? Constant.HOME_URL + "/watch?v=" + videoId : url;
@@ -259,7 +238,6 @@ public final class LocalPlaylists {
 		listeners.remove(listener);
 	}
 
-	/** Every playlist, Watch later first. Copies. */
 	@NonNull
 	public synchronized List<Playlist> all() {
 		List<Playlist> copy = new ArrayList<>(playlists.size());
@@ -267,14 +245,12 @@ public final class LocalPlaylists {
 		return copy;
 	}
 
-	/** Copy of a playlist, or null if it's gone. */
 	@Nullable
 	public synchronized Playlist get(@NonNull String id) {
 		Playlist playlist = find(id);
 		return playlist != null ? playlist.copy() : null;
 	}
 
-	/** Ids of the playlists holding the video. */
 	@NonNull
 	public synchronized Set<String> containing(@NonNull String videoId) {
 		Set<String> ids = new HashSet<>();
@@ -284,7 +260,6 @@ public final class LocalPlaylists {
 		return ids;
 	}
 
-	/** @return the new playlist's id, or null if the name is empty or there are too many */
 	@Nullable
 	public String create(@NonNull String name) {
 		String clean = cleanName(name);
@@ -292,9 +267,7 @@ public final class LocalPlaylists {
 		String id;
 		synchronized (this) {
 			if (playlists.size() >= MAX_PLAYLISTS) return null;
-			do {
-				id = Long.toString(System.currentTimeMillis(), 36) + Integer.toString(ThreadLocalRandom.current().nextInt(1296), 36);
-			} while (find(id) != null);
+			id = newId();
 			playlists.add(new Playlist(id, clean));
 			save();
 		}
@@ -323,7 +296,6 @@ public final class LocalPlaylists {
 		changed();
 	}
 
-	/** @return false if it was there already, the list is full or the id isn't a video */
 	public boolean add(@NonNull String playlistId, @NonNull Entry entry) {
 		if (entry.videoId == null || !VIDEO_ID.matcher(entry.videoId).matches()) return false;
 		synchronized (this) {
@@ -347,7 +319,6 @@ public final class LocalPlaylists {
 		changed();
 	}
 
-	/** New order, as video ids. Videos missing from it keep their place at the end. */
 	public void reorder(@NonNull String playlistId, @NonNull List<String> videoIds) {
 		synchronized (this) {
 			Playlist playlist = find(playlistId);
@@ -361,13 +332,13 @@ public final class LocalPlaylists {
 			for (Entry entry : playlist.items) {
 				if (!placed.contains(entry.videoId)) sorted.add(entry);
 			}
+			if (sorted.equals(playlist.items)) return;
 			playlist.items = sorted;
 			save();
 		}
 		changed();
 	}
 
-	/** @return how many went */
 	public int removeWatched(@NonNull String playlistId, @NonNull Predicate<String> watched) {
 		int removed;
 		synchronized (this) {
@@ -383,7 +354,6 @@ public final class LocalPlaylists {
 		return removed;
 	}
 
-	/** All playlists as a file other phones can import. */
 	@NonNull
 	public synchronized String exportJson() {
 		JsonObject root = new JsonObject();
@@ -409,11 +379,6 @@ public final class LocalPlaylists {
 		return root.toString();
 	}
 
-	/**
-	 * Merges an export in: Watch later into Watch later, others into the playlist of the same name
-	 * or a new one. Videos already there are skipped.
-	 * @return videos added, or -1 if it isn't a TestTube playlists file
-	 */
 	public int importJson(@NonNull String json) {
 		JsonObject root;
 		try {
@@ -458,13 +423,18 @@ public final class LocalPlaylists {
 			if (!playlist.isWatchLater() && name.equalsIgnoreCase(playlist.name)) return playlist;
 		}
 		if (playlists.size() >= MAX_PLAYLISTS) return null;
+		Playlist created = new Playlist(newId(), name);
+		playlists.add(created);
+		return created;
+	}
+
+	@NonNull
+	private String newId() {
 		String id;
 		do {
 			id = Long.toString(System.currentTimeMillis(), 36) + Integer.toString(ThreadLocalRandom.current().nextInt(1296), 36);
 		} while (find(id) != null);
-		Playlist created = new Playlist(id, name);
-		playlists.add(created);
-		return created;
+		return id;
 	}
 
 	@Nullable
@@ -472,7 +442,8 @@ public final class LocalPlaylists {
 		JsonElement value = object.get(key);
 		if (value == null || !value.isJsonPrimitive()) return null;
 		String text = value.getAsString();
-		return text.isBlank() ? null : text;
+		if (text.isBlank()) return null;
+		return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
 	}
 
 	@Nullable
@@ -483,7 +454,6 @@ public final class LocalPlaylists {
 		return clean.length() > MAX_NAME_LENGTH ? clean.substring(0, MAX_NAME_LENGTH).trim() : clean;
 	}
 
-	/** Drops broken or duplicate entries an old or damaged save might hold. */
 	@Nullable
 	private static Playlist sanitize(@Nullable Playlist playlist) {
 		if (playlist == null || playlist.id == null || !PLAYLIST_ID.matcher(playlist.id).matches()) return null;

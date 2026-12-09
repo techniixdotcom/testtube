@@ -76,7 +76,6 @@ public final class StreamIOUtils {
 		}
 	}
 
-	/** Moves a file, fails if the target exists. */
 	public static void moveFile(@NonNull File source, @NonNull File target) throws IOException {
 		if (target.exists()) throw new IOException("Target already exists: " + target);
 		if (source.renameTo(target)) return;
@@ -90,7 +89,6 @@ public final class StreamIOUtils {
 	public static void deleteQuietly(@Nullable File file) {
 		if (file == null) return;
 		try {
-			//noinspection ResultOfMethodCallIgnored
 			file.delete();
 		} catch (SecurityException ignored) {
 		}

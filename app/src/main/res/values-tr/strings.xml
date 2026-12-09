@@ -35,7 +35,6 @@
     <string name="segments">Bölümler</string>
     <string name="pip">Resim içinde Resim (PiP)</string>
     <string name="reset">Sıfırla</string>
-    <string name="player_quality_auto">Otomatik</string>
     <string name="action_fullscreen">Tam Ekran</string>
     <string name="lock_screen">Ekranı Kilitle</string>
     <string name="unlock_screen">Ekran kilidini aç</string>
@@ -333,7 +332,6 @@
     <string name="watch_tab_chat">Sohbet</string>
     <string name="watch_tab_comments">Yorumlar</string>
     <string name="watch_tab_description">Açıklama</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">Kitaplık</string>
     <string name="library_history">Geçmiş</string>
     <string name="library_downloads">İndirilenler</string>
@@ -359,7 +357,6 @@
     <string name="merging_file">Birleştiriliyor: %1$s</string>
     <string name="download_finalizing">Dosya tamamlanıyor…</string>
     <string name="download_finished">İndirme tamamlandı</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">Bu video oynatılamadı</string>
     <string name="failure_details">Ayrıntılar</string>
     <string name="failure_retry">Tekrar dene</string>
@@ -377,7 +374,6 @@
     <string name="failure_unsupported">Bu tür videolar desteklenmiyor (örneğin ücretli ya da yalnızca Premium içerik).</string>
     <string name="failure_unavailable">Bu video kullanılamıyor. Kaldırılmış olabilir.</string>
     <string name="failure_other">Video yüklenirken bir sorun oluştu. Tekrar deneyin ya da ne olduğunu görmek için Ayrıntılar\'a dokunun.</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">Küçültme yeri</string>
     <string name="setting_minimize_summary">Alt çubuk veya kayan pencere</string>
     <string name="minimize_bottom_bar">Alt çubuk</string>
@@ -398,7 +394,6 @@
     <string name="gesture_play_pause">Oynat / duraklat</string>
     <string name="floating_window">Kayan video. Taşımak için sürükleyin, denetimler için dokunun, büyütmek için iki kez dokunun.</string>
     <string name="floating_expand">Videoyu büyüt</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">Önbellek boyutu</string>
     <string name="setting_cache_size_summary">Büyük önbellek, hızlı başlangıç</string>
     <string name="setting_clear_cache">Önbelleği temizle</string>
@@ -420,7 +415,15 @@
     <string name="clear_cache_confirm">Kaydedilmiş video, resim ve web verilerinden oluşan %1$s ile izleme geçmişi ve sıra silinsin mi? İndirilenler, listeler, oturumunuz ve ayarlar korunur.</string>
     <string name="clear_cache_breakdown">Video %1$s, resimler %2$s, diğer %3$s.</string>
     <string name="cache_cleared">Önbellek temizlendi</string>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
+    <string name="setting_clear_cache_summary_keep_history">Video, resimler ve web verileri</string>
+    <string name="setting_clear_history_too">Geçmişi ve sırayı da temizle</string>
+    <string name="setting_clear_history_too_summary">Önbellek elle veya çıkışta temizlendiğinde</string>
+    <string name="clear_cache_confirm_keep_history">Kaydedilmiş video, resim ve web verilerinden oluşan %1$s silinsin mi? İzleme geçmişi, sıra, indirilenler, listeler, oturumunuz ve ayarlar korunur.</string>
+    <string name="settings_section_data">Uygulama verileri</string>
+    <string name="setting_reset_app">Uygulamayı sıfırla</string>
+    <string name="setting_reset_app_summary">Her şeyi siler, yeni kurulmuş gibi olur</string>
+    <string name="reset_app_confirm">Tüm TestTube verileri silinsin mi? Ayarlar, oturumunuz, takip edilen ve engellenen kanallar, listeler, izleme geçmişi, sıra ve indirme listesi silinir, ardından uygulama kapanır. İndirilen dosyalar telefonunuzda kalır.</string>
+    <string name="reset_app_failed">Uygulama sıfırlanamadı</string>
     <string name="links_prompt_title">Bağlantılar %1$s ile açılsın mı?</string>
     <string name="links_prompt_message">Android, bir uygulamanın bağlantıları açmasına yalnızca siz izin verince olanak tanır. Sonraki ekranda Desteklenen bağlantıları aç seçeneğini açın, Ekle\'ye dokunun ve tüm bağlantıları işaretli bırakın: size gönderilen bağlantılar tarayıcı yerine burada açılır.</string>
     <string name="links_prompt_open">Ayarları aç</string>
@@ -430,7 +433,6 @@
     <string name="setting_open_links_all">Tümü</string>
     <string name="setting_open_links_count">%2$d bağlantıdan %1$d</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">Tamam</string>
     <string name="action_delete">Sil</string>
     <string name="library_playlists">Listeler</string>

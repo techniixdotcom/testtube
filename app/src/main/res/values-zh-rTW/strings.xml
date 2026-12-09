@@ -21,7 +21,6 @@
     <string name="segments">片段</string>
     <string name="pip">子母畫面</string>
     <string name="reset">重置</string>
-    <string name="player_quality_auto">自動</string>
     <string name="action_fullscreen">全螢幕</string>
     <string name="lock_screen">鎖定螢幕</string>
     <string name="unlock_screen">解鎖螢幕</string>
@@ -323,7 +322,6 @@
     <string name="watch_tab_chat">聊天室</string>
     <string name="watch_tab_comments">留言</string>
     <string name="watch_tab_description">說明</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">媒體庫</string>
     <string name="library_history">觀看紀錄</string>
     <string name="library_downloads">下載</string>
@@ -349,7 +347,6 @@
     <string name="merging_file">正在合併: %1$s</string>
     <string name="download_finalizing">正在完成檔案…</string>
     <string name="download_finished">下載完成</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">無法播放這部影片</string>
     <string name="failure_details">詳細資料</string>
     <string name="failure_retry">重試</string>
@@ -367,7 +364,6 @@
     <string name="failure_unsupported">不支援這類影片（例如付費或 Premium 專屬內容）。</string>
     <string name="failure_unavailable">這部影片無法觀看，可能已遭移除。</string>
     <string name="failure_other">載入這部影片時發生問題。請重試，或輕觸「詳細資料」查看原因。</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">最小化到</string>
     <string name="setting_minimize_summary">底部列或浮動視窗</string>
     <string name="minimize_bottom_bar">底部列</string>
@@ -388,7 +384,6 @@
     <string name="gesture_play_pause">播放 / 暫停</string>
     <string name="floating_window">浮動影片。拖曳可移動，輕觸顯示控制項，輕觸兩下可放大。</string>
     <string name="floating_expand">放大影片</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">快取大小</string>
     <string name="setting_cache_size_summary">快取越大，啟動越快</string>
     <string name="setting_clear_cache">清除快取</string>
@@ -410,7 +405,15 @@
     <string name="clear_cache_confirm">要刪除 %1$s 的已儲存影片、圖片和網頁資料，以及觀看紀錄和佇列嗎？下載內容、播放清單、登入狀態和設定都會保留。</string>
     <string name="clear_cache_breakdown">影片 %1$s，圖片 %2$s，其他 %3$s</string>
     <string name="cache_cleared">快取已清除</string>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
+    <string name="setting_clear_cache_summary_keep_history">影片、圖片和網頁資料</string>
+    <string name="setting_clear_history_too">同時清除觀看紀錄和佇列</string>
+    <string name="setting_clear_history_too_summary">手動或結束時清除快取時生效</string>
+    <string name="clear_cache_confirm_keep_history">要刪除 %1$s 的已儲存影片、圖片和網頁資料嗎？觀看紀錄、佇列、下載內容、播放清單、登入狀態和設定都會保留。</string>
+    <string name="settings_section_data">應用程式資料</string>
+    <string name="setting_reset_app">重設應用程式</string>
+    <string name="setting_reset_app_summary">清除所有資料，回復到剛安裝時的狀態</string>
+    <string name="reset_app_confirm">要清除 TestTube 的所有資料嗎？設定、登入狀態、已追蹤和已封鎖的頻道、播放清單、觀看紀錄、佇列和下載清單都會被刪除，應用程式隨後關閉。已下載的檔案會保留在手機上。</string>
+    <string name="reset_app_failed">無法重設應用程式</string>
     <string name="links_prompt_title">要在 %1$s 中開啟連結嗎？</string>
     <string name="links_prompt_message">Android 只允許經你同意的應用程式開啟連結。在下一個畫面中，開啟「開啟支援的連結」，輕觸「新增」並保持勾選所有連結：別人傳給你的連結就會在這裡開啟，而不是在瀏覽器中。</string>
     <string name="links_prompt_open">開啟設定</string>
@@ -420,7 +423,6 @@
     <string name="setting_open_links_all">全部</string>
     <string name="setting_open_links_count">%2$d 個中的 %1$d 個</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">完成</string>
     <string name="action_delete">刪除</string>
     <string name="library_playlists">播放清單</string>

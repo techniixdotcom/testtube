@@ -27,12 +27,6 @@ import com.tencent.mmkv.MMKV;
 import com.testtube.app.R;
 import com.testtube.app.util.ViewUtils;
 
-/**
- * Video in a small window over the app. The player view itself gets scaled into a corner (no
- * second surface) and a touch layer on top moves it: drag anywhere, it snaps to the nearest corner
- * (remembered); fling it off the side to close. Tap shows expand, play/pause, close; double tap
- * expands.
- */
 final class FloatingWindow {
 	interface Actions {
 		void expand();
@@ -57,7 +51,6 @@ final class FloatingWindow {
 	private static final long SNAP_MS = 240L;
 	private static final long CONTROLS_FADE_MS = 150L;
 	private static final long CONTROLS_VISIBLE_MS = 2_500L;
-	/** How far a fling throws the window when picking a corner. */
 	private static final float FLING_SECONDS = 0.18f;
 
 	@NonNull
@@ -82,7 +75,6 @@ final class FloatingWindow {
 	private final Runnable hideControls = () -> setControlsVisible(false);
 	@NonNull
 	private final GestureDetector taps;
-	/** Keeps the window in its corner on resize (rotation etc). */
 	@NonNull
 	private final View.OnLayoutChangeListener relayout;
 
@@ -149,7 +141,6 @@ final class FloatingWindow {
 		listenToTouches();
 	}
 
-	/** Where the window is or would be, in parent coordinates. */
 	@NonNull
 	RectF bounds() {
 		if (!showing) measureAtCorner();
@@ -167,7 +158,6 @@ final class FloatingWindow {
 			player.setOutlineProvider(new ViewOutlineProvider() {
 				@Override
 				public void getOutline(View view, Outline outline) {
-					// drawn scaled down, so scale the radius up
 					float scale = view.getScaleX() > 0f ? view.getScaleX() : 1f;
 					outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), RADIUS_DP * density / scale);
 				}
@@ -180,7 +170,6 @@ final class FloatingWindow {
 		place(false);
 	}
 
-	/** Back to the normal player: transform, outline and touch layer undone. */
 	void hide() {
 		if (!showing) return;
 		showing = false;
@@ -270,7 +259,6 @@ final class FloatingWindow {
 			params.height = h;
 			overlay.setLayoutParams(params);
 		}
-		// touch layer sits at the parent's padding corner
 		overlay.setTranslationX(left - parent.getPaddingLeft());
 		overlay.setTranslationY(top - parent.getPaddingTop());
 	}
@@ -331,7 +319,6 @@ final class FloatingWindow {
 		});
 	}
 
-	/** Snaps to the corner it was dragged or flung towards, or closes off the side. */
 	private void release(float vx, float vy) {
 		float centerX = x + width / 2f + vx * FLING_SECONDS;
 		float centerY = y + height / 2f + vy * FLING_SECONDS;
@@ -413,7 +400,6 @@ final class FloatingWindow {
 		return parent.getPaddingTop() + MARGIN_DP * density;
 	}
 
-	/** Above the bottom bar so its tabs stay reachable. */
 	private float bottomEdge() {
 		float bottom = bottomNav != null && bottomNav.getVisibility() == View.VISIBLE && bottomNav.getTop() > 0
 						? bottomNav.getTop()

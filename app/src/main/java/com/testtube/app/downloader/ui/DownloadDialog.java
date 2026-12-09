@@ -68,8 +68,7 @@ import java.util.concurrent.ExecutorService;
 public class DownloadDialog {
 	private final Context context;
 	private final ExecutorService executor;
-	private final CountDownLatch videoLatch;
-	private final CountDownLatch streamLatch;
+	private final CountDownLatch loaded = new CountDownLatch(1);
 	private final View dialogView;
 	private final ExtractionSession extractionSession = new ExtractionSession();
 	private final DownloadPrefs prefs = new DownloadPrefs(MMKV.defaultMMKV());
@@ -96,8 +95,6 @@ public class DownloadDialog {
 		this.context = context;
 		this.dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_download, new FrameLayout(context), false);
 		executor = Threads.unbounded("download-dialog");
-		videoLatch = new CountDownLatch(1);
-		streamLatch = new CountDownLatch(1);
 
 		youtubeExtractor.getInfo(url, extractionSession).whenComplete((playbackDetails, error) -> {
 			try {
@@ -120,8 +117,7 @@ public class DownloadDialog {
 				}
 				ToastUtils.show(context, R.string.failed_to_load_video_details);
 			} finally {
-				videoLatch.countDown();
-				streamLatch.countDown();
+				loaded.countDown();
 			}
 		});
 	}
@@ -154,7 +150,6 @@ public class DownloadDialog {
 		threadsSeekBar.setProgress(threadCount - 1);
 		threadsCountText.setText(String.valueOf(threadCount));
 
-		// options stay grey until saved state is back
 		ViewUtils.paintToggle(videoButton, false);
 		ViewUtils.paintToggle(audioButton, false);
 		ViewUtils.paintToggle(thumbnailButton, false);
@@ -163,20 +158,19 @@ public class DownloadDialog {
 		updateSelectionColors(videoButton, audioButton, thumbnailButton, subtitleButton);
 		executor.submit(() -> {
 			try {
-				streamLatch.await();
+				loaded.await();
 				dialogView.post(() -> {
 					restoreStreamSelections();
 					updateSelectionColors(videoButton, audioButton, thumbnailButton, subtitleButton);
 				});
 			} catch (InterruptedException e) {
-				// dialog closed meanwhile
 				Thread.currentThread().interrupt();
 			}
 		});
 
 		executor.submit(() -> {
 			try {
-				videoLatch.await();
+				loaded.await();
 				dialogView.post(() -> {
 					progressBar.setVisibility(View.GONE);
 					if (videoDetails != null) {
@@ -185,7 +179,6 @@ public class DownloadDialog {
 					}
 				});
 			} catch (InterruptedException e) {
-				// dialog closed meanwhile
 				Thread.currentThread().interrupt();
 			}
 		});
@@ -257,7 +250,9 @@ public class DownloadDialog {
 			safelyUnbindService();
 		});
 		dialog.show();
-	}	private final ServiceConnection connection = new ServiceConnection() {
+	}
+
+	private final ServiceConnection connection = new ServiceConnection() {
 		@Override
 		public void onServiceConnected(ComponentName name, IBinder service) {
 			DownloadService.DownloadBinder binder = (DownloadService.DownloadBinder) service;
@@ -318,6 +313,9 @@ public class DownloadDialog {
 					if (refs[0] != null) refs[0].setChecked(false);
 					selectedVideo = s;
 					refs[0] = cb;
+				} else if (refs[0] == cb) {
+					selectedVideo = null;
+					refs[0] = null;
 				}
 			});
 			container.addView(cb);
@@ -364,6 +362,7 @@ public class DownloadDialog {
 
 		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
 		v.findViewById(R.id.button_confirm).setOnClickListener(v1 -> {
+			if (selectedAudio == null) selectedAudio = PlaybackPlanner.originalAudio(streams);
 			audioEnabled = true;
 			prefs.setSingleAudioEnabled(true);
 			prefs.saveAudioSelection(selectedAudio);
@@ -373,11 +372,6 @@ public class DownloadDialog {
 		d.show();
 	}
 
-	/**
-	 * One check box per audio track, only one ticked at a time: the saved choice, else the original
-	 * audio. Ticking one makes it {@link #selectedAudio}.
-	 * @return holder of the ticked box, empty when none is
-	 */
 	@NonNull
 	private CheckBox[] addAudioChoices(@NonNull LinearLayout container, @NonNull List<AudioStream> streams) {
 		CheckBox[] ticked = new CheckBox[1];
@@ -390,10 +384,14 @@ public class DownloadDialog {
 							track != null && !track.isEmpty() ? track + " - " : "",
 							stream.getAverageBitrate(), formatSize(stream.getItagItem().getContentLength())));
 			box.setOnCheckedChangeListener((view, checked) -> {
-				if (!checked) return;
-				if (ticked[0] != null) ticked[0].setChecked(false);
-				selectedAudio = stream;
-				ticked[0] = box;
+				if (checked) {
+					if (ticked[0] != null) ticked[0].setChecked(false);
+					selectedAudio = stream;
+					ticked[0] = box;
+				} else if (ticked[0] == box) {
+					selectedAudio = null;
+					ticked[0] = null;
+				}
 			});
 			container.addView(box);
 			if (selectedAudio != null && selectedAudio.getItag() == stream.getItag()) {
@@ -437,6 +435,9 @@ public class DownloadDialog {
 						if (refs[0] != null) refs[0].setChecked(false);
 						selectedSubtitle = s;
 						refs[0] = cb;
+					} else if (refs[0] == cb) {
+						selectedSubtitle = null;
+						refs[0] = null;
 					}
 				});
 				container.addView(cb);
@@ -455,13 +456,11 @@ public class DownloadDialog {
 		});
 	}
 
-	/** Fills a picker once the streams are known. Main thread. */
 	private interface PickerFiller {
 		void fill(@NonNull View dialogView, @NonNull LinearLayout container, @NonNull AlertDialog dialog,
 		          @NonNull Button button);
 	}
 
-	/** Picker dialog that shows a spinner until the streams are known, then {@code filler} adds the choices. */
 	private void showPicker(@StringRes int title, @NonNull Button button, @NonNull PickerFiller filler) {
 		View v = LayoutInflater.from(context).inflate(R.layout.quality_selector, new FrameLayout(context), false);
 		LinearLayout container = v.findViewById(R.id.quality_container);
@@ -470,19 +469,17 @@ public class DownloadDialog {
 		v.findViewById(R.id.button_cancel).setOnClickListener(v1 -> d.dismiss());
 		executor.submit(() -> {
 			try {
-				streamLatch.await();
+				loaded.await();
 				new Handler(Looper.getMainLooper()).post(() -> {
 					loading.setVisibility(View.GONE);
 					filler.fill(v, container, d, button);
 				});
 			} catch (InterruptedException e) {
-				// dialog closed meanwhile
 				Thread.currentThread().interrupt();
 			}
 		});
 		d.show();
 	}
-
 
 	private String formatSize(long bytes) {
 		return bytes <= 0 ? context.getString(R.string.unknown) : Formatter.formatShortFileSize(context, bytes);
@@ -615,7 +612,6 @@ public class DownloadDialog {
 			String key = audioTrackKey(stream);
 			AudioStream existing = choices.get(key);
 			if (existing == null || compareAudioTrackVariant(stream, existing) > 0) {
-				// drop duplicate M4A variants of the same track
 				choices.put(key, stream);
 			}
 		}

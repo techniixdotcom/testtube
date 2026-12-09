@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    JetBrains Mono 2.304, niixa.org's typeface, for all text in every theme.
-    SIL OFL 1.1, see assets/licenses/JetBrainsMono-OFL.txt.
-
-    Subset to Latin (Turkish, Vietnamese), Greek, Cyrillic, punctuation, currency, arrows, maths and
-    common symbols, ligatures kept, hinting stripped (Android doesn't use it). Box drawing, blocks,
-    Braille etc. fall back to the system font. No ExtraBold, nothing used it.
--->
 <font-family xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <font

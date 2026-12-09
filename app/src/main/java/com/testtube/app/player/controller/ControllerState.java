@@ -1,9 +1,5 @@
 package com.testtube.app.player.controller;
 
-import androidx.annotation.DrawableRes;
-
-import com.testtube.app.R;
-
 import java.util.Objects;
 
 public final class ControllerState {
@@ -24,24 +20,6 @@ public final class ControllerState {
 
 	public static ControllerState initial() {
 		return new ControllerState(Mode.NORMAL, Mode.NORMAL, Mode.NORMAL, false);
-	}
-
-	private static RenderState toRenderState(ControllerState state,
-	                                         final boolean buffering,
-	                                         final boolean zoomed) {
-		UiState uiState = state.uiState(buffering, zoomed);
-		return new RenderState(
-						state.controlsVisible(),
-						uiState.centerVisible(),
-						uiState.otherVisible(),
-						uiState.progressVisible(),
-						uiState.resetVisible(),
-						uiState.lockVisible(),
-						uiState.miniVisible(),
-						uiState.scrimVisible(),
-						uiState.fullscreen(),
-						uiState.fullscreenIconRes(),
-						uiState.lockIconRes());
 	}
 
 	public Mode mode() {
@@ -114,24 +92,15 @@ public final class ControllerState {
 	}
 
 	public RenderState renderState(boolean buffering, boolean zoomed) {
-		return toRenderState(this, buffering, zoomed);
-	}
-
-	public UiState uiState(boolean buffering, boolean zoomed) {
-		boolean locked = isLocked();
 		boolean fullscreen = mode.isFullscreen();
-		boolean overlaysVisible = controlsVisible && !locked && !isInPictureInPicture() && !isInMiniPlayer();
-		return new UiState(
-						fullscreen,
-						overlaysVisible,
+		boolean overlaysVisible = controlsVisible && !isLocked() && !isInPictureInPicture() && !isInMiniPlayer();
+		return new RenderState(
+						controlsVisible,
 						overlaysVisible && !buffering,
 						overlaysVisible,
-						controlsVisible && fullscreen,
+						overlaysVisible,
 						overlaysVisible && fullscreen && zoomed,
-						controlsVisible && isInMiniPlayer(),
-						controlsVisible && isInMiniPlayer(),
-						fullscreen ? R.drawable.ic_fullscreen_exit : R.drawable.ic_fullscreen,
-						locked ? R.drawable.ic_lock : R.drawable.ic_unlock);
+						controlsVisible && fullscreen);
 	}
 
 	public enum Mode {
@@ -146,32 +115,13 @@ public final class ControllerState {
 		}
 	}
 
-	public record UiState(
-					boolean fullscreen,
-					boolean otherVisible,
-					boolean centerVisible,
-					boolean progressVisible,
-					boolean lockVisible,
-					boolean resetVisible,
-					boolean miniVisible,
-					boolean scrimVisible,
-					@DrawableRes int fullscreenIconRes,
-					@DrawableRes int lockIconRes
-	) {
-	}
-
 	public record RenderState(
 					boolean controlsVisible,
 					boolean centerVisible,
 					boolean otherVisible,
 					boolean progressVisible,
 					boolean resetVisible,
-					boolean lockVisible,
-					boolean miniVisible,
-					boolean scrimVisible,
-					boolean fullscreen,
-					@DrawableRes int fullscreenIconRes,
-					@DrawableRes int lockIconRes
+					boolean lockVisible
 	) {
 	}
 }

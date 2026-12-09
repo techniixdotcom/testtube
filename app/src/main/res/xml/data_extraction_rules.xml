@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing leaves the device: we store YouTube session cookies and tokens. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

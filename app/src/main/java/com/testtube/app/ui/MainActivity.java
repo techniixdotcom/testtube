@@ -56,6 +56,7 @@ import com.testtube.app.downloader.ui.DownloadPermissionHost;
 import com.testtube.app.downloader.ui.PlaylistDownloadDialog;
 import com.testtube.app.downloader.ui.PlaylistDownloadItem;
 import com.testtube.app.external.ExternalIds;
+import com.testtube.app.extractor.FeedClient;
 import com.testtube.app.extractor.FeedItem;
 import com.testtube.app.extractor.LocalSubscriptions;
 import com.testtube.app.extractor.PageSource;
@@ -110,19 +111,20 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	private static final Pattern SHARED_URL = Pattern.compile("https?://[\\w./?=&%#-]+", Pattern.CASE_INSENSITIVE);
 	private static final long WARM_UP_DELAY_MS = 1_500L;
 	private static final float GLASS_BLUR_DP = 24f;
-	private final Handler handler = new Handler(Looper.getMainLooper());
-	/** Delay after start (and any update notice) before asking about links. */
 	private static final long OPEN_LINKS_ASK_DELAY_MS = 2_000L;
+	private static final String KEY_SUBS_ACCOUNT = "subs_use_account";
+	private static final String KEY_FOLLOW_REMINDERS = "follow_swipe_reminders";
+	private static final int FOLLOW_REMINDER_COUNT = 3;
+	private static final int MAX_IMPORT_BYTES = 5_000_000;
+
+	private final Handler handler = new Handler(Looper.getMainLooper());
 	private final Consumer<PlaybackDetails> extrasListener = details -> handler.post(() -> {
 		if (this.player != null) this.player.onExtras(details);
 	});
-	private ActivityGraph graph;
 	private TabManager tabManager;
 	private TestTubePlayer player;
-	/** What Quit runs while this screen exists. */
 	@NonNull
 	private final Runnable quitApp = this::quitApp;
-	/** Quit (or swipe away) handles the cache itself, onDestroy shouldn't again. */
 	private boolean quitting;
 	private YoutubeExtractor youtubeExtractor;
 	private QueueRepository queueRepository;
@@ -131,10 +133,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	private PlaybackService playbackService;
 	@Nullable
 	private ServiceConnection serviceConnection;
-	@Nullable
-	private TextView hintText;
 	@NonNull
-	private final Runnable hideHintRunnable = this::hideHint;
 	private MainActivityViewModel viewModel;
 	@Nullable
 	private QueueSheet queueSheet;
@@ -144,7 +143,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	private boolean bootstrapped;
 	private boolean libraryVisible;
 	private boolean watchVisible;
-	/** Video being dragged to/from the bar, keep the screen below visible. */
 	private boolean revealBehind;
 	@Nullable
 	private View watchContainer;
@@ -178,20 +176,16 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	@Nullable
 	private NativeBrowser.Host shortsHost;
 	private boolean shortsVisible;
-	/** Between onStart and onStop; only a started activity plays Shorts. */
 	private boolean started;
 	@NonNull
 	private final StoragePermissionRequest storagePermission = new StoragePermissionRequest();
 	@Nullable
 	private String restoredUrl;
-	/** Rebuilding for a new theme; the new one makes its own player. */
+	private boolean restored;
+	private final Runnable filtersChanged = this::onContentFiltersChanged;
 	private boolean recreatingForTheme;
 
-	@NonNull
-	public ActivityGraph graph() {
-		return graph;
-	}
-
+	// ---- Settings changes -----------------------------------------------------------------------
 	private void onSettingsSaved() {
 		if (isFinishing() || isDestroyed()) return;
 		player.updateFloatingPlayer();
@@ -199,7 +193,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		player.applyPreferredQuality();
 		if (watchPanel != null) watchPanel.refreshCommentBox();
 		updateTabs();
-		// greying and the threshold change how every list looks
 		onContentFiltersChanged();
 	}
 
@@ -212,25 +205,27 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (nativeBrowser != null) nativeBrowser.onFiltersChanged();
 		if (watchPanel != null) watchPanel.onFiltersChanged();
 		if (pageScreen != null) pageScreen.onFiltersChanged();
+		if (shortsScreen != null) shortsScreen.onFiltersChanged();
 	}
 
+	// ---- Startup --------------------------------------------------------------------------------
 	@Override
 	protected void onCreate(@Nullable Bundle savedInstanceState) {
 		EdgeToEdge.enable(this);
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.activity_main);
 		AppGraph app = AppGraph.of(this);
-		graph = new ActivityGraph(this, app);
+		ActivityGraph graph = new ActivityGraph(this, app);
 		tabManager = graph.tabManager;
 		player = graph.player;
 		QuitReceiver.setCloseScreens(quitApp);
 		youtubeExtractor = app.youtubeExtractor();
-		// after Home had its go at the network
 		handler.postDelayed(app::warmUp, WARM_UP_DELAY_MS);
 		queueRepository = app.queueRepository();
 		watchHistory = app.watchHistory();
 		contentFilters = app.contentFilters();
 		restoredUrl = savedInstanceState != null ? savedInstanceState.getString(STATE_LAST_URL) : null;
+		restored = savedInstanceState != null;
 		viewModel = new ViewModelProvider(this, new ViewModelProvider.Factory() {
 			@NonNull
 			@Override
@@ -255,14 +250,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			return insets;
 		});
 
-		hintText = findViewById(R.id.activity_hint_text);
-		if (hintText != null) {
-			int pad = ViewUtils.dpToPx(this, 16);
-			hintText.setPadding(pad, pad / 2, pad, pad / 2);
-		}
-
 		bottomNav = findViewById(R.id.bottom_nav);
-		// activity already pads for system bars, don't let the nav bar add it again
 		if (bottomNav != null) bottomNav.setOnApplyWindowInsetsListener(null);
 		libraryContainer = findViewById(R.id.library_container);
 		shortsContainer = findViewById(R.id.shorts_container);
@@ -270,13 +258,11 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		View browserView = getLayoutInflater().inflate(R.layout.view_native_browser,
 						(ViewGroup) nativeContainer, true);
 		AiChannelList aiChannels = app.aiChannelList();
-		// hide or show AI channels as soon as the list (or a new id) is known
-		aiChannels.setOnChanged(this::onContentFiltersChanged);
+		aiChannels.setOnChanged(filtersChanged);
 		aiChannels.start();
 		View.OnClickListener aboutClick = v -> SettingsDialog.showSettings(this, aiChannels,
 						app.playerPreferences(), contentFilters, this::onShortsSettingChanged, this::onSettingsSaved);
 		browserView.findViewById(R.id.browser_logo).setOnClickListener(aboutClick);
-		// search-only Home has no top bar, its big logo opens settings instead
 		browserView.findViewById(R.id.browser_start_logo).setOnClickListener(aboutClick);
 		browserView.findViewById(R.id.browser_title).setOnClickListener(aboutClick);
 		NativeBrowser.Host feedHost = new NativeBrowser.Host() {
@@ -321,13 +307,13 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 
 			@Override
 			public boolean accountEnabled() {
-				// local follows by default, account feed is opt-in
 				return MMKV.defaultMMKV().decodeBool(KEY_SUBS_ACCOUNT, false);
 			}
 
 			@Override
 			public void logout() {
 				if (loginController != null) loginController.signOut();
+				FeedClient.forgetSubscribed();
 				setSubscriptionsAccount(false);
 				ToastUtils.show(MainActivity.this, R.string.subs_logged_out);
 				if (nativeBrowser != null) nativeBrowser.reloadAll();
@@ -378,9 +364,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 
 			@Override
 			public void onFollowChanged() {
-				if (nativeBrowser != null) nativeBrowser.reloadLocalSubscriptions();
-				if (watchPanel != null) watchPanel.onFollowChanged();
-				if (pageScreen != null) pageScreen.onFollowChanged();
+				onFollowedChannelsChanged();
 			}
 		};
 		nativeBrowser = new NativeBrowser(browserView, app.feedClient(), contentFilters, feedHost);
@@ -396,16 +380,13 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		player.setDetailsListener(details -> {
 			if (watchPanel != null) watchPanel.onDetails(details);
 		});
-		// SoundCloud preview-only song plays from YouTube instead
 		player.setWatchReplacer(tabManager::replaceWatch);
 		youtubeExtractor.setExtrasListener(extrasListener);
 		player.setOnStartedPlaying(() -> {
 			if (shortsScreen != null) shortsScreen.pause();
 		});
-		// long press on the player opens the list menu
 		player.setLongPressAction(() -> {
 			VideoDetails video = player.currentDetails();
-			// the menu is YouTube's (queue, download, share), not for external videos
 			if (video == null || ExternalIds.isExternal(video.getId())) return;
 			feedHost.showMenu(new FeedItem(FeedItem.Kind.VIDEO, Constant.HOME_URL + "/watch?v=" + video.getId(),
 							video.getId(), video.getTitle() == null ? "" : video.getTitle(), video.getAuthor(), video.getUploaderUrl(),
@@ -481,16 +462,15 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		};
 		getOnBackPressedDispatcher().addCallback(this, appBackCallback);
 
-		// sign-in is optional, Subscriptions offers it
 		loginController = new LoginController(this);
 		mainView.post(this::bootstrap);
 	}
 
-	private static final String KEY_SUBS_ACCOUNT = "subs_use_account";
-	private static final String KEY_FOLLOW_REMINDERS = "follow_swipe_reminders";
-	private static final int FOLLOW_REMINDER_COUNT = 3;
+	// ---- Following channels ---------------------------------------------------------------------
+	private void setSubscriptionsAccount(boolean enabled) {
+		MMKV.defaultMMKV().encode(KEY_SUBS_ACCOUNT, enabled);
+	}
 
-	/** Confirms the first FOLLOW_REMINDER_COUNT swipes. */
 	private void confirmFollow(@NonNull FeedItem item) {
 		MMKV store = MMKV.defaultMMKV();
 		int shown = store.decodeInt(KEY_FOLLOW_REMINDERS, 0);
@@ -545,8 +525,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (pageScreen != null) pageScreen.onFollowChanged();
 	}
 
-	private static final int MAX_IMPORT_BYTES = 5_000_000;
-
+	// ---- Import and export ----------------------------------------------------------------------
 	private final ActivityResultLauncher<String> exportPicker =
 					registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"), uri -> {
 						if (uri == null) return;
@@ -554,7 +533,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 										ToastUtils.show(this, saved ? R.string.subs_export_done : R.string.subs_export_failed));
 					});
 
-	/** Reads a channel list (Takeout csv, NewPipe, OPML, plain links) and follows them. */
 	private final ActivityResultLauncher<String[]> importPicker =
 					registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
 						if (uri == null) return;
@@ -586,7 +564,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 						});
 					});
 
-	/** Reads a picked file off the main thread (it may sit on something slow like Drive); null if it can't. */
 	private void readPicked(@NonNull Uri uri, @NonNull Consumer<String> done) {
 		AppGraph.of(this).executor().execute(() -> {
 			String text = null;
@@ -595,8 +572,9 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 					ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 					byte[] chunk = new byte[8192];
 					int read;
-					while ((read = stream.read(chunk)) != -1 && buffer.size() < MAX_IMPORT_BYTES) {
+					while ((read = stream.read(chunk)) != -1) {
 						buffer.write(chunk, 0, read);
+						if (buffer.size() > MAX_IMPORT_BYTES) throw new IOException("import file too large");
 					}
 					text = buffer.toString(StandardCharsets.UTF_8.name());
 				}
@@ -610,7 +588,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		});
 	}
 
-	/** Writes a picked file off the main thread; {@code done} gets whether it worked. */
 	private void writePicked(@NonNull Uri uri, @NonNull String text, @NonNull Consumer<Boolean> done) {
 		AppGraph.of(this).executor().execute(() -> {
 			boolean saved = false;
@@ -629,10 +606,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		});
 	}
 
-	private void setSubscriptionsAccount(boolean enabled) {
-		MMKV.defaultMMKV().encode(KEY_SUBS_ACCOUNT, enabled);
-	}
-
+	// ---- Bootstrap and navigation ---------------------------------------------------------------
 	private void bootstrap() {
 		if (bootstrapped) return;
 		bootstrapped = true;
@@ -654,7 +628,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (initialUrl != null && !initialUrl.isBlank()) {
 			tabManager.openTab(initialUrl, UrlUtils.getPageClass(initialUrl));
 		}
-		handleIntent(getIntent());
+		if (!restored) handleIntent(getIntent());
 	}
 
 	private void setupBottomNav() {
@@ -681,7 +655,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		});
 	}
 
-	/** Selects a bottom tab and shows its screen. */
 	private void goTo(int navId) {
 		if (bottomNav != null && bottomNav.getSelectedItemId() != navId) {
 			navGuard = true;
@@ -708,7 +681,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 		if (libraryScreen != null) libraryScreen.setVisible(libraryVisible && started);
 		updateContainers();
-		// short fade on tab change so screens don't pop in
 		View shown = libraryVisible ? libraryContainer : shortsVisible ? shortsContainer : nativeContainer;
 		if (changed && shown != null && shown.getVisibility() == View.VISIBLE) ViewUtils.fadeIn(shown);
 	}
@@ -725,13 +697,11 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		ShortsEngine engine = new ShortsEngine(this, app.simpleCache(), app.playerPreferences()::getPreferredQuality);
 		shortsScreen = new ShortsScreen(view, app.feedClient(), youtubeExtractor, engine, contentFilters,
 						app.watchHistory(), app.executor(), shortsHost);
-		// a Short and a normal video never play at once
 		shortsScreen.setOnStartedPlaying(() -> {
 			if (player != null && player.isPlaying()) player.pause();
 		});
 	}
 
-	/** Shows the Shorts and Subscriptions tabs per settings; an open hidden tab goes Home. */
 	private void updateTabs() {
 		if (bottomNav == null) return;
 		boolean shorts = AppSettings.showShorts();
@@ -757,7 +727,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 
 			@Override
 			public void playPlaylist(@NonNull String url, boolean shuffle) {
-				// Shuffle plays the playlist shuffled until changed, Play all in order
 				if (player != null) {
 					PlayerLoopMode mode = player.getLoopMode();
 					if (shuffle && mode != PlayerLoopMode.PLAYLIST_RANDOM) player.setLoopMode(PlayerLoopMode.PLAYLIST_RANDOM);
@@ -805,10 +774,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		libraryScreen.renderQueue(state.items(), state.videoId());
 	}
 
-	/**
-	 * Mini player and bottom bar float over Home, Subscriptions, Library and channel pages (frosted
-	 * glass) and the lists scroll on under them.
-	 */
+	// ---- Layout ---------------------------------------------------------------------------------
 	private void setupGlassBars(@NonNull View root) {
 		View miniBar = findViewById(R.id.mini_bar);
 		if (miniBar == null || bottomNav == null) return;
@@ -820,7 +786,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		int hairline = ViewUtils.themeColor(this, R.attr.ttGlassHairline);
 		GlassBackground.install(miniBar, glass, solid, base, hairline, blurPx, targets);
 		GlassBackground.install(bottomNav, glass, solid, base, hairline, blurPx, targets);
-		// a translucent bar shows its own shadow through itself and that looks like crap
 		miniBar.setElevation(0f);
 		bottomNav.setElevation(0f);
 		bottomChrome = new BottomChrome(root, miniBar, bottomNav);
@@ -889,6 +854,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (shortsScreen != null) shortsScreen.setActive(shortsOnScreen && started && !revealBehind);
 	}
 
+	// ---- Intents and links ----------------------------------------------------------------------
 	private void openVideo(@NonNull String url) {
 		tabManager.openTab(url, Constant.PAGE_WATCH);
 	}
@@ -898,30 +864,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		super.onNewIntent(intent);
 		setIntent(intent);
 		handleIntent(intent);
-	}
-
-	@Override
-	public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, @NonNull Configuration newConfig) {
-		super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
-		// closing the floating window (not expanding) leaves the activity stopped
-		boolean closed = !isInPictureInPictureMode && getLifecycle().getCurrentState() == Lifecycle.State.CREATED;
-		player.onPictureInPictureModeChanged(isInPictureInPictureMode, closed);
-		if (closed) player.pause();
-		syncWatchOnScreen();
-	}
-
-	/** Live chat only runs while the watch screen can actually be seen. */
-	private void syncWatchOnScreen() {
-		if (watchPanel != null) {
-			watchPanel.setOnScreen(watchVisible && started && !DeviceUtils.isInPictureInPictureMode(this));
-		}
-	}
-
-	/** Home or recents while playing: floating player, if enabled. */
-	@Override
-	protected void onUserLeaveHint() {
-		super.onUserLeaveHint();
-		if (player != null) player.onUserLeaveHint();
 	}
 
 	private void handleIntent(@Nullable Intent intent) {
@@ -938,7 +880,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
 			url = intent.getData().toString();
 		} else if (Intent.ACTION_SEND.equals(action) || isDownloadAction) {
-			// pull a YouTube URL out of shared text
 			String text = intent.getStringExtra(Intent.EXTRA_TEXT);
 			if (text != null) {
 				Matcher m = SHARED_URL.matcher(text);
@@ -949,13 +890,10 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (url != null && url.regionMatches(true, 0, "http://", 0, 7)) {
 			url = "https://" + url.substring(7);
 		}
-		// Spotify, Facebook and SoundCloud links too
 		if (url != null && !isDownloadAction && !UrlUtils.isYoutubeLink(url) && ExtraLinks.isSupported(url)) {
 			ExtraLinks.open(this, url, linkTarget);
 			return;
 		}
-		// otherwise only YouTube links. A link Android sent that isn't one (Facebook's start page, say)
-		// goes on to another app instead of nowhere.
 		if (url != null && !UrlUtils.isYoutubeLink(url)) {
 			if (Intent.ACTION_VIEW.equals(action)) openElsewhere(url);
 			url = null;
@@ -968,22 +906,18 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 				handler.postDelayed(() -> new DownloadDialog(loadUrl, this, youtubeExtractor).show(), 600);
 			} else {
 				String loadUrl = url.replace("www.youtube.com", Constant.YOUTUBE_MOBILE_HOST);
-				tabManager.openTab(loadUrl, UrlUtils.getPageClass(loadUrl));
+				boolean opened = tabManager.openTab(loadUrl, UrlUtils.getPageClass(loadUrl));
+				if (!opened && Intent.ACTION_VIEW.equals(action)) openElsewhere(url);
 			}
 		}
 	}
 
-	/**
-	 * Once the first screen settled: offer to let links open here (12+ asks the user) if some don't
-	 * and they weren't asked about.
-	 */
 	private void askOpenLinksSoon() {
 		handler.postDelayed(() -> {
 			if (!isFinishing() && !isDestroyed()) LinkDefaults.maybeAsk(this);
 		}, OPEN_LINKS_ASK_DELAY_MS);
 	}
 
-	/** Lets another app (usually the browser) open a link we don't play. */
 	private void openElsewhere(@NonNull String url) {
 		Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE);
 		Intent chooser = Intent.createChooser(view, null)
@@ -992,11 +926,9 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		try {
 			startActivity(chooser);
 		} catch (ActivityNotFoundException ignored) {
-			// nothing else opens it
 		}
 	}
 
-	/** Where a Spotify link's YouTube matches go. */
 	private final LinkTarget linkTarget = new LinkTarget() {
 		@Override
 		public void playVideo(@NonNull String videoId) {
@@ -1038,6 +970,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 	};
 
+	// ---- Queue sheet ----------------------------------------------------------------------------
 	private void showQueueBottomSheet() {
 		if (DeviceUtils.isInPictureInPictureMode(this)) return;
 		BottomSheetDialog dialog = new BottomSheetDialog(this);
@@ -1102,7 +1035,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			List<PlaylistDownloadItem> dialogItems = new ArrayList<>();
 			for (int i = 0; i < items.size(); i++) {
 				QueueItem queueItem = items.get(i);
-				// the downloader is YouTube only, external items stay out
 				if (ExternalIds.isExternal(queueItem.getVideoId()) || ExternalIds.isExternalUrl(queueItem.getVideoUrl())) {
 					continue;
 				}
@@ -1170,7 +1102,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 							sheetView.getPaddingTop(),
 							sheetView.getPaddingRight(),
 							sheetBasePaddingBottom + Math.max(0, bottomInset));
-			// keep the last row visible
 			recyclerView.setPadding(
 							recyclerView.getPaddingLeft(),
 							recyclerView.getPaddingTop(),
@@ -1294,6 +1225,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 	}
 
+	// ---- Back handling --------------------------------------------------------------------------
 	public void handleAppBack() {
 		if (loginController != null && loginController.isShowing()) {
 			loginController.handleBack();
@@ -1342,24 +1274,26 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 	}
 
-	public void showHint(@NonNull String text, long durationMs) {
-		if (hintText == null || DeviceUtils.isInPictureInPictureMode(this)) return;
-		hintText.setText(text);
-		hintText.setVisibility(View.VISIBLE);
-		hintText.bringToFront();
-		hintText.setTranslationZ(1000f);
-		hintText.setAlpha(1.0f);
-		ViewUtils.animateViewAlpha(hintText, 1.0f, View.GONE);
-		handler.removeCallbacks(hideHintRunnable);
-		if (durationMs > 0) {
-			handler.postDelayed(hideHintRunnable, durationMs);
+	// ---- Lifecycle ------------------------------------------------------------------------------
+	@Override
+	public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, @NonNull Configuration newConfig) {
+		super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+		boolean closed = !isInPictureInPictureMode && getLifecycle().getCurrentState() == Lifecycle.State.CREATED;
+		player.onPictureInPictureModeChanged(isInPictureInPictureMode, closed);
+		if (closed) player.pause();
+		syncWatchOnScreen();
+	}
+
+	private void syncWatchOnScreen() {
+		if (watchPanel != null) {
+			watchPanel.setOnScreen(watchVisible && started && !DeviceUtils.isInPictureInPictureMode(this));
 		}
 	}
 
-	public void hideHint() {
-		if (hintText != null) {
-			ViewUtils.animateViewAlpha(hintText, 0.0f, View.GONE);
-		}
+	@Override
+	protected void onUserLeaveHint() {
+		super.onUserLeaveHint();
+		if (player != null) player.onUserLeaveHint();
 	}
 
 	@Override
@@ -1372,7 +1306,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		updateContainers();
 	}
 
-	/** Audio only in the background, saves data. */
 	@Override
 	protected void onStop() {
 		super.onStop();
@@ -1403,9 +1336,11 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (shortsScreen != null) shortsScreen.release();
 		if (libraryScreen != null) libraryScreen.release();
 		if (bottomChrome != null) bottomChrome.release();
+		if (loginController != null) loginController.release();
+		handler.removeCallbacksAndMessages(null);
 		if (serviceConnection != null) unbindService(serviceConnection);
-		if ((!isChangingConfigurations() || recreatingForTheme) && player != null) player.release();
-		// closed for good (not rebuilt), the player let go of the cache by now
+		if (player != null) player.release();
+		AppGraph.of(this).aiChannelList().removeOnChanged(filtersChanged);
 		if (isFinishing() && !isChangingConfigurations() && !quitting && AppSettings.clearCacheOnExit()) {
 			AppGraph.of(this).clearCachesOnExit(null);
 		}
@@ -1419,10 +1354,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		storagePermission.onResult(requestCode, grantResults);
 	}
 
-	/**
-	 * Quit or swipe from recents: sound stops now, notification goes, every screen closes.
-	 * onDestroy releases the player; {@link QuitReceiver} handles the cache.
-	 */
 	private void quitApp() {
 		quitting = true;
 		if (player != null) player.pause();
@@ -1430,7 +1361,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		finishAndRemoveTask();
 	}
 
-	/** Rebuilds the screen in the new colours. The open video stops and reopens. */
 	void recreateForTheme() {
 		recreatingForTheme = true;
 		recreate();
@@ -1439,7 +1369,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	@Override
 	protected void onSaveInstanceState(@NonNull Bundle outState) {
 		super.onSaveInstanceState(outState);
-		// rebuilt for a theme: the video comes back even if it was minimized
 		String url = watchVisible || recreatingForTheme ? tabManager.getWatchUrl() : null;
 		if (url != null) {
 			outState.putString(STATE_LAST_URL, url);

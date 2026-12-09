@@ -15,7 +15,6 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.testtube.app.R;
 import com.testtube.app.util.StoragePermissionRequest;
 
-/** Items of one downloaded playlist. Everything else is in Library > Downloads. */
 @UnstableApi
 public class DownloadActivity extends AppCompatActivity implements DownloadPermissionHost {
 	public static final String EXTRA_PARENT_ID = "extra_parent_id";

@@ -7,7 +7,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 
-/** Runs extractor work off the main thread with the current account's cookies. */
 final class AccountTasks {
 	@NonNull
 	private final DownloaderImpl downloader;
@@ -26,7 +25,6 @@ final class AccountTasks {
 		return auth.isSignedIn();
 	}
 
-	/** Runs {@code task} on the executor with the current account; fails when signed out if {@code required}. */
 	@NonNull
 	<T> CompletableFuture<T> submit(boolean required, @NonNull DownloaderImpl.StreamInfoSupplier<T> task) {
 		CompletableFuture<T> result = new CompletableFuture<>();

@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Home, Subscriptions, Library and channel pages reach under the mini player and bottom bar
-    (frosted glass; BlurTarget, GlassBackground, BottomChrome). Shorts and the
-    video page end above the bars.
--->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -12,7 +7,6 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="false"
     tools:context=".ui.MainActivity">
-
     <com.testtube.app.ui.widget.BlurTarget
         android:id="@+id/native_container"
         android:layout_width="match_parent"
@@ -21,7 +15,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
     <com.testtube.app.ui.widget.BlurTarget
         android:id="@+id/page_container"
         android:layout_width="match_parent"
@@ -31,7 +24,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
     <com.testtube.app.ui.widget.BlurTarget
         android:id="@+id/library_container"
         android:layout_width="match_parent"
@@ -41,7 +33,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
     <FrameLayout
         android:id="@+id/shorts_container"
         android:layout_width="match_parent"
@@ -51,7 +42,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
     <FrameLayout
         android:id="@+id/watch_container"
         android:layout_width="match_parent"
@@ -61,7 +51,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/playerView" />
-
     <com.testtube.app.player.TestTubePlayerView
         android:id="@+id/playerView"
         android:theme="@style/ThemeOverlay.TestTube.OnVideo"
@@ -77,11 +66,6 @@
         app:show_timeout="0"
         app:surface_type="texture_view"
         app:use_controller="true" />
-
-    <!--
-        Floating window touch layer and buttons. The video is the player above scaled into the same
-        spot (FloatingWindow); size and position set in code.
-    -->
     <FrameLayout
         android:id="@+id/floating_overlay"
         android:theme="@style/ThemeOverlay.TestTube.OnVideo"
@@ -95,7 +79,6 @@
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <FrameLayout
             android:id="@+id/floating_controls"
             android:layout_width="match_parent"
@@ -103,7 +86,6 @@
             android:alpha="0"
             android:background="@color/scrim_soft"
             android:visibility="gone">
-
             <ImageButton
                 android:id="@+id/floating_expand"
                 android:layout_width="36dp"
@@ -115,7 +97,6 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_fullscreen"
                 app:tint="@android:color/white" />
-
             <ImageButton
                 android:id="@+id/floating_close"
                 android:layout_width="36dp"
@@ -127,7 +108,6 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_close"
                 app:tint="@android:color/white" />
-
             <ImageButton
                 android:id="@+id/floating_play_pause"
                 android:layout_width="44dp"
@@ -157,7 +137,6 @@
         app:layout_constraintBottom_toTopOf="@id/bottom_nav"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
-
         <ImageView
             android:id="@+id/mini_bar_thumbnail"
             android:layout_width="112dp"
@@ -166,7 +145,6 @@
             android:contentDescription="@null"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_thumbnail_placeholder" />
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -174,7 +152,6 @@
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:orientation="vertical">
-
             <TextView
                 android:id="@+id/mini_bar_title"
                 android:layout_width="match_parent"
@@ -183,7 +160,6 @@
                 android:maxLines="1"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurface" />
-
             <TextView
                 android:id="@+id/mini_bar_author"
                 android:layout_width="match_parent"
@@ -203,7 +179,6 @@
             android:scaleType="centerInside"
             android:src="@drawable/ic_previous"
             app:tint="?attr/colorOnSurface" />
-
         <ImageButton
             android:id="@+id/mini_bar_play_pause"
             android:layout_width="44dp"
@@ -213,7 +188,6 @@
             android:scaleType="centerInside"
             android:src="@drawable/ic_play"
             app:tint="?attr/colorOnSurface" />
-
         <ImageButton
             android:id="@+id/mini_bar_next"
             android:layout_width="40dp"
@@ -223,7 +197,6 @@
             android:scaleType="centerInside"
             android:src="@drawable/ic_next"
             app:tint="?attr/colorOnSurface" />
-
         <ImageButton
             android:id="@+id/mini_bar_close"
             android:layout_width="40dp"
@@ -245,26 +218,6 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:menu="@menu/bottom_nav" />
-
-    <TextView
-        android:id="@+id/activity_hint_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="50dp"
-        android:background="@drawable/bg_gesture_hint"
-        android:elevation="16dp"
-        android:importantForAccessibility="no"
-        android:paddingStart="16dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="8dp"
-        android:textColor="@android:color/white"
-        android:textSize="12sp"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
     <FrameLayout
         android:id="@+id/login_container"
         android:layout_width="match_parent"
@@ -274,5 +227,4 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>

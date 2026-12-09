@@ -17,12 +17,6 @@ import java.util.concurrent.Executor;
 
 import com.testtube.app.util.Threads;
 
-/**
- * Android's built-in Chromium stack (HttpEngine), shared by all players. Speaks HTTP/3 over
- * QUIC to googlevideo like YouTube's app and falls back to HTTP/2 or 1.1 by itself. Remembers QUIC
- * hosts across launches, so even the first request after a cold start skips TCP and TLS. It's
- * part of the system, nothing bundled; older phones keep using HttpURLConnection.
- */
 @UnstableApi
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
 final class HttpEngines {
@@ -30,7 +24,6 @@ final class HttpEngines {
 	private static final String STORAGE_DIR = "http_engine";
 	private static final long SERVER_INFO_BYTES = 1024L * 1024L;
 
-	/** Callback thread. They only hand buffers over, one is plenty. */
 	@NonNull
 	private static final Executor CALLBACKS = Threads.serial("testtube-http-engine");
 
@@ -41,10 +34,6 @@ final class HttpEngines {
 	private HttpEngines() {
 	}
 
-	/**
-	 * Shared engine, built on first ask, or null if this phone can't (never retried, falling back
-	 * beats failing twice).
-	 */
 	@Nullable
 	static synchronized HttpEngine get(@NonNull Context context) {
 		if (engine != null || failed) return engine;
@@ -56,23 +45,19 @@ final class HttpEngines {
 							.setEnableBrotli(true);
 			File storage = new File(app.getNoBackupFilesDir(), STORAGE_DIR);
 			if (storage.isDirectory() || storage.mkdirs()) {
-				// remembers QUIC hosts but no responses, the player has its own cache
 				builder.setStoragePath(storage.getAbsolutePath())
 								.setEnableHttpCache(HttpEngine.Builder.HTTP_CACHE_DISK_NO_HTTP, SERVER_INFO_BYTES);
 			} else {
-				// still works, just forgets QUIC hosts
 				builder.setEnableHttpCache(HttpEngine.Builder.HTTP_CACHE_DISABLED, 0);
 			}
 			engine = builder.build();
 		} catch (RuntimeException | LinkageError e) {
-			// a broken network module shouldn't take playback down
 			failed = true;
 			Log.w(TAG, "HttpEngine unavailable, using HttpURLConnection", e);
 		}
 		return engine;
 	}
 
-	/** YouTube stream URLs, quirks and all. */
 	@Nullable
 	static HttpDataSource.Factory youtube(@NonNull Context context,
 	                                      @NonNull String userAgent,
@@ -87,7 +72,6 @@ final class HttpEngines {
 		return new YoutubeHttpEngineDataSource.Factory(upstream, userAgent, rangeParameterEnabled, rnParameterEnabled);
 	}
 
-	/** Plain GETs (live manifests and segments). */
 	@Nullable
 	static HttpDataSource.Factory plain(@NonNull Context context,
 	                                    @NonNull String userAgent,

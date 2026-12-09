@@ -28,18 +28,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import okhttp3.OkHttpClient;
 
-/**
- * Opens a Spotify link via YouTube: Spotify's audio is DRM and only plays in Spotify, so the same
- * song is found on YouTube and played with everything TestTube does (no ads, background, queue).
- * Albums and playlists play the first song and queue the rest.
- */
 @UnstableApi
 public final class SpotifyOpener {
 	private static final String TAG = "SpotifyOpener";
-	/** Gap between an album's searches so YouTube doesn't see a burst. */
 	private static final long PAUSE_MS = 400L;
 	private static final ExecutorService WORKER = Threads.serial("testtube-spotify");
-	/** A newer link replaces one still being looked up. */
 	private static final AtomicInteger GENERATION = new AtomicInteger();
 
 	private SpotifyOpener() {
@@ -106,7 +99,6 @@ public final class SpotifyOpener {
 			if (stopped()) return;
 			List<SpotifyItem.Track> tracks = item.tracks();
 			if (tracks.isEmpty()) {
-				// artist, show, or a page we couldn't fully read: show YouTube results
 				onMain(() -> target.search(item.name()));
 				return;
 			}
@@ -149,7 +141,6 @@ public final class SpotifyOpener {
 			}
 		}
 
-		/** Best YouTube match, or null. */
 		@WorkerThread
 		private FeedItem match(@NonNull SpotifyItem.Track track) throws InterruptedException {
 			return YoutubeSearch.find(feeds, track);
@@ -159,7 +150,6 @@ public final class SpotifyOpener {
 			onMain(() -> ToastUtils.show(context, message));
 		}
 
-		/** Main thread, while the screen is alive and no newer link replaced this one. */
 		private void onMain(@NonNull Runnable action) {
 			main.post(() -> {
 				if (stopped()) return;

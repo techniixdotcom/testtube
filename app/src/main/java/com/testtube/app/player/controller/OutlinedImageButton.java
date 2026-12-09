@@ -16,10 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatImageButton;
 
-/**
- * Player button whose icon has a fine black outline, so white icons stay visible over a white
- * video. Every icon it's given (play/pause, loop modes, lock) gets one.
- */
 public final class OutlinedImageButton extends AppCompatImageButton {
 	private static final float OUTLINE_DP = 0.5f;
 
@@ -37,19 +33,13 @@ public final class OutlinedImageButton extends AppCompatImageButton {
 
 	@Override
 	public void setImageDrawable(@Nullable Drawable drawable) {
-		// also called from the superclass constructor, so nothing here may rely on fields
 		if (drawable != null && !(drawable instanceof Outlined)) {
-			// fractions of a pixel stay (drawn smoothed), but never under one pixel
 			float width = Math.max(1f, OUTLINE_DP * getResources().getDisplayMetrics().density);
 			drawable = new Outlined(drawable, width);
 		}
 		super.setImageDrawable(drawable);
 	}
 
-	/**
-	 * The icon drawn over a black copy of itself nudged one outline width in eight directions; the
-	 * diagonal ones as far out as the straight ones, so corners aren't thicker.
-	 */
 	private static final class Outlined extends Drawable implements Drawable.Callback {
 		private static final float DIAGONAL = (float) Math.sqrt(0.5);
 		private static final float[][] DIRECTIONS = {
@@ -57,7 +47,6 @@ public final class OutlinedImageButton extends AppCompatImageButton {
 				{-DIAGONAL, DIAGONAL}, {0, 1}, {DIAGONAL, DIAGONAL}};
 		@NonNull
 		private final Drawable icon;
-		/** Null when the icon can't be copied; then it's drawn without an outline. */
 		@Nullable
 		private final Drawable outline;
 		private final float width;
@@ -106,7 +95,6 @@ public final class OutlinedImageButton extends AppCompatImageButton {
 			if (outline != null) outline.setAlpha(alpha);
 		}
 
-		/** Tints and filters color the icon; the outline stays black. */
 		@Override
 		public void setColorFilter(@Nullable ColorFilter colorFilter) {
 			icon.setColorFilter(colorFilter);

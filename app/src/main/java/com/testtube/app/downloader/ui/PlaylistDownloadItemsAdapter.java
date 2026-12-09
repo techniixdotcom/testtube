@@ -1,6 +1,5 @@
 package com.testtube.app.downloader.ui;
 
-import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +33,10 @@ public final class PlaylistDownloadItemsAdapter extends RecyclerView.Adapter<Pla
 		int oldSize = items.size();
 		items.clear();
 		items.addAll(newItems);
+		if (oldSize == newItems.size()) {
+			notifyItemRangeChanged(0, oldSize);
+			return;
+		}
 		if (oldSize > 0) {
 			notifyItemRangeRemoved(0, oldSize);
 		}
@@ -126,9 +129,6 @@ public final class PlaylistDownloadItemsAdapter extends RecyclerView.Adapter<Pla
 			List<String> parts = new ArrayList<>(2);
 			if (item.getAuthor() != null && !item.getAuthor().isBlank()) {
 				parts.add(item.getAuthor());
-			}
-			if (item.getDurationSeconds() > 0) {
-				parts.add(DateUtils.formatElapsedTime(item.getDurationSeconds()));
 			}
 			if (parts.isEmpty() && item.getFailureReason() != null && !item.getFailureReason().isBlank()) {
 				return item.getFailureReason();

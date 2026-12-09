@@ -30,9 +30,7 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
-/** A page fetched for its embedded data: final url, status, text. */
 final class WebPage {
-	/** Pages are a few MB tops, way bigger isn't the page we asked for. */
 	private static final long MAX_BYTES = 16L * 1024L * 1024L;
 	private static final Pattern META = Pattern.compile(
 					"<meta\\s+[^>]*?(?:property|name)=\"([^\"]+)\"[^>]*?content=\"([^\"]*)\"[^>]*>"
@@ -52,10 +50,6 @@ final class WebPage {
 		this.text = text;
 	}
 
-	/**
-	 * Client for one site's pages: no shared HTTP cache (signed, short-lived links inside) and
-	 * cookies only for its own requests, like a browser tab.
-	 */
 	@NonNull
 	static OkHttpClient client(@NonNull OkHttpClient shared) {
 		return shared.newBuilder()
@@ -112,7 +106,6 @@ final class WebPage {
 		if (length > MAX_BYTES) throw new IOException("page too large");
 		MediaType type = body.contentType();
 		Charset charset = type != null ? type.charset(StandardCharsets.UTF_8) : StandardCharsets.UTF_8;
-		if (charset == null) charset = StandardCharsets.UTF_8;
 		try (InputStream in = body.byteStream()) {
 			java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(
 							length > 0 ? (int) length : 64 * 1024);
@@ -128,7 +121,6 @@ final class WebPage {
 		}
 	}
 
-	/** Device language first, then English, so titles come in a language people read. */
 	@NonNull
 	private static String acceptLanguage() {
 		Locale locale = Locale.getDefault();
@@ -137,7 +129,6 @@ final class WebPage {
 		return tag + "," + locale.getLanguage() + ";q=0.9,en;q=0.8";
 	}
 
-	/** Content of a {@code <meta property=…>} or {@code <meta name=…>} tag, decoded. */
 	@Nullable
 	String meta(@NonNull String name) {
 		Matcher matcher = META.matcher(text);
@@ -152,7 +143,6 @@ final class WebPage {
 		return null;
 	}
 
-	/** Decodes the few HTML entities metadata uses. */
 	@NonNull
 	static String unescapeHtml(@NonNull String value) {
 		if (value.indexOf('&') < 0) return value;
@@ -185,7 +175,6 @@ final class WebPage {
 		return out.toString();
 	}
 
-	/** Decodes a JSON string's inside ("https:\/\/…&…"), or null if invalid. */
 	@Nullable
 	static String unescapeJson(@NonNull String raw) {
 		try {
@@ -196,7 +185,6 @@ final class WebPage {
 		}
 	}
 
-	/** In-memory cookies for one client: what a site sets during one lookup. */
 	private static final class MemoryCookies implements CookieJar {
 		private final List<Cookie> cookies = new ArrayList<>();
 

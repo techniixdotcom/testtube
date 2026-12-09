@@ -105,7 +105,6 @@ public class TestTubePlayer {
 	private volatile String activeId;
 	@Nullable
 	private ExtractionSession extractSession;
-	/** Video that already got its one automatic retry. */
 	@Nullable
 	private String autoRetriedId;
 	private static final long AUTO_RETRY_MIN_MS = 2_500L;
@@ -139,16 +138,10 @@ public class TestTubePlayer {
 	private final NetworkWatcher.Listener networkListener = mobile -> applyPreferredQuality();
 	@Nullable
 	private BroadcastReceiver floatingControls;
-	/** Other site's link playing or loading (Facebook, SoundCloud), for retries. */
 	@Nullable
 	private String externalUrl;
-	/** Replaces the watch screen's link (no Back step). */
 	@Nullable
 	private Consumer<String> watchReplacer;
-	/**
-	 * Reads other sites' links. Own thread: a SoundCloud preview waits on a YouTube search, which
-	 * mustn't wait on the pool it may be running in.
-	 */
 	private static final ExecutorService EXTERNAL_READER = Threads.serial("testtube-external");
 
 	public TestTubePlayer(@NonNull Activity activity,
@@ -178,18 +171,17 @@ public class TestTubePlayer {
 		setupEngineListeners();
 	}
 
-	/** Switches quality when moving between Wi-Fi and mobile data. */
 	public void watchNetwork(@NonNull NetworkWatcher watcher) {
 		if (network != null) network.removeListener(networkListener);
 		network = watcher;
 		watcher.addListener(networkListener);
 	}
 
-	/** Replays the open video in the current network's quality. */
 	public void applyPreferredQuality() {
 		if (activeId != null) engine.applyPreferredQuality();
 	}
 
+	// ---- Engine events --------------------------------------------------------------------------
 	private void setupEngineListeners() {
 		engine.addListener(new Player.Listener() {
 			@Override
@@ -212,7 +204,6 @@ public class TestTubePlayer {
 			@Override
 			public void onPlayerError(@NonNull PlaybackException error) {
 				if (engine.isExternal()) {
-					// other site's link may have expired, read it again once
 					if (Engine.playbackRecoveryReason(error) != null && refreshExternal()) return;
 					String failedId = activeId;
 					String url = externalUrl;
@@ -239,10 +230,6 @@ public class TestTubePlayer {
 		});
 	}
 
-	/**
-	 * The video itself can't play here (broken stream, format, DRM). Network errors don't count or a
-	 * bad connection would skip a whole playlist.
-	 */
 	private static boolean cannotEverPlay(@NonNull PlaybackException error) {
 		int code = error.errorCode;
 		return code >= PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED && code < 5000
@@ -280,8 +267,8 @@ public class TestTubePlayer {
 		}
 	}
 
+	// ---- Playback -------------------------------------------------------------------------------
 	public void play(String url) {
-		// before reading "v=", Facebook links have one too
 		if (ExternalIds.isExternalUrl(url)) {
 			playExternal(url);
 			return;
@@ -293,9 +280,7 @@ public class TestTubePlayer {
 		ExtractionSession session = new ExtractionSession();
 		extractSession = session;
 
-		// SponsorBlock loads in parallel so it never delays the start; segments and markers apply when
-		// they arrive
-		CompletableFuture.runAsync(() -> sponsor.load(videoId), executor)
+		CompletableFuture.runAsync(sponsor.prepare(videoId), executor)
 						.thenRunAsync(() -> {
 							if (!Objects.equals(this.queuedId, videoId) || activeDurationSeconds <= 0L) return;
 							playerView.updateSkipMarkers(activeDurationSeconds, TimeUnit.SECONDS);
@@ -339,7 +324,6 @@ public class TestTubePlayer {
 							Failure failure = Failure.report(cause);
 							activity.runOnUiThread(() -> {
 								if (!Objects.equals(this.queuedId, videoId)) return;
-								// removed, private, members-only, blocked…: say why and play the next one instead of stopping
 								if (!failure.retryable && engine.skipUnplayable(videoId)) {
 									ToastUtils.show(activity, failure.skippedMessage());
 									return;
@@ -350,10 +334,6 @@ public class TestTubePlayer {
 						});
 	}
 
-	/**
-	 * Plays a Facebook or SoundCloud item like a YouTube video: same player, mini player,
-	 * floating window, notification, queue, autoplay.
-	 */
 	private void playExternal(@NonNull String url) {
 		String id = ExternalIds.idOf(url);
 		if (id == null || Objects.equals(this.queuedId, id)) return;
@@ -370,10 +350,6 @@ public class TestTubePlayer {
 						});
 	}
 
-	/**
-	 * Clears what the last video left (player, title, SponsorBlock marks) and shows the player for
-	 * the one now loading, with its picture if known. Stops whatever was still loading.
-	 */
 	private void startLoading(@Nullable String thumbnailUrl) {
 		activeDurationSeconds = 0L;
 		sponsor.clear();
@@ -436,10 +412,6 @@ public class TestTubePlayer {
 		refreshQueueNav();
 	}
 
-	/**
-	 * Other site's link failed: a SoundCloud preview plays from YouTube, queue or playlist skips it,
-	 * otherwise show the reason with Try again.
-	 */
 	private void onExternalFailed(@NonNull String id, @NonNull String url, @NonNull Throwable cause) {
 		if (!Objects.equals(this.queuedId, id) || Failure.isCancellation(cause)) return;
 		ExternalException external = cause instanceof ExternalException e ? e : null;
@@ -472,15 +444,11 @@ public class TestTubePlayer {
 						.show();
 	}
 
-	/** How a link replaces the watch screen's one (SoundCloud preview going to YouTube). */
 	public void setWatchReplacer(@Nullable Consumer<String> replacer) {
 		this.watchReplacer = replacer;
 	}
 
-	/**
-	 * Other site's video stopped loading (link expired): reread and continue at the same spot.
-	 * @return true if a refresh started
-	 */
+	// ---- Failure handling -----------------------------------------------------------------------
 	private boolean refreshExternal() {
 		String id = activeId;
 		String url = externalUrl;
@@ -503,10 +471,6 @@ public class TestTubePlayer {
 		return true;
 	}
 
-	/**
-	 * Picks streams by preferred quality, always original audio. A track picked in the menu only
-	 * applies to that video.
-	 */
 	@NonNull
 	private PlaybackDetails withPreferredPlan(@NonNull PlaybackDetails details) {
 		PlaybackPlan plan = PlaybackPlanner.plan(details.deliveries(), prefs.getPreferredQuality());
@@ -519,11 +483,6 @@ public class TestTubePlayer {
 						details.subtitles());
 	}
 
-	/**
-	 * Re-extracts and resumes at the same spot. Used when every stream got rejected (expired or
-	 * blocked URLs).
-	 * @return true if a refresh started
-	 */
 	private boolean refreshStreams(@NonNull PlaybackException cause) {
 		String videoId = activeId;
 		if (videoId == null || !Objects.equals(queuedId, videoId) || !engine.consumeRecoveryAttempt()) {
@@ -553,11 +512,6 @@ public class TestTubePlayer {
 		return true;
 	}
 
-	/**
-	 * After a bot check or timeout, retries once by itself when the pause ends so a hiccup needs no
-	 * tap. Nobody wants to mash retry because YouTube had a moment. A short notice shows meanwhile.
-	 * @return true if a retry got scheduled
-	 */
 	private boolean retryLater(@NonNull Failure failure, @NonNull String videoId) {
 		if (failure != Failure.SLOW_DOWN && failure != Failure.TIMEOUT) return false;
 		if (videoId.equals(autoRetriedId)) return false;
@@ -599,7 +553,6 @@ public class TestTubePlayer {
 		if (task != null) task.cancel(true);
 		activity.runOnUiThread(() -> {
 			updateFloatingPlayer();
-			// nothing playing, close the mini player without restoring
 			if (inMiniPlayer) leaveMiniPlayer();
 			controller.resetBrightness();
 			setMiniPlayerCallbacks(null, null);
@@ -611,6 +564,7 @@ public class TestTubePlayer {
 		});
 	}
 
+	// ---- Controls -------------------------------------------------------------------------------
 	public boolean isPlaying() {
 		return engine.isPlaying();
 	}
@@ -635,24 +589,21 @@ public class TestTubePlayer {
 		return playerView.getVisibility() == View.VISIBLE;
 	}
 
-	/** Something's open and playing, so leaving the app keeps it floating. */
 	private boolean floatsOnLeave() {
 		return AppSettings.floatingPlayer() && queuedId != null && engine.isPlaying();
 	}
 
-	/** Keeps the floating window's buttons and auto-enter current. 12+ opens it by itself on leave. */
 	public void updateFloatingPlayer() {
 		playerView.updatePiPParams(floatsOnLeave());
 	}
 
-	/** User leaving (home or recents); before 12 the window opens here. */
 	public void onUserLeaveHint() {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && floatsOnLeave()) {
 			playerView.enterPiP();
 		}
 	}
 
-	/** Prev, play/pause, next; the system adds expand and close. */
+	// ---- Floating window ------------------------------------------------------------------------
 	@NonNull
 	private List<RemoteAction> floatingActions() {
 		QueueNav nav = engine.getQueueNavigationAvailability();
@@ -714,17 +665,15 @@ public class TestTubePlayer {
 		try {
 			activity.unregisterReceiver(floatingControls);
 		} catch (IllegalArgumentException e) {
-			// gone with the activity
 		}
 		floatingControls = null;
 	}
 
-	/** Moves the video to the bottom bar, keeps playing. */
-	/** Minimizes to the floating window or the bottom bar, per the setting. */
+	// ---- Mini player ----------------------------------------------------------------------------
 	public void enterInAppMiniPlayer() {
 		inMiniPlayer = true;
 		stateStore.setInMiniPlayer(true);
-		if (controller.isFullscreen()) controller.exitFullscreenImmediately();
+		if (controller.isFullscreen()) controller.exitFullscreen();
 		controller.enterMiniPlayer();
 		showMinimized();
 		refreshQueueNav();
@@ -745,12 +694,10 @@ public class TestTubePlayer {
 		}
 	}
 
-	/** Minimize setting changed, a minimized video moves now. */
 	public void applyMinimizeMode() {
 		if (inMiniPlayer && !wasInPip) showMinimized();
 	}
 
-	/** Floating window bounds when minimizing goes there; null for the bar. */
 	@Nullable
 	public RectF floatingTarget() {
 		return AppSettings.floatingPlayer() ? floatingWindow().bounds() : null;
@@ -782,10 +729,6 @@ public class TestTubePlayer {
 		return window;
 	}
 
-	/**
-	 * Restores the full player. No-op unless the mini player shows, so a late call after
-	 * {@link #hide()} can't bring back an empty player.
-	 */
 	public void exitInAppMiniPlayer() {
 		if (!inMiniPlayer) return;
 		inMiniPlayer = false;
@@ -845,12 +788,12 @@ public class TestTubePlayer {
 		showMinimized();
 	}
 
-	/** Details of the playing video, or null before one loaded. */
 	@Nullable
 	public VideoDetails currentDetails() {
 		return Objects.equals(activeId, currentDetails == null ? null : currentDetails.getId()) ? currentDetails : null;
 	}
 
+	// ---- Callbacks ------------------------------------------------------------------------------
 	public void setLongPressAction(@Nullable Runnable action) {
 		controller.setLongPressAction(action);
 	}
@@ -860,18 +803,15 @@ public class TestTubePlayer {
 		controller.setWatchDrag(drag);
 	}
 
-	/** Brings the video back from the bar, like tapping it. */
 	public void restoreFromMiniPlayer() {
 		Runnable restore = onRestore;
 		if (inMiniPlayer && restore != null) restore.run();
 	}
 
-	/** Runs whenever playback starts or resumes. */
 	public void setOnStartedPlaying(@Nullable Runnable listener) {
 		onStartedPlaying = listener;
 	}
 
-	/** Likes, chapters and avatar that arrived after start. Main thread. */
 	public void onExtras(@NonNull PlaybackDetails details) {
 		if (!Objects.equals(activeId, details.video().getId())) return;
 		engine.applyExtras(details);
@@ -879,7 +819,6 @@ public class TestTubePlayer {
 		if (detailsListener != null) detailsListener.accept(details.video());
 	}
 
-	/** Gets each video's details once it starts. Main thread. */
 	public void setDetailsListener(@Nullable Consumer<VideoDetails> listener) {
 		this.detailsListener = listener;
 	}
@@ -889,15 +828,11 @@ public class TestTubePlayer {
 		this.onClose = onClose;
 	}
 
-	/** @param closed window was closed; otherwise expanded back into the app */
 	public void onPictureInPictureModeChanged(boolean isInPiP, boolean closed) {
 		controller.onPictureInPictureModeChanged(isInPiP);
 		listenToFloatingControls(isInPiP);
 		if (isInPiP) {
-			// a swiped brightness would otherwise stick over other apps
 			controller.resetBrightness();
-			// in the bar the picture is hidden and the in-app window is scaled down; the system window shows
-			// the video alone at full size
 			if (inMiniPlayer) {
 				if (floatingWindow != null) floatingWindow.hide();
 				playerView.show();
@@ -919,7 +854,6 @@ public class TestTubePlayer {
 		return activeId;
 	}
 
-	/** Jumps to a time in {@code videoId} and plays on. Ignored if another video is playing now. */
 	public void seekTo(@NonNull String videoId, long positionMs) {
 		if (!videoId.equals(activeId)) return;
 		engine.seekTo(positionMs);
@@ -935,6 +869,7 @@ public class TestTubePlayer {
 		controller.setLoopMode(mode);
 	}
 
+	// ---- Lifecycle ------------------------------------------------------------------------------
 	public void release() {
 		cancelExtraction();
 		if (task != null) task.cancel(true);
@@ -952,6 +887,7 @@ public class TestTubePlayer {
 		inMiniPlayer = false;
 		if (miniBar != null) miniBar.hide();
 		if (floatingWindow != null) floatingWindow.hide();
+		if (playbackSvc != null) playbackSvc.detachPlayer(engine);
 		engine.release();
 	}
 

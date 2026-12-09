@@ -1,6 +1,5 @@
 package com.testtube.app.player.queue;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 public final class QueueItem {
@@ -14,11 +13,6 @@ public final class QueueItem {
 	private String author;
 	@Nullable
 	private String thumbnailUrl;
-
-	@NonNull
-	public QueueItem copy() {
-		return new QueueItem(videoId, videoUrl, title, author, thumbnailUrl);
-	}
 
 	public QueueItem() {
 	}

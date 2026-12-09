@@ -11,7 +11,6 @@ import com.tencent.mmkv.MMKV;
 import org.junit.Test;
 
 public class PlayerPreferencesTest {
-
 	@Test
 	public void getPreferredQuality_usesTheWifiQualityOnWifi() {
 		MMKV mmkv = mock(MMKV.class);

@@ -14,19 +14,10 @@ import java.util.regex.Pattern;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 
-/**
- * Finds a public Facebook video's file in its page, no account: the page has direct MP4 links
- * for the player (browser_native_hd_url, playable_url, …), same fields yt-dlp reads. Facebook
- * changes its pages now and then, which breaks this until updated. Private, friends-only and
- * group videos need a login and are never tried.
- */
 final class FacebookReader {
 	enum Problem {
-		/** Not public, Facebook wants a login. */
 		LOGIN,
-		/** No video on the page, or it's gone. */
 		NO_VIDEO,
-		/** Facebook sent something we don't understand (anymore). */
 		UNREADABLE
 	}
 
@@ -40,22 +31,17 @@ final class FacebookReader {
 		}
 	}
 
-	/** facebook.com and subdomains, fb.watch, fb.com. */
 	private static final Pattern HOST = Pattern.compile("(?:[\\w-]+\\.)?facebook\\.com|fb\\.watch|(?:www\\.)?fb\\.com",
 					Pattern.CASE_INSENSITIVE);
-	/** Facebook paths that are videos (or share links to one). */
 	private static final Pattern VIDEO_PATH = Pattern.compile(
 					"/(?:watch(?:/live)?/?|video\\.php|video/video\\.php|video/embed|reel/\\d+|share/[vr]/[\\w-]+|"
 									+ "[^/]+/videos/(?:[^/]+/)?(?:pfbid\\w+|\\d+)|plugins/video\\.php).*",
 					Pattern.CASE_INSENSITIVE);
-	/** Video id in a link: v=…, video_id=…, /reel/…, /videos/…. */
 	private static final Pattern VIDEO_ID = Pattern.compile(
 					"(?:[?&](?:v|video_id)=|/reel/|/videos/(?:[^/?#]+/)?)(\\d{5,})");
-	/** Where a file link starts in the page data: key, then its value's opening quote. */
 	private static final Pattern STREAM_KEY = Pattern.compile(
 					"\"(browser_native_hd_url|playable_url_quality_hd|browser_native_sd_url|playable_url|progressive_url)\""
 									+ "\\s*:\\s*\"");
-	/** Longer than any real link; past this it's something else. */
 	private static final int MAX_STREAM_LENGTH = 8_000;
 	private static final Pattern QUALITY_AFTER = Pattern.compile("\"quality\"\\s*:\\s*\"(HD|SD)\"");
 	private static final Pattern OWNER_NAME = Pattern.compile(
@@ -63,17 +49,13 @@ final class FacebookReader {
 	private static final Pattern CHALLENGE = Pattern.compile("fetch\\s*\\(\\s*[\"'](/__rd_verify[^\"']+)[\"']");
 	private static final Pattern TITLE_TAG = Pattern.compile("<title[^>]*>([^<]{1,500})</title>", Pattern.CASE_INSENSITIVE);
 	private static final Pattern DURATION = Pattern.compile("\"playable_duration_in_ms\"\\s*:\\s*(\\d{1,10})");
-	/** Allowed in an id from a path: letters, digits, dot, dash, underscore. */
 	private static final Pattern NOT_ID = Pattern.compile("[^A-Za-z0-9._-]+");
-	/** How close (in page chars) a file link has to be to the video id to count as its own. */
 	private static final int SAME_VIDEO_WINDOW = 30_000;
-	/** Facebook's CDN rate-limits browser agents on video downloads (found by yt-dlp). */
 	static final String STREAM_USER_AGENT = "facebookexternalhit/1.1";
 
 	private FacebookReader() {
 	}
 
-	/** Link is a Facebook video (we open nothing else from Facebook). */
 	static boolean isVideoUrl(@Nullable String url) {
 		if (url == null) return false;
 		HttpUrl parsed = HttpUrl.parse(url);
@@ -81,7 +63,6 @@ final class FacebookReader {
 		if ("fb.watch".equalsIgnoreCase(parsed.host())) return parsed.encodedPath().length() > 1;
 		String path = parsed.encodedPath();
 		if (!VIDEO_PATH.matcher(path).matches()) return false;
-		// /watch and video.php only with a video, not Watch's start page
 		if ((path.startsWith("/watch") && !path.startsWith("/watch/live")) || path.contains("video.php")) {
 			return parsed.queryParameter("v") != null || parsed.queryParameter("video_id") != null
 							|| parsed.queryParameter("href") != null;
@@ -96,7 +77,6 @@ final class FacebookReader {
 		String pageUrl = www(url);
 		WebPage page = WebPage.get(client, pageUrl, userAgent);
 		if (page.code == 403) {
-			// "Client challenge": one request sets a cookie, then the page loads
 			Matcher challenge = CHALLENGE.matcher(page.text);
 			if (challenge.find()) {
 				HttpUrl verify = page.url.resolve(challenge.group(1));
@@ -124,11 +104,10 @@ final class FacebookReader {
 			throw new FacebookException(page.text.contains("og:video") ? Problem.UNREADABLE : Problem.NO_VIDEO,
 							"no video file in the page");
 		}
-		return new FacebookVideo(url, stream, title(page), author(page.text), page.meta("og:image"),
+		return new FacebookVideo(stream, title(page), author(page.text), page.meta("og:image"),
 						page.meta("og:description"), duration(page.text));
 	}
 
-	/** Video id from the link alone: its number if present, otherwise the path (share and fb.watch). */
 	@Nullable
 	static String idKey(@Nullable String url) {
 		if (!isVideoUrl(url)) return null;
@@ -154,7 +133,6 @@ final class FacebookReader {
 		}
 	}
 
-	/** Same link on www.facebook.com, whose pages carry the player data. */
 	@NonNull
 	private static String www(@NonNull String url) {
 		HttpUrl parsed = HttpUrl.parse(url);
@@ -178,10 +156,6 @@ final class FacebookReader {
 	private record Candidate(int position, @NonNull String url, boolean hd) {
 	}
 
-	/**
-	 * The video's file: links nearest its own id when the page has several videos (suggestions),
-	 * HD before SD.
-	 */
 	@Nullable
 	static String pickStream(@NonNull String html, @Nullable String videoId) {
 		List<Candidate> candidates = new ArrayList<>();
@@ -213,7 +187,6 @@ final class FacebookReader {
 				}
 			}
 		}
-		// links that belong to the video: around its id, else the page's first
 		int anchor = candidates.get(0).position();
 		int bestDistance = Integer.MAX_VALUE;
 		if (!idPositions.isEmpty()) {
@@ -236,11 +209,6 @@ final class FacebookReader {
 		return best != null ? best.url() : candidates.get(0).url();
 	}
 
-	/**
-	 * End of the JSON string starting at {@code start} (just after its quote): index of the closing
-	 * quote, or -1 if none within {@link #MAX_STREAM_LENGTH}. Scanned by hand, a regex would recurse
-	 * once per char on long values.
-	 */
 	private static int endOfJsonString(@NonNull String text, int start) {
 		int limit = Math.min(text.length(), start + MAX_STREAM_LENGTH);
 		for (int i = start; i < limit; i++) {

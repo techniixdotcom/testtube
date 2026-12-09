@@ -10,11 +10,13 @@ import com.testtube.app.net.RequestPacer;
 import com.testtube.app.net.YoutubeCookies;
 
 import okhttp3.Call;
+import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 
+import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException;
@@ -24,6 +26,7 @@ import java.io.InterruptedIOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -31,15 +34,18 @@ import java.util.function.Consumer;
 public final class DownloaderImpl extends Downloader {
 	private static final String YOUTUBE_RESTRICTED_MODE_COOKIE = "PREF=f2=8000000";
 
+	private static final String[] CREDENTIAL_HEADERS = {
+					"Cookie", "Authorization", "X-Origin", "X-Goog-Visitor-Id", "X-Goog-AuthUser", "X-Goog-PageId"};
+
 	private final OkHttpClient client;
 	private final ExtractionSessionScope scope;
-	/** Sees every response body (e.g. to learn channel ids for the AI list). */
 	@Nullable
 	private volatile Consumer<String> responseListener;
 
 	public DownloaderImpl(OkHttpClient client,
 	                      ExtractionSessionScope scope) {
 		this.client = client.newBuilder()
+						.addNetworkInterceptor(DownloaderImpl::dropCredentialsOffOrigin)
 						.callTimeout(0L, TimeUnit.MILLISECONDS)
 						.connectTimeout(20L, TimeUnit.SECONDS)
 						.writeTimeout(30L, TimeUnit.SECONDS)
@@ -52,10 +58,14 @@ public final class DownloaderImpl extends Downloader {
 		this.responseListener = listener;
 	}
 
-	/** The session of the calling thread, to hand to work started on other threads. */
 	@Nullable
 	ExtractionSession currentSession() {
 		return scope.get();
+	}
+
+	@NonNull
+	static <T> Callable<T> inCallerSession(@NonNull Callable<T> work) {
+		return NewPipe.getDownloader() instanceof DownloaderImpl own ? own.scope.bind(work) : work;
 	}
 
 	@NonNull
@@ -78,8 +88,6 @@ public final class DownloaderImpl extends Downloader {
 		byte[] dataToSend = request.dataToSend();
 		String host = YoutubeCookies.hostOf(url);
 		boolean youtube = ClientIdentity.isYoutubeApiOrSite(host);
-		// app clients (VISIONOS, TV) have their own identity: no browser cookies or agent. With account
-		// cookies YouTube rejects or binds the stream URLs, and TV suggestions follow the account.
 		boolean appClient = isAppClientRequest(headers);
 
 		RequestBody requestBody = null;
@@ -96,12 +104,10 @@ public final class DownloaderImpl extends Downloader {
 						: appClient ? null : YoutubeCookies.forUrl(url);
 		String mergedCookies = mergeCookies(YoutubeCookies.isYoutubeHost(host) ? storedCookies : null, null);
 
-		// request headers win
 		if (headers != null) {
 			for (final Map.Entry<String, List<String>> entry : headers.entrySet()) {
 				String headerName = entry.getKey();
 				if ("cookie".equalsIgnoreCase(headerName)) {
-					// request's own cookies (consent etc.) beat stored ones with the same name
 					mergedCookies = mergeCookies(mergedCookies, String.join("; ", entry.getValue()));
 					continue;
 				}
@@ -128,10 +134,10 @@ public final class DownloaderImpl extends Downloader {
 		RequestPacer.Slot slot = youtube
 						? RequestPacer.acquire(cancelled, session != null && session.isBackground())
 						: null;
+		if (host != null) builder.tag(Origin.class, new Origin(host));
 		Call call = client.newCall(builder.build());
-		if (session != null) {
-			session.register(call::cancel);
-		}
+		ExtractionSession.Cancellable stop = call::cancel;
+		if (session != null) session.register(stop);
 
 		org.schabi.newpipe.extractor.downloader.Response result;
 		try (Response response = call.execute()) {
@@ -151,22 +157,36 @@ public final class DownloaderImpl extends Downloader {
 			}
 			throw e;
 		} finally {
+			if (session != null) session.unregister(stop);
 			if (slot != null) slot.close();
 		}
-		// after releasing the slot, scanning a big body shouldn't block other requests
 		Consumer<String> listener = responseListener;
 		if (listener != null) {
 			try {
 				listener.accept(result.responseBody());
 			} catch (RuntimeException e) {
-				// a listener must never break extraction
 				Log.w("DownloaderImpl", "response listener failed", e);
 			}
 		}
 		return result;
 	}
 
-	/** Retry-After seconds as ms, 0 if missing. */
+	@NonNull
+	private static Response dropCredentialsOffOrigin(@NonNull Interceptor.Chain chain) throws IOException {
+		Request request = chain.request();
+		Origin origin = request.tag(Origin.class);
+		String host = request.url().host();
+		if (origin == null || origin.host().equalsIgnoreCase(host) || YoutubeCookies.isYoutubeHost(host)) {
+			return chain.proceed(request);
+		}
+		Request.Builder stripped = request.newBuilder();
+		for (String header : CREDENTIAL_HEADERS) stripped.removeHeader(header);
+		return chain.proceed(stripped.build());
+	}
+
+	private record Origin(@NonNull String host) {
+	}
+
 	private static long retryAfterMs(@Nullable String retryAfter) {
 		if (retryAfter == null) return 0L;
 		try {
@@ -176,7 +196,6 @@ public final class DownloaderImpl extends Downloader {
 		}
 	}
 
-	/** Merges two cookie headers. Same name in {@code overrides} wins, order kept otherwise. */
 	@NonNull
 	static String mergeCookies(@Nullable String base, @Nullable String overrides) {
 		Map<String, String> byName = new LinkedHashMap<>();

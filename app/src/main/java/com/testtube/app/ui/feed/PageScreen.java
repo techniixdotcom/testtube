@@ -51,20 +51,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * Channel and playlist pages. A channel gets a YouTube-like header (banner, avatar, handle,
- * counts, follow) and a tab per list, or with full pages off a plain header and the videos. Pages
- * stack; back returns to the previous one with its tab, list and scroll position.
- */
 public final class PageScreen {
 	private static final int LOAD_MORE_THRESHOLD = 6;
 	private static final int MAX_PAGES = 6;
 	private static final int FULL_COLLAPSED_LINES = 2;
 	private static final int SIMPLE_COLLAPSED_LINES = 3;
-	/** Key of a playlist's only list. */
 	private static final String PLAYLIST_LIST = "";
 
-	/** Called when the screen shows or hides. */
 	public interface Listener {
 		void onPageVisible(boolean visible);
 	}
@@ -122,9 +115,9 @@ public final class PageScreen {
 				Entry entry = stack.peekLast();
 				String playlistId = entry != null && entry.header != null ? entry.header.playlistId() : null;
 				if (playlistId != null && item.videoId() != null) {
-					int index = entry.state().items.indexOf(item);
+					int index = positionOf(entry.state().items, item.videoId());
 					host.openVideo(item.withUrl(Constant.HOME_URL + "/watch?v=" + item.videoId()
-									+ "&list=" + playlistId + "&index=" + (Math.max(0, index) + 1)));
+									+ "&list=" + playlistId + "&index=" + (index + 1)));
 				} else {
 					host.openVideo(item);
 				}
@@ -133,7 +126,6 @@ public final class PageScreen {
 			@Override
 			public void onOpenAuthor(@NonNull FeedItem item) {
 				Entry entry = stack.peekLast();
-				// on a channel page the author is the page
 				if (entry == null || entry.kind != PageSource.Kind.CHANNEL) super.onOpenAuthor(item);
 			}
 		});
@@ -141,7 +133,6 @@ public final class PageScreen {
 		list.setLayoutManager(layoutManager);
 		list.setAdapter(new ConcatAdapter(header, items, status));
 		list.setItemViewCacheSize(6);
-		// swipe right queues, like Home; the channel is already open here
 		new ItemTouchHelper(new QueueSwipe(root.getContext(), new QueueSwipe.Target() {
 			@Nullable
 			@Override
@@ -164,7 +155,6 @@ public final class PageScreen {
 				return false;
 			}
 		})).attachToRecyclerView(list);
-		// the header rebinds on tab change, a cross-fade would make it blink
 		if (list.getItemAnimator() instanceof SimpleItemAnimator animator) {
 			animator.setSupportsChangeAnimations(false);
 		}
@@ -191,11 +181,11 @@ public final class PageScreen {
 		});
 	}
 
+	// ---- Screen state ---------------------------------------------------------------------------
 	public boolean isVisible() {
 		return !stack.isEmpty();
 	}
 
-	/** Opens a channel or playlist on top of the current page. */
 	public void open(@NonNull PageSource.Kind kind, @NonNull String url) {
 		Entry current = stack.peekLast();
 		if (current != null && current.url.equals(url)) {
@@ -214,7 +204,6 @@ public final class PageScreen {
 		listener.onPageVisible(true);
 	}
 
-	/** @return true if a page was closed */
 	public boolean back() {
 		Entry top = stack.pollLast();
 		if (top == null) return false;
@@ -244,7 +233,6 @@ public final class PageScreen {
 		items.refreshStates();
 	}
 
-	/** A channel got followed or unfollowed elsewhere. */
 	public void onFollowChanged() {
 		if (!stack.isEmpty()) header.notifyItemChanged(0);
 	}
@@ -254,6 +242,7 @@ public final class PageScreen {
 		if (current != null) current.scroll = layoutManager.onSaveInstanceState();
 	}
 
+	// ---- Rendering ------------------------------------------------------------------------------
 	private void render(@NonNull Entry entry, boolean top) {
 		barTitle.setText(entry.header != null ? entry.header.title() : null);
 		items.setCompactRows(entry.kind == PageSource.Kind.CHANNEL);
@@ -263,7 +252,6 @@ public final class PageScreen {
 		if (top) {
 			list.scrollToPosition(0);
 		} else if (entry.scroll != null) {
-			// back on this page: restore the old position once, later loads keep the current one
 			layoutManager.onRestoreInstanceState(entry.scroll);
 			entry.scroll = null;
 		}
@@ -281,7 +269,6 @@ public final class PageScreen {
 		items.submit(shown);
 		Status next;
 		if (entry.header == null) {
-			// still loading or failed, the spinner or error covers it
 			next = Status.NONE;
 		} else if (state.call != null) {
 			next = Status.LOADING;
@@ -295,9 +282,9 @@ public final class PageScreen {
 		status.show(next);
 	}
 
+	// ---- Loading --------------------------------------------------------------------------------
 	private void loadPage(@NonNull Entry entry) {
 		if (entry.pageCall != null) entry.pageCall.cancel(false);
-		// on reload stay on the open tab
 		String keep = entry.header != null ? entry.tab : null;
 		CompletableFuture<PageSource.Result> call = source.open(entry.kind, entry.url);
 		entry.pageCall = call;
@@ -313,7 +300,6 @@ public final class PageScreen {
 				if (!call.isCancelled() && !Failure.isCancellation(error)) {
 					entry.pageError = true;
 					entry.pageFailure = Failure.report(error);
-					// refresh failed, old content stays
 					if (entry.header != null && entry == stack.peekLast()) {
 						ToastUtils.show(list.getContext(), entry.pageFailure.feedMessage);
 					}
@@ -394,6 +380,7 @@ public final class PageScreen {
 		}
 	}
 
+	// ---- Tabs -----------------------------------------------------------------------------------
 	private void selectTab(@NonNull Entry entry, @NonNull String tabId) {
 		if (tabId.equals(entry.tab) || entry.header == null) return;
 		entry.tab = tabId;
@@ -431,11 +418,6 @@ public final class PageScreen {
 		};
 	}
 
-	/**
-	 * Rows to show. Videos, Shorts and Live tabs show only videos (no playlists mixed in), newest
-	 * first. Podcasts, Courses, Releases and playlists keep YouTube's order. A channel's own page
-	 * ignores channel blocks and the AI list: it was opened on purpose, and it's all that channel.
-	 */
 	@NonNull
 	private List<FeedItem> visible(@NonNull Entry entry, @NonNull List<FeedItem> source) {
 		boolean ownPage = entry.kind == PageSource.Kind.CHANNEL;
@@ -487,7 +469,6 @@ public final class PageScreen {
 		final PageSource.Kind kind;
 		@NonNull
 		final String url;
-		/** Full channel page (banner, follow, tabs); fixed when the page opens. */
 		final boolean fullPage;
 		@NonNull
 		final Map<String, ListState> lists = new HashMap<>();
@@ -500,7 +481,6 @@ public final class PageScreen {
 		@Nullable
 		Parcelable scroll;
 		boolean pageError;
-		/** Why the page failed, for the message. */
 		@NonNull
 		Failure pageFailure = Failure.OTHER;
 		boolean expanded;
@@ -511,7 +491,6 @@ public final class PageScreen {
 			this.fullPage = kind == PageSource.Kind.CHANNEL && AppSettings.fullChannelPages();
 		}
 
-		/** Selected tab's list. */
 		@NonNull
 		ListState state() {
 			return lists.computeIfAbsent(tab, key -> new ListState());
@@ -625,10 +604,6 @@ public final class PageScreen {
 		}
 	}
 
-	/**
-	 * Binds both header layouts. Views only the full page has (banner, handle, follow, tabs) are
-	 * null in the simple one.
-	 */
 	private final class HeaderHolder extends RecyclerView.ViewHolder {
 		@NonNull
 		private final ImageView avatar;
@@ -654,7 +629,6 @@ public final class PageScreen {
 		private final TabLayout tabs;
 		@NonNull
 		private List<String> tabIds = new ArrayList<>();
-		/** Set while code selects a tab so the listener ignores it. */
 		private boolean bindingTabs;
 		@Nullable
 		private String bannerUrl;
@@ -728,7 +702,6 @@ public final class PageScreen {
 		private String subtitleOf(@NonNull Context context, @NonNull PageSource.Header h, boolean full) {
 			List<String> parts = new ArrayList<>(2);
 			if (h.kind() == PageSource.Kind.CHANNEL) {
-				// full page uses YouTube's own wording, which includes the video count
 				if (full && !h.stats().isEmpty()) {
 					parts.addAll(h.stats());
 				} else if (h.count() >= 0) {
@@ -798,7 +771,6 @@ public final class PageScreen {
 
 		private void applyExpanded(boolean expanded, int collapsed) {
 			description.setMaxLines(expanded ? Integer.MAX_VALUE : collapsed);
-			// collapsed: a tap expands instead of opening a link
 			description.setMovementMethod(expanded ? LinkMovementMethod.getInstance() : null);
 			description.setClickable(true);
 		}
@@ -827,7 +799,6 @@ public final class PageScreen {
 			});
 		}
 
-		/** Light pill to follow, grey once followed (like YouTube's subscribe). */
 		private void styleFollow(@NonNull MaterialButton button, boolean following) {
 			Context context = button.getContext();
 			button.setText(following ? R.string.watch_following : R.string.watch_follow);
@@ -879,5 +850,12 @@ public final class PageScreen {
 				bindingTabs = false;
 			}
 		}
+	}
+
+	private static int positionOf(@NonNull List<FeedItem> list, @NonNull String videoId) {
+		for (int i = 0; i < list.size(); i++) {
+			if (videoId.equals(list.get(i).videoId())) return i;
+		}
+		return 0;
 	}
 }

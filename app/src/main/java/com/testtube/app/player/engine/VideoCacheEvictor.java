@@ -9,18 +9,12 @@ import androidx.media3.datasource.cache.CacheSpan;
 
 import java.util.TreeSet;
 
-/**
- * Keeps the player cache under a size limit, dropping least recently used, like media3's
- * LeastRecentlyUsedCacheEvictor but the limit can change at runtime (Cache size setting, and
- * whatever else is cached). Lowering it frees space right away.
- */
 @UnstableApi
 public final class VideoCacheEvictor implements CacheEvictor {
 	private final TreeSet<CacheSpan> leastRecentlyUsed = new TreeSet<>((a, b) -> {
 		long diff = a.lastTouchTimestamp - b.lastTouchTimestamp;
 		return diff == 0 ? a.compareTo(b) : diff < 0 ? -1 : 1;
 	});
-	/** Told when a new file starts, so the limit can be checked again. Must return quickly. */
 	@NonNull
 	private final Runnable onGrowth;
 	private volatile long maxBytes;
@@ -31,7 +25,6 @@ public final class VideoCacheEvictor implements CacheEvictor {
 		this.onGrowth = onGrowth;
 	}
 
-	/** New limit; if lower, drops the oldest until it fits. File work, off the main thread. */
 	public void setMaxBytes(@NonNull Cache cache, long maxBytes) {
 		this.maxBytes = maxBytes;
 		synchronized (cache) {

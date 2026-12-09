@@ -37,9 +37,7 @@ public class FeedJsonTest {
 		assertTrue(FeedJson.skips("responseContext", true));
 		assertFalse(FeedJson.skips("videoRenderer", true));
 		assertFalse(FeedJson.skips("richItemRenderer", true));
-		// "header" is a whole part; a name that merely contains it is not
 		assertFalse(FeedJson.skips("headerRenderer", true));
-		// a word starting with "ad" isn't an ad
 		assertFalse(FeedJson.skips("additionalInfo", true));
 	}
 

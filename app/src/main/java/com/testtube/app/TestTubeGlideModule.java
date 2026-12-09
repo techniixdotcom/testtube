@@ -20,17 +20,8 @@ import java.io.InputStream;
 
 import okhttp3.OkHttpClient;
 
-/**
- * Glide setup: own disk cache, sized by the Cache size setting (a change applies at the next
- * start; Clear cache empties it), and our client. No HTTP cache for
- * pictures or every thumbnail gets stored twice.
- * <p>
- * Low-RAM phones decode opaque pictures as RGB_565, half the memory. Elsewhere that only costs
- * quality: from Android 9 Glide uses hardware bitmaps first anyway.
- */
 @GlideModule
 public final class TestTubeGlideModule extends AppGlideModule {
-	/** Picture cache folder. */
 	public static final String CACHE_DIR = "images";
 
 	@Override

@@ -8,12 +8,10 @@ import androidx.appcompat.app.AppCompatDelegate;
 import com.tencent.mmkv.MMKV;
 import com.testtube.app.player.controller.gesture.GestureAction;
 
-/** First-start choices, changeable from the logo menu. Read from parser threads too, hence volatile. */
 public final class AppSettings {
 	private static final String KEY_SHORTS = "show_shorts";
 	private static final String KEY_CHANNEL_PAGES = "full_channel_pages";
 	private static final String KEY_FLOATING_PLAYER = "floating_player";
-	/** Old key: false meant brightness/volume swipes. Read once to migrate. */
 	private static final String KEY_SWIPE_MINIMIZES = "swipe_down_minimizes";
 	private static final String KEY_GESTURES = "player_gestures";
 	private static final String KEY_GESTURE_LEFT = "gesture_left";
@@ -21,9 +19,7 @@ public final class AppSettings {
 	private static final String KEY_GESTURE_HORIZONTAL = "gesture_horizontal";
 	private static final String KEY_GESTURE_DOUBLE_TAP = "gesture_double_tap";
 	private static final String KEY_COMMENTING = "commenting";
-	/** Old key: true was large cache, false small. Read once to migrate. */
 	private static final String KEY_FAST_VIDEO_CACHE = "fast_video_cache";
-	/** Named for when it only covered video; stays so the choice carries over. */
 	private static final String KEY_CACHE_SIZE = "video_cache";
 	private static final String KEY_SUBSCRIPTIONS = "show_subscriptions";
 	private static final String KEY_GREY_WATCHED = "grey_out_watched";
@@ -31,15 +27,14 @@ public final class AppSettings {
 	private static final String KEY_THEME = "app_theme";
 	private static final String KEY_WELCOME_VERSION = "welcome_version";
 	private static final String KEY_CLEAR_CACHE_ON_EXIT = "clear_cache_on_exit";
+	private static final String KEY_CLEAR_HISTORY_WITH_CACHE = "clear_history_with_cache";
 	private static final String KEY_SEARCH_ONLY_HOME = "search_only_home";
 	private static final String KEY_ALLOW_HDR = "allow_hdr";
 	private static final String KEY_PREFER_AVC = "prefer_avc";
 	private static final int MIN_WATCHED_DIM = 20;
 	private static final int MAX_WATCHED_DIM = 90;
 	private static final int WATCHED_DIM_STEP = 5;
-	/** The old fixed dim level. */
 	private static final int DEFAULT_WATCHED_DIM = 70;
-	/** Bump when the welcome dialog gets new choices so everyone sees it again. */
 	private static final int WELCOME_VERSION = 6;
 
 	private static volatile boolean loaded;
@@ -64,6 +59,7 @@ public final class AppSettings {
 	@NonNull
 	private static volatile Theme theme = Theme.SYSTEM;
 	private static volatile boolean clearCacheOnExit;
+	private static volatile boolean clearHistoryWithCache;
 	private static volatile boolean searchOnlyHome;
 	private static volatile boolean allowHdr;
 	private static volatile boolean preferAvc;
@@ -71,7 +67,6 @@ public final class AppSettings {
 	private AppSettings() {
 	}
 
-	/** Shorts in Home, Subscriptions, search and channels. Off by default. */
 	public static boolean showShorts() {
 		load();
 		return shorts;
@@ -83,7 +78,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_SHORTS, show);
 	}
 
-	/** Full channel pages (banner, handle, follow, tabs). Off: just a list of videos. */
 	public static boolean fullChannelPages() {
 		load();
 		return channelPages;
@@ -95,10 +89,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_CHANNEL_PAGES, full);
 	}
 
-	/**
-	 * Minimize to a floating window, and PiP when leaving the app. Off: bottom bar, sound only in
-	 * the background. Off by default.
-	 */
 	public static boolean floatingPlayer() {
 		load();
 		return floatingPlayer;
@@ -110,10 +100,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_FLOATING_PLAYER, floating);
 	}
 
-	/**
-	 * Custom video gestures. Off (default): down minimizes, up fullscreen, sideways seeks, double
-	 * tap skips 10 s. On: the choices below.
-	 */
 	public static boolean gesturesEnabled() {
 		load();
 		return gestures;
@@ -125,14 +111,12 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_GESTURES, enabled);
 	}
 
-	/** Left half up/down; minimizes when gestures are off. */
 	@NonNull
 	public static GestureAction.Vertical gestureLeft() {
 		load();
 		return gestures ? gestureLeft : GestureAction.Vertical.MINIMIZE;
 	}
 
-	/** Right half up/down; minimizes when gestures are off. */
 	@NonNull
 	public static GestureAction.Vertical gestureRight() {
 		load();
@@ -151,7 +135,6 @@ public final class AppSettings {
 		return gestures ? gestureDoubleTap : GestureAction.DoubleTap.SKIP;
 	}
 
-	/** Saved choices, even with gestures off (settings screen). */
 	@NonNull
 	public static GestureAction.Vertical savedGestureLeft() {
 		load();
@@ -191,23 +174,12 @@ public final class AppSettings {
 		store.encode(KEY_GESTURE_DOUBLE_TAP, doubleTap.name());
 	}
 
-	/**
-	 * How much the app keeps in its cache in total, and whether the next video preloads. Pictures,
-	 * web requests and the WebView (live chat, sign-in) get fixed shares; video gets what's left
-	 * after everything else in the cache ({@link CacheBudget}). Unlimited sets no total but leaves
-	 * the phone {@link CacheBudget#KEEP_FREE_BYTES} free.
-	 */
 	public enum CacheSize {
-		/** No total; video stops short of filling the phone. */
 		UNLIMITED(0, R.string.cache_size_unlimited, R.string.cache_size_unlimited_short),
-		/** Keeps a lot, preloads the next start. */
 		LARGE(400, R.string.cache_size_large, R.string.cache_size_large_short),
-		/** Keeps less, still preloads. */
 		MEDIUM(200, R.string.cache_size_medium, R.string.cache_size_medium_short),
-		/** Keeps little, no preload. */
 		SMALL(100, R.string.cache_size_small, R.string.cache_size_small_short);
 
-		/** Also accepts the old names. */
 		@NonNull
 		static CacheSize parse(@Nullable String name) {
 			if (name == null) return LARGE;
@@ -223,12 +195,9 @@ public final class AppSettings {
 			}
 		}
 
-		/** The most the whole cache may hold, or {@link CacheBudget#UNLIMITED} for no limit. */
 		public final long totalBytes;
-		/** With the size, for the list. */
 		@StringRes
 		public final int label;
-		/** Name only, next to the setting. */
 		@StringRes
 		public final int shortLabel;
 
@@ -238,22 +207,18 @@ public final class AppSettings {
 			this.shortLabel = shortLabel;
 		}
 
-		/** Small keeps too little to preload the next video. */
 		public boolean preloadsNext() {
 			return this != SMALL;
 		}
 
-		/** Thumbnails and avatars. */
 		public long imageBytes() {
 			return CacheBudget.share(totalBytes, CacheBudget.IMAGE_PERCENT);
 		}
 
-		/** YouTube's answers and scripts that may be reused. */
 		public long httpBytes() {
 			return CacheBudget.share(totalBytes, CacheBudget.HTTP_PERCENT);
 		}
 
-		/** The WebView's own cache, cleared when it grows past this. */
 		public long webViewBytes() {
 			return CacheBudget.share(totalBytes, CacheBudget.WEBVIEW_PERCENT);
 		}
@@ -261,7 +226,6 @@ public final class AppSettings {
 
 	private static final long MEGABYTE = 1024L * 1024L;
 
-	/** Cache size setting, Large by default. */
 	@NonNull
 	public static CacheSize cacheSize() {
 		load();
@@ -274,16 +238,11 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_CACHE_SIZE, size.name());
 	}
 
-	/** NiiX in light or dark (Theme.TestTube). Video and Shorts stay dark in both. */
 	public enum Theme {
-		/** NiiX Light or NiiX Dark, following the phone's dark mode. */
 		SYSTEM(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, R.string.theme_system),
-		/** niixa.org look on white: light glass with a pink edge, pink accents, JetBrains Mono. */
 		NIIX_LIGHT(AppCompatDelegate.MODE_NIGHT_NO, R.string.theme_niix_light),
-		/** niixa.org look: black, dark glass with a pink edge, pink accents, JetBrains Mono. */
 		NIIX(AppCompatDelegate.MODE_NIGHT_YES, R.string.theme_niix_dark);
 
-		/** For {@link AppCompatDelegate#setDefaultNightMode(int)}. */
 		public final int nightMode;
 		@StringRes
 		public final int label;
@@ -293,7 +252,6 @@ public final class AppSettings {
 			this.label = label;
 		}
 
-		/** Saved name, including themes that are gone: Light, Dark and the dark-only Green terminal. */
 		@NonNull
 		static Theme parse(@Nullable String name) {
 			if ("LIGHT".equals(name)) return NIIX_LIGHT;
@@ -302,7 +260,6 @@ public final class AppSettings {
 		}
 	}
 
-	/** Theme setting, follows the phone by default. */
 	@NonNull
 	public static Theme theme() {
 		load();
@@ -315,7 +272,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_THEME, value.name());
 	}
 
-	/** Comment box under videos when signed in. Off by default. */
 	public static boolean commentingEnabled() {
 		load();
 		return commenting;
@@ -327,7 +283,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_COMMENTING, enabled);
 	}
 
-	/** Subscriptions tab. On by default. */
 	public static boolean showSubscriptions() {
 		load();
 		return subscriptions;
@@ -339,7 +294,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_SUBSCRIPTIONS, show);
 	}
 
-	/** Dim watched videos to black and white. On by default. */
 	public static boolean greyOutWatched() {
 		load();
 		return greyWatched;
@@ -351,13 +305,11 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_GREY_WATCHED, grey);
 	}
 
-	/** Dim level in percent: 20 is just greyscale, 90 almost black. */
 	public static int watchedDimPercent() {
 		load();
 		return watchedDim;
 	}
 
-	/** {@link #watchedDimPercent()} as 0..1. */
 	public static float watchedDarkness() {
 		return (watchedDimPercent() - MIN_WATCHED_DIM) / (float) (MAX_WATCHED_DIM - MIN_WATCHED_DIM);
 	}
@@ -368,13 +320,11 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_WATCHED_DIM, watchedDim);
 	}
 
-	/** Clamped and snapped to the slider's steps. */
 	private static int clampDim(int percent) {
 		int stepped = Math.round(percent / (float) WATCHED_DIM_STEP) * WATCHED_DIM_STEP;
 		return Math.max(MIN_WATCHED_DIM, Math.min(MAX_WATCHED_DIM, stepped));
 	}
 
-	/** Empty video and picture caches on close. Off by default. */
 	public static boolean clearCacheOnExit() {
 		load();
 		return clearCacheOnExit;
@@ -386,10 +336,17 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_CLEAR_CACHE_ON_EXIT, clear);
 	}
 
-	/**
-	 * Play HDR (VP9.2, AV1 10-bit). Off by default: lots of phones, Samsung especially, show blue
-	 * skin and washed out colours, so SDR wins when there is one.
-	 */
+	public static boolean clearHistoryWithCache() {
+		load();
+		return clearHistoryWithCache;
+	}
+
+	public static void setClearHistoryWithCache(boolean clear) {
+		load();
+		clearHistoryWithCache = clear;
+		MMKV.defaultMMKV().encode(KEY_CLEAR_HISTORY_WITH_CACHE, clear);
+	}
+
 	public static boolean allowHdr() {
 		load();
 		return allowHdr;
@@ -401,10 +358,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_ALLOW_HDR, allow);
 	}
 
-	/**
-	 * H.264 only when available, every decoder gets it right. Off by default since it stops at
-	 * 1080p and uses more data than VP9. For phones still showing wrong colours with HDR off.
-	 */
 	public static boolean preferAvc() {
 		load();
 		return preferAvc;
@@ -416,7 +369,6 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_PREFER_AVC, prefer);
 	}
 
-	/** Home is just the logo and search, no suggestions. Off by default. */
 	public static boolean searchOnlyHome() {
 		load();
 		return searchOnlyHome;
@@ -444,7 +396,6 @@ public final class AppSettings {
 			shorts = store.decodeBool(KEY_SHORTS, false);
 			channelPages = store.decodeBool(KEY_CHANNEL_PAGES, true);
 			floatingPlayer = store.decodeBool(KEY_FLOATING_PLAYER, false);
-			// swipe-down-to-minimize off meant brightness and volume swipes
 			gestures = store.containsKey(KEY_GESTURES)
 							? store.decodeBool(KEY_GESTURES, false)
 							: !store.decodeBool(KEY_SWIPE_MINIMIZES, true);
@@ -465,6 +416,7 @@ public final class AppSettings {
 			watchedDim = clampDim(store.decodeInt(KEY_WATCHED_DIM, DEFAULT_WATCHED_DIM));
 			theme = Theme.parse(store.decodeString(KEY_THEME, null));
 			clearCacheOnExit = store.decodeBool(KEY_CLEAR_CACHE_ON_EXIT, false);
+			clearHistoryWithCache = store.decodeBool(KEY_CLEAR_HISTORY_WITH_CACHE, false);
 			searchOnlyHome = store.decodeBool(KEY_SEARCH_ONLY_HOME, false);
 			allowHdr = store.decodeBool(KEY_ALLOW_HDR, false);
 			preferAvc = store.decodeBool(KEY_PREFER_AVC, false);

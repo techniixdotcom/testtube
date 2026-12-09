@@ -12,7 +12,6 @@ import org.schabi.newpipe.extractor.stream.AudioTrackType;
 import java.util.List;
 
 public class PlaybackPlannerTest {
-
 	private static AudioStream track(String id, AudioTrackType type, boolean autoDubbed, int bitrate)
 					throws Exception {
 		ItagItem itag = new ItagItem(ItagItem.getItag(140));

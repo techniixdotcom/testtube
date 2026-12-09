@@ -10,12 +10,10 @@ import com.testtube.app.R;
 import com.testtube.app.extractor.LocalSubscriptions;
 import com.testtube.app.util.ToastUtils;
 
-/** Follow / Following under a video (watch screen, Shorts). Follows without an account. */
 final class FollowButton {
 	private FollowButton() {
 	}
 
-	/** Hidden when the channel isn't known. {@code onChanged} runs after every tap. */
 	static void bind(@NonNull TextView follow, @Nullable String channelId, @Nullable String name,
 	                 @NonNull Runnable onChanged) {
 		if (channelId == null) {

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_spotify_reading">Spotify-Link wird geöffnet…</string>
+    <plurals name="link_spotify_finding">
+        <item quantity="one">%d Song wird auf YouTube gesucht…</item>
+        <item quantity="other">%d Songs werden auf YouTube gesucht…</item>
+    </plurals>
+    <string name="link_spotify_done">%1$d von %2$d Songs auf YouTube gefunden: der erste läuft, die übrigen sind in der Warteschlange</string>
+    <string name="link_spotify_not_found">Auf YouTube nicht gefunden, hier sind die Suchergebnisse</string>
+    <string name="link_spotify_failed">Dieser Spotify-Link konnte nicht gelesen werden</string>
+    <string name="link_facebook_video">Facebook-Video</string>
+    <string name="link_facebook_login">Dieses Facebook-Video ist nicht öffentlich. TestTube spielt nur öffentliche Videos ab, ohne Facebook-Konto.</string>
+    <string name="link_facebook_no_video">Unter diesem Facebook-Link gibt es kein Video, oder es wurde entfernt.</string>
+    <string name="link_facebook_failed">Dieses Facebook-Video konnte nicht geladen werden. Facebook hat möglicherweise seine Seite geändert; ein Update behebt das.</string>
+    <string name="link_external_network">Die Seite ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="link_soundcloud_reading">SoundCloud-Link wird geöffnet…</string>
+    <plurals name="link_soundcloud_queued">
+        <item quantity="one">%d weiterer Song von SoundCloud ist in der Warteschlange</item>
+        <item quantity="other">%d weitere Songs von SoundCloud sind in der Warteschlange</item>
+    </plurals>
+    <string name="link_soundcloud_empty">Dieses SoundCloud-Set enthält keine abspielbaren Songs.</string>
+    <string name="link_soundcloud_not_found">Dieser SoundCloud-Track wurde nicht gefunden. Er ist vielleicht privat oder wurde entfernt.</string>
+    <string name="link_soundcloud_blocked">Dieser SoundCloud-Track ist in deinem Land nicht verfügbar.</string>
+    <string name="link_soundcloud_unplayable">SoundCloud bietet diesen Track nur in einem geschützten Format an, das hier nicht abgespielt werden kann.</string>
+    <string name="link_soundcloud_preview_youtube">SoundCloud hat von diesem Song nur eine 30-Sekunden-Vorschau: Er wird von YouTube abgespielt.</string>
+    <string name="link_soundcloud_preview_only">SoundCloud hat von diesem Song nur eine 30-Sekunden-Vorschau, und auf YouTube gibt es ihn nicht.</string>
+    <string name="link_soundcloud_failed">Dieser SoundCloud-Link konnte nicht geladen werden. SoundCloud hat möglicherweise etwas geändert; ein Update behebt das.</string>
+</resources>

@@ -6,7 +6,6 @@ import androidx.annotation.NonNull;
 
 import com.testtube.app.downloader.core.DownloadListener;
 import com.testtube.app.downloader.core.MediaMuxer;
-import com.testtube.app.downloader.core.ProgressCallback;
 import com.testtube.app.downloader.core.StreamDownloader;
 import com.testtube.app.downloader.core.Task;
 import com.testtube.app.downloader.core.TestTubeDownloader;
@@ -18,33 +17,26 @@ import org.schabi.newpipe.extractor.stream.Stream;
 import java.io.File;
 import java.net.URL;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
-import java.util.function.IntConsumer;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.atomic.AtomicReference;
 
 public class TestTubeDownloaderImpl implements TestTubeDownloader {
 	private final Context context;
 	private final StreamDownloader streamDL;
-	private final MediaMerger mediaMerger;
 	private final ExecutorService executor = Threads.fixed("testtube-download-file", 3);
 	private final Map<String, Future<?>> sideTasks = new ConcurrentHashMap<>();
 	private final Map<String, Task> tasks = new ConcurrentHashMap<>();
 	private final Map<String, DownloadListener> callbacks = new ConcurrentHashMap<>();
 
-	public TestTubeDownloaderImpl(Context ctx,
-	                          StreamDownloader streamDL) {
-		this(ctx, streamDL, MediaMuxer::merge);
-	}
-
-	TestTubeDownloaderImpl(Context ctx,
-	                   StreamDownloader streamDL,
-	                   MediaMerger mediaMerger) {
+	public TestTubeDownloaderImpl(Context ctx, StreamDownloader streamDL) {
 		this.context = ctx;
 		this.streamDL = streamDL;
-		this.mediaMerger = mediaMerger;
 	}
 
 	@Override
@@ -66,41 +58,50 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 	}
 
 	private void exec(Task task, RunnableIOC run) {
-		Future<?> future = executor.submit(() -> {
+		FutureTask<Void> work = new FutureTask<>(() -> {
 			try {
 				run.run();
-				if (tasks.containsKey(task.videoId())) {
-					complete(task.videoId(), outputFile(task));
-				} else {
-					// cancelled mid-download
-					StreamIOUtils.deleteQuietly(outputFile(task));
-				}
+				complete(task.videoId(), outputFile(task));
 			} catch (Exception e) {
 				handleErr(task, e);
 			} finally {
 				sideTasks.remove(task.videoId());
 			}
-		});
-		sideTasks.put(task.videoId(), future);
+		}, null);
+		sideTasks.put(task.videoId(), work);
+		executor.execute(work);
 	}
 
 	private void downloadMedia(Task task) {
-		// video and audio separately, merged after
 		int threads = task.threadCount();
 		File vF = tmp(task, "_v"), aF = tmp(task, "_a"), out = outputFile(task);
 		long vSz = len(task.video()), aSz = len(task.audio());
 
 		Aggregator agg = new Aggregator(vSz, aSz, (p, d, tot) -> progress(task.videoId(), p, d, tot));
 
-		CompletableFuture<File> vFut = task.video() == null ? null : streamDL.download(task.video().getContent(), vF, createProgressAdapter(p -> {
+		CompletableFuture<File> vFut = task.video() == null ? null : streamDL.download(task.video().getContent(), vF, p -> {
 			if (aSz > 0) agg.updV(p);
 			else progress(task.videoId(), p, (long) (vSz * (p / 100.0)), vSz);
-		}), threads);
+		}, threads);
 
-		CompletableFuture<File> aFut = task.audio() == null ? null : streamDL.download(task.audio().getContent(), aF, createProgressAdapter(p -> {
+		CompletableFuture<File> aFut = task.audio() == null ? null : streamDL.download(task.audio().getContent(), aF, p -> {
 			if (vSz > 0) agg.updA(p);
 			else progress(task.videoId(), p, (long) (aSz * (p / 100.0)), aSz);
-		}), threads);
+		}, threads);
+
+		AtomicReference<Throwable> firstFailure = new AtomicReference<>();
+		if (vFut != null && aFut != null) {
+			vFut.whenComplete((file, error) -> {
+				if (error == null) return;
+				if (!(error instanceof CancellationException)) firstFailure.compareAndSet(null, error);
+				streamDL.cancel(aF);
+			});
+			aFut.whenComplete((file, error) -> {
+				if (error == null) return;
+				if (!(error instanceof CancellationException)) firstFailure.compareAndSet(null, error);
+				streamDL.cancel(vF);
+			});
+		}
 
 		(vFut != null && aFut != null ? CompletableFuture.allOf(vFut, aFut) : (vFut != null ? vFut : aFut)).thenRun(() -> {
 			try {
@@ -109,7 +110,7 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 					notify(task.videoId(), DownloadListener::onMerge);
 					File mF = tmp(task, "_m");
 					try {
-						mediaMerger.merge(vF, aF, mF);
+						MediaMuxer.merge(vF, aF, mF);
 						StreamIOUtils.moveFile(mF, out);
 					} finally {
 						StreamIOUtils.deleteQuietly(vF);
@@ -123,15 +124,15 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 			} catch (Exception e) {
 				throw new CompletionException(e);
 			}
-		}).exceptionally(e -> handleErr(task, e));
+		}).exceptionally(e -> handleErr(task, firstFailure.get() != null ? firstFailure.get() : e));
 	}
 
 	@Override
 	public boolean pause(@NonNull String videoId) {
 		Task task = tasks.get(videoId);
 		if (task == null) return false;
-		if (task.video() != null) streamDL.pause(task.video().getContent());
-		if (task.audio() != null) streamDL.pause(task.audio().getContent());
+		if (task.video() != null) streamDL.pause(tmp(task, "_v"));
+		if (task.audio() != null) streamDL.pause(tmp(task, "_a"));
 		return task.video() != null || task.audio() != null;
 	}
 
@@ -139,8 +140,8 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 	public boolean resume(@NonNull String videoId) {
 		Task task = tasks.get(videoId);
 		if (task == null) return false;
-		if (task.video() != null) streamDL.resume(task.video().getContent());
-		if (task.audio() != null) streamDL.resume(task.audio().getContent());
+		if (task.video() != null) streamDL.resume(tmp(task, "_v"));
+		if (task.audio() != null) streamDL.resume(tmp(task, "_a"));
 		return task.video() != null || task.audio() != null;
 	}
 
@@ -154,8 +155,7 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 		Task t = tasks.remove(videoId);
 		try {
 			if (t == null) return;
-			if (t.video() != null) streamDL.cancel(t.video().getContent());
-			if (t.audio() != null) streamDL.cancel(t.audio().getContent());
+			cancelStreams(t);
 			Future<?> side = sideTasks.remove(videoId);
 			if (side != null) side.cancel(true);
 			notify(videoId, DownloadListener::onCancel);
@@ -165,33 +165,19 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 		}
 	}
 
-	private ProgressCallback createProgressAdapter(IntConsumer action) {
-		return new ProgressCallback() {
-			@Override
-			public void onProgress(int progress) {
-				action.accept(progress);
-			}
-
-			@Override
-			public void onComplete(File file) {
-			}
-
-			@Override
-			public void onError(Exception e) {
-			}
-
-			@Override
-			public void onCancel() {
-			}
-		};
+	private void cancelStreams(@NonNull Task task) {
+		if (task.video() != null) streamDL.cancel(tmp(task, "_v"));
+		if (task.audio() != null) streamDL.cancel(tmp(task, "_a"));
 	}
 
 	private Void handleErr(Task t, Throwable e) {
 		Throwable cause = e instanceof CompletionException ? e.getCause() : e;
 		try {
-			if (tasks.containsKey(t.videoId())) {
+			Task failed = tasks.remove(t.videoId());
+			if (failed != null) {
+				cancelStreams(failed);
 				notify(t.videoId(), callback -> callback.onError(cause instanceof Exception ? (Exception) cause : new Exception(cause)));
-				clean(tasks.remove(t.videoId()));
+				clean(failed);
 			}
 		} finally {
 			clearCallback(t.videoId());
@@ -202,6 +188,7 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 	private void complete(String videoId, File f) {
 		try {
 			if (tasks.remove(videoId) != null) notify(videoId, callback -> callback.onComplete(f));
+			else StreamIOUtils.deleteQuietly(f);
 		} finally {
 			clearCallback(videoId);
 		}
@@ -256,10 +243,6 @@ public class TestTubeDownloaderImpl implements TestTubeDownloader {
 
 	interface RunnableIOC {
 		void run() throws Exception;
-	}
-
-	interface MediaMerger {
-		void merge(@NonNull File videoFile, @NonNull File audioFile, @NonNull File outputFile) throws Exception;
 	}
 
 	interface CallbackAction {

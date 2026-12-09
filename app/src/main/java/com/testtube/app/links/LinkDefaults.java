@@ -25,16 +25,9 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Whether other apps' links open here. Since Android 12 only a website can approve an app for
- * its links, and youtube.com only approves YouTube. Everyone else needs the user to allow it in
- * "Open by default", so we ask once, say what to tap, and open that screen.
- */
 public final class LinkDefaults {
-	/** Links already asked about; ask again only when an update adds new ones. */
 	private static final String KEY_ASKED_HOSTS = "link_defaults_asked_hosts";
 
-	/** How many of our links Android opens here. */
 	public record Status(int approved, int total) {
 		public boolean allApproved() {
 			return approved >= total;
@@ -44,13 +37,11 @@ public final class LinkDefaults {
 	private LinkDefaults() {
 	}
 
-	/** Android has the "Open by default" link picker (12+). */
 	@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
 	public static boolean supported() {
 		return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
 	}
 
-	/** Approved link count; null before 12 where links just work. */
 	@Nullable
 	public static Status status(@NonNull Context context) {
 		if (!supported()) return null;
@@ -64,10 +55,6 @@ public final class LinkDefaults {
 		return new Status(approved, hosts.size());
 	}
 
-	/**
-	 * Once after start: if some links don't open here and weren't asked about, explain and offer
-	 * to open the screen.
-	 */
 	@MainThread
 	public static void maybeAsk(@NonNull Activity activity) {
 		if (!supported() || activity.isFinishing() || activity.isDestroyed()) return;
@@ -87,7 +74,6 @@ public final class LinkDefaults {
 						.show();
 	}
 
-	/** "Open by default" for this app, or app info if that's missing. */
 	@MainThread
 	public static void openSettings(@NonNull Activity activity) {
 		Uri app = Uri.parse("package:" + activity.getPackageName());
@@ -96,13 +82,11 @@ public final class LinkDefaults {
 				activity.startActivity(new Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, app));
 				return;
 			} catch (ActivityNotFoundException | SecurityException e) {
-				// some phones skip that screen, app info has the same setting
 			}
 		}
 		try {
 			activity.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
 		} catch (ActivityNotFoundException | SecurityException ignored) {
-			// no settings app
 		}
 	}
 
@@ -126,7 +110,6 @@ public final class LinkDefaults {
 		return state != null ? state.getHostToStateMap() : null;
 	}
 
-	/** The "Open supported links" switch: off means nothing opens here, whatever is ticked. */
 	@RequiresApi(Build.VERSION_CODES.S)
 	private static boolean linkHandlingAllowed(@NonNull Context context) {
 		DomainVerificationUserState state = userState(context);

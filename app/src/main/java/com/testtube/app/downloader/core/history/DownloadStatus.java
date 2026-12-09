@@ -9,4 +9,3 @@ public enum DownloadStatus {
 	FAILED,
 	PAUSED
 }
-

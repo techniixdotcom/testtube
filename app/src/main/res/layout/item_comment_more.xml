@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Under a comment's replies: "Show more replies", or "Loading replies…" while they come. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/comment_more"
     android:layout_width="match_parent"

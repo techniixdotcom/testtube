@@ -22,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class DownloadTaskFactory {
+	private static final int MAX_NAME_BYTES = 180;
+
 	@NonNull
 	public String sanitizeFileName(@Nullable String rawName) {
 		String safeName = rawName == null
@@ -267,11 +269,24 @@ public final class DownloadTaskFactory {
 						.orElse(null);
 	}
 
-	/** Safe file name: no separators, control chars, "." or "..". */
 	@NonNull
 	private static String cleanName(@NonNull String name) {
-		String cleaned = name.replaceAll("[<>:\"/\\\\|?*\\p{Cntrl}]", "_").trim();
+		String cleaned = shorten(name.replaceAll("[<>:\"/\\\\|?*\\p{Cntrl}]", "_").trim());
 		if (cleaned.isEmpty() || cleaned.matches("\\.+")) return "_";
 		return cleaned;
+	}
+
+	@NonNull
+	private static String shorten(@NonNull String name) {
+		int bytes = 0;
+		int end = 0;
+		while (end < name.length()) {
+			int codePoint = name.codePointAt(end);
+			int size = codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
+			if (bytes + size > MAX_NAME_BYTES) break;
+			bytes += size;
+			end += Character.charCount(codePoint);
+		}
+		return end == name.length() ? name : name.substring(0, end).trim();
 	}
 }

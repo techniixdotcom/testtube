@@ -7,4 +7,3 @@ public enum DownloadType {
 	SUBTITLE,
 	THUMBNAIL
 }
-

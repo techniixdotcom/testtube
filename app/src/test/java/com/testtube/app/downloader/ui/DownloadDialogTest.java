@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 
 public class DownloadDialogTest {
-
 	@Test
 	public void sortVideoChoices_ordersUserVisibleQualities() {
 		VideoStream p720 = video("720p24", 24, 20, 1_000_000);

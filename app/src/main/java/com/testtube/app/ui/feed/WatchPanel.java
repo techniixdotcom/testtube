@@ -26,10 +26,6 @@ import com.testtube.app.util.UrlUtils;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Everything under the player. Arranges its sections: details and suggestions in one list, and a
- * second tab with comments, or live chat for live videos.
- */
 @UnstableApi
 public final class WatchPanel {
 	@NonNull
@@ -51,11 +47,8 @@ public final class WatchPanel {
 	@Nullable
 	private String videoId;
 	private boolean live;
-	/** External video (Facebook, SoundCloud): no YouTube comments, suggestions from a search. */
 	private boolean external;
-	/** Second tab (comments or chat) selected. */
 	private boolean chatTab;
-	/** Watch screen on screen in a started activity, not in PiP. */
 	private boolean onScreen;
 
 	public WatchPanel(@NonNull View root,
@@ -95,10 +88,8 @@ public final class WatchPanel {
 		});
 	}
 
-	/** Watch screen shows another video (closed if url is null). */
 	public void show(@Nullable String url) {
 		if (Objects.equals(this.url, url)) return;
-		// before reading "v=", Facebook links have one too
 		String id = ExternalIds.idOf(url);
 		boolean sameVideo = id != null && id.equals(videoId);
 		String previousList = this.url != null ? UrlUtils.getQueryParameter(this.url, "list") : null;
@@ -120,7 +111,6 @@ public final class WatchPanel {
 			chat.invalidate();
 			comments.reset(id, false);
 			applyExternal(ExternalIds.isExternal(id));
-			// an external video's suggestions come from a search for its title once known
 			if (external) suggestions.clear();
 			applyTab();
 		}
@@ -131,7 +121,6 @@ public final class WatchPanel {
 		list.scrollToPosition(0);
 	}
 
-	/** Player finished loading a video. */
 	public void onDetails(@NonNull VideoDetails details) {
 		String id = videoId;
 		if (id == null || !id.equals(details.getId())) return;
@@ -141,7 +130,6 @@ public final class WatchPanel {
 			comments.reset(id, live);
 			applyTab();
 		}
-		// live has no fixed length and nothing to jump to
 		Long seconds = details.getDuration();
 		comments.setDurationMs(live || seconds == null ? 0L : Math.max(0L, seconds) * 1000L);
 		if (external) suggestions.searchFor(details);
@@ -149,42 +137,32 @@ public final class WatchPanel {
 		header.setDetails(details);
 	}
 
-	/** Blocked channels or watched marks changed. */
 	public void onFiltersChanged() {
 		suggestions.refreshStates();
 	}
 
-	/** The queue changed: when it plays next, the suggestions aren't labelled "Up next". */
 	public void setQueue(@NonNull List<String> videoIds) {
 		suggestions.setQueue(videoIds);
 	}
 
-	/** A channel got followed or unfollowed elsewhere. */
 	public void onFollowChanged() {
 		header.refresh();
 	}
 
-	/** Signed in or out, or commenting switched on or off. */
 	public void refreshCommentBox() {
 		comments.refreshBox();
 	}
 
-	/** Watch screen became visible or hidden (minimized, closed, app in the background, PiP). */
 	public void setOnScreen(boolean onScreen) {
 		if (this.onScreen == onScreen) return;
 		this.onScreen = onScreen;
 		syncChat();
 	}
 
-	/** Screen is going away for good. */
 	public void release() {
 		chat.release();
 	}
 
-	/**
-	 * External videos have no comments or chat here: tabs go, description stays. YouTube brings
-	 * them back.
-	 */
 	private void applyExternal(boolean isExternal) {
 		external = isExternal;
 		tabs.setVisibility(isExternal ? View.GONE : View.VISIBLE);
@@ -206,7 +184,6 @@ public final class WatchPanel {
 		if (chatTab && !live) comments.loadFirst();
 	}
 
-	/** Chat runs only while someone can see it. */
 	private void syncChat() {
 		chat.show(onScreen && chatTab && live ? videoId : null);
 	}

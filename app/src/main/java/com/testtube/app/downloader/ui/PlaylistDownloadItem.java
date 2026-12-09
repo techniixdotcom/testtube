@@ -15,7 +15,6 @@ public final class PlaylistDownloadItem {
 	private String author;
 	@Nullable
 	private String thumbnailUrl;
-	private long durationSeconds;
 	@NonNull
 	private AvailabilityStatus availabilityStatus;
 	@NonNull
@@ -111,10 +110,6 @@ public final class PlaylistDownloadItem {
 	@Nullable
 	public String getThumbnailUrl() {
 		return thumbnailUrl;
-	}
-
-	public long getDurationSeconds() {
-		return durationSeconds;
 	}
 
 	@NonNull

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Texts for Spotify, Facebook and SoundCloud links. -->
 <resources>
     <string name="link_spotify_reading">Spotify bağlantısı açılıyor…</string>
     <plurals name="link_spotify_finding">

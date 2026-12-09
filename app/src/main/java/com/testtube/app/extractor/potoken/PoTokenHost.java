@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -159,7 +160,6 @@ public final class PoTokenHost {
 		settings.setJavaScriptEnabled(true);
 		settings.setDomStorageEnabled(false);
 		settings.setDatabaseEnabled(false);
-		// BotGuard runs as the desktop web client, same Chrome version as everything else
 		settings.setUserAgentString(Constant.DESKTOP_USER_AGENT);
 		settings.setBlockNetworkLoads(true);
 		if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
@@ -178,6 +178,20 @@ public final class PoTokenHost {
 					ready = true;
 					lock.notifyAll();
 				}
+			}
+
+			@Override
+			public boolean onRenderProcessGone(@NonNull WebView view, @NonNull RenderProcessGoneDetail detail) {
+				synchronized (lock) {
+					if (view == PoTokenHost.this.webView) {
+						PoTokenHost.this.webView = null;
+						loading = false;
+						ready = false;
+						lock.notifyAll();
+					}
+				}
+				view.destroy();
+				return true;
 			}
 
 			@Override

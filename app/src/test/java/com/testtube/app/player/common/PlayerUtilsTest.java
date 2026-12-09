@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PlayerUtilsTest {
-
 	@After
 	public void resetDecoders() {
 		DecoderSupport.reset();
@@ -135,5 +134,4 @@ public class PlayerUtilsTest {
 		when(stream.getResolution()).thenReturn(resolution);
 		return stream;
 	}
-
 }

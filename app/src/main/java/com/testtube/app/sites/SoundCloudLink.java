@@ -10,11 +10,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * A SoundCloud link: track (soundcloud.com/artist/track), set or album
- * (soundcloud.com/artist/sets/name), artist (soundcloud.com/artist) or short link
- * (on.soundcloud.com/…). Private links keep their secret part (/s-…).
- */
 final class SoundCloudLink {
 	enum Kind {
 		TRACK, SET, USER, SHORT
@@ -28,12 +23,10 @@ final class SoundCloudLink {
 	private static final Pattern SHORT = Pattern.compile("https?://on\\.soundcloud\\.com/([\\w-]+)/?(?:[?#].*)?",
 					Pattern.CASE_INSENSITIVE);
 	private static final Pattern SEGMENT = Pattern.compile("[\\w-]+");
-	/** soundcloud.com/… pages that aren't artists. */
 	private static final Set<String> NOT_USERS = Set.of("discover", "search", "stream", "upload", "you", "charts",
 					"pages", "terms-of-use", "mobile", "settings", "messages", "notifications", "stations", "people",
 					"tags", "popular", "jobs", "imprint", "creators", "pro", "go", "artists", "feed", "signin",
 					"connect", "logout", "help", "for", "apps", "press", "community-guidelines", "next", "player");
-	/** soundcloud.com/artist/… pages that aren't tracks. */
 	private static final Set<String> NOT_TRACKS = Set.of("tracks", "albums", "sets", "reposts", "likes", "spotlight",
 					"comments", "popular-tracks", "followers", "following", "toptracks", "recommended", "playlists");
 
@@ -49,7 +42,6 @@ final class SoundCloudLink {
 		return url != null && parse(url) != null;
 	}
 
-	/** What the link is, or null if it's nothing we open. */
 	@Nullable
 	static Ref parse(@NonNull String url) {
 		Matcher shortLink = SHORT.matcher(url);
@@ -58,7 +50,6 @@ final class SoundCloudLink {
 		}
 		Matcher matcher = HOST.matcher(url);
 		if (!matcher.matches() || matcher.group(1) == null) return null;
-		// as written for SoundCloud (it keeps case), lower case for the id
 		List<String> segments = new ArrayList<>(4);
 		for (String part : matcher.group(1).split("/")) {
 			if (part.isEmpty()) continue;

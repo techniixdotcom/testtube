@@ -5,7 +5,6 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
     android:orientation="vertical">
-
     <LinearLayout
         android:id="@+id/browser_top_bar"
         android:layout_width="match_parent"
@@ -14,7 +13,6 @@
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingEnd="4dp">
-
         <ImageView
             android:id="@+id/browser_logo"
             android:layout_width="36dp"
@@ -23,7 +21,6 @@
             android:contentDescription="@string/app_icon_settings"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_logo_mark" />
-
         <TextView
             android:id="@+id/browser_title"
             android:layout_width="0dp"
@@ -34,7 +31,6 @@
             android:textAppearance="?attr/textAppearanceTitleLarge"
             android:textColor="?attr/colorOnSurface"
             android:textStyle="bold" />
-
         <ImageButton
             android:id="@+id/browser_search_back"
             android:layout_width="44dp"
@@ -44,7 +40,6 @@
             android:src="@drawable/ic_arrow_back"
             android:visibility="gone"
             app:tint="?attr/colorOnSurface" />
-
         <EditText
             android:id="@+id/browser_search_field"
             android:layout_width="0dp"
@@ -62,7 +57,6 @@
             android:textColorHint="?attr/colorOnSurfaceVariant"
             android:textSize="16sp"
             android:visibility="gone" />
-
         <ImageButton
             android:id="@+id/browser_search"
             android:layout_width="44dp"
@@ -82,7 +76,6 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
         android:visibility="gone">
-
         <TextView
             android:id="@+id/browser_subs_manage"
             android:layout_width="0dp"
@@ -94,7 +87,6 @@
             android:textColor="?attr/colorPrimary"
             android:textSize="14sp"
             android:textStyle="bold" />
-
         <TextView
             android:id="@+id/browser_subs_account"
             android:layout_width="wrap_content"
@@ -112,11 +104,9 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent">
-
             <ImageView
                 android:id="@+id/browser_watermark"
                 android:layout_width="240dp"
@@ -127,14 +117,12 @@
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_testtube_logo"
                 android:tint="?attr/ttLogoWatermark" />
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/browser_list"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:paddingBottom="8dp" />
-
             <TextView
                 android:id="@+id/browser_message"
                 android:layout_width="match_parent"
@@ -145,8 +133,6 @@
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
-
-            <!-- Search-only Home: logo, name and a search bar, nothing suggested -->
             <LinearLayout
                 android:id="@+id/browser_start"
                 android:layout_width="match_parent"
@@ -157,7 +143,6 @@
                 android:orientation="vertical"
                 android:paddingHorizontal="24dp"
                 android:visibility="gone">
-
                 <ImageView
                     android:id="@+id/browser_start_logo"
                     android:layout_width="112dp"
@@ -165,7 +150,6 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/app_icon_settings"
                     android:src="@drawable/ic_logo_mark" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -174,7 +158,6 @@
                     android:textAppearance="?attr/textAppearanceHeadlineMedium"
                     android:textColor="?attr/colorOnSurface"
                     android:textStyle="bold" />
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
@@ -184,7 +167,6 @@
                     android:orientation="horizontal"
                     android:paddingStart="20dp"
                     android:paddingEnd="8dp">
-
                     <EditText
                         android:id="@+id/browser_start_field"
                         android:layout_width="0dp"
@@ -199,7 +181,6 @@
                         android:textColor="?attr/colorOnSurface"
                         android:textColorHint="?attr/colorOnSurfaceVariant"
                         android:textSize="16sp" />
-
                     <ImageButton
                         android:id="@+id/browser_start_search"
                         android:layout_width="44dp"

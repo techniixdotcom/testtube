@@ -5,7 +5,6 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="16dp">
-
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -14,8 +13,6 @@
         android:text="@string/more_options"
         android:textSize="18sp"
         android:textStyle="bold" />
-
-
     <LinearLayout
         android:id="@+id/option_pip"
         android:layout_width="match_parent"
@@ -24,7 +21,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
-
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -32,14 +28,12 @@
             android:contentDescription="@string/pip"
             android:src="@drawable/ic_pip"
             app:tint="?attr/colorControlNormal" />
-
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/pip"
             android:textSize="16sp" />
-
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -57,7 +51,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
-
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -65,14 +58,12 @@
             android:contentDescription="@string/audio_track"
             android:src="@drawable/ic_track"
             app:tint="?attr/colorControlNormal" />
-
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/audio_track"
             android:textSize="16sp" />
-
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -90,7 +81,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
-
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -98,14 +88,12 @@
             android:contentDescription="@string/info"
             android:src="@drawable/ic_info"
             app:tint="?attr/colorControlNormal" />
-
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/info"
             android:textSize="16sp" />
-
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"

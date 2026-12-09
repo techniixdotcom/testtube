@@ -31,7 +31,6 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/** Loads and mints PoTokens. */
 public final class PoTokenCoordinator {
 	private static final String REQUEST_KEY = "O43z0dpjhgX20SCx4KAo";
 	private static final long INIT_TIMEOUT_MS = 4_000L;
@@ -66,10 +65,6 @@ public final class PoTokenCoordinator {
 		this.okHttpClient = okHttpClient;
 	}
 
-	/**
-	 * Starts the WebView and runs BotGuard before the first video so tapping one doesn't wait.
-	 * Blocks, off the main thread.
-	 */
 	public void warmUp() {
 		if (Looper.myLooper() == Looper.getMainLooper()) return;
 		synchronized (lock) {
@@ -88,7 +83,6 @@ public final class PoTokenCoordinator {
 			return null;
 		}
 		synchronized (lock) {
-			poTokenHost.prewarm();
 			if (!poTokenHost.awaitReady(4_000L)) {
 				session = null;
 				return null;
@@ -242,15 +236,19 @@ public final class PoTokenCoordinator {
 	                           @NonNull String createResponse) {
 		String requestId = nextRequestId("init");
 		CompletableFuture<String> future = poTokenBridge.prepare(requestId);
-		String evaluateResult = evaluateForResult(
-						hostGeneration,
-						"(function(){try{window.__testtubePoToken.runInit("
-										+ gson.toJson(createResponse) + ","
-										+ gson.toJson(requestId)
-										+ ");return 'queued';}catch(error){return 'error:' + (error && error.stack ? error.stack : error);}})();",
-						INIT_TIMEOUT_MS);
-		if (!Objects.equals(evaluateResult, "queued")) return null;
-		return awaitBridgeResult(future, hostGeneration, INIT_TIMEOUT_MS);
+		try {
+			String evaluateResult = evaluateForResult(
+							hostGeneration,
+							"(function(){try{window.__testtubePoToken.runInit("
+											+ gson.toJson(createResponse) + ","
+											+ gson.toJson(requestId)
+											+ ");return 'queued';}catch(error){return 'error:' + (error && error.stack ? error.stack : error);}})();",
+							INIT_TIMEOUT_MS);
+			if (!Objects.equals(evaluateResult, "queued")) return null;
+			return awaitBridgeResult(future, hostGeneration, INIT_TIMEOUT_MS);
+		} finally {
+			poTokenBridge.discard(requestId);
+		}
 	}
 
 	private boolean setIntegrityToken(long hostGeneration,
@@ -269,15 +267,19 @@ public final class PoTokenCoordinator {
 	                           @NonNull String identifier) {
 		String requestId = nextRequestId("mint");
 		CompletableFuture<String> future = poTokenBridge.prepare(requestId);
-		String evaluateResult = evaluateForResult(
-						hostGeneration,
-						"(function(){try{window.__testtubePoToken.mint("
-										+ gson.toJson(identifier) + ","
-										+ gson.toJson(requestId)
-										+ ");return 'queued';}catch(error){return 'error:' + (error && error.stack ? error.stack : error);}})();",
-						MINT_TIMEOUT_MS);
-		if (!Objects.equals(evaluateResult, "queued")) return null;
-		return awaitBridgeResult(future, hostGeneration, MINT_TIMEOUT_MS);
+		try {
+			String evaluateResult = evaluateForResult(
+							hostGeneration,
+							"(function(){try{window.__testtubePoToken.mint("
+											+ gson.toJson(identifier) + ","
+											+ gson.toJson(requestId)
+											+ ");return 'queued';}catch(error){return 'error:' + (error && error.stack ? error.stack : error);}})();",
+							MINT_TIMEOUT_MS);
+			if (!Objects.equals(evaluateResult, "queued")) return null;
+			return awaitBridgeResult(future, hostGeneration, MINT_TIMEOUT_MS);
+		} finally {
+			poTokenBridge.discard(requestId);
+		}
 	}
 
 	@Nullable
@@ -310,7 +312,6 @@ public final class PoTokenCoordinator {
 		Request request = new Request.Builder()
 						.url(url)
 						.post(RequestBody.create(body, MediaType.get("application/json+protobuf")))
-						// same browser as the BotGuard page this continues
 						.header("User-Agent", Constant.DESKTOP_USER_AGENT)
 						.header("Accept", "application/json")
 						.header("Content-Type", "application/json+protobuf")

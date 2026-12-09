@@ -11,11 +11,6 @@ import com.testtube.app.R;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Mini player and bottom bar float over Home, Subscriptions, Library and channel pages (frosted
- * glass) and those screens reach under them. This pads list ends and centred messages by whatever
- * height the bars take right now, which changes as they show and hide.
- */
 final class BottomChrome implements ViewTreeObserver.OnGlobalLayoutListener {
 	@NonNull
 	private final View root;
@@ -34,7 +29,6 @@ final class BottomChrome implements ViewTreeObserver.OnGlobalLayoutListener {
 		root.getViewTreeObserver().addOnGlobalLayoutListener(this);
 	}
 
-	/** Keeps this view's bottom clear of the bars, on top of its own padding. */
 	void add(@Nullable View view) {
 		if (view == null || view.getTag(R.id.tag_bottom_chrome_padding) != null) return;
 		view.setTag(R.id.tag_bottom_chrome_padding, view.getPaddingBottom());
@@ -42,7 +36,6 @@ final class BottomChrome implements ViewTreeObserver.OnGlobalLayoutListener {
 		apply(view);
 	}
 
-	/** Same for each of these views under the root. */
 	void addAll(@Nullable View parent, @NonNull int... ids) {
 		if (parent == null) return;
 		for (int id : ids) add(parent.findViewById(id));
@@ -62,7 +55,6 @@ final class BottomChrome implements ViewTreeObserver.OnGlobalLayoutListener {
 		views.clear();
 	}
 
-	/** How high the visible bars reach from the bottom. */
 	private int measure() {
 		int bottom = root.getHeight() - root.getPaddingBottom();
 		int top = bottom;

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A playlist's downloads, opened from Library > Downloads -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -7,7 +6,6 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
     android:orientation="vertical">
-
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
@@ -17,7 +15,6 @@
         app:navigationIconTint="?attr/colorOnSurface"
         app:title="@string/download_history"
         app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
-
     <include
         layout="@layout/view_download_list"
         android:layout_width="match_parent"

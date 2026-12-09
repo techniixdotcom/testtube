@@ -26,7 +26,6 @@ dependencyResolutionManagement {
     }
 }
 
-// NewPipe Extractor builds from the vendored copy in ./newpipe-extractor
 includeBuild("newpipe-extractor") {
     dependencySubstitution {
         substitute(module("net.newpipe:extractor")).using(project(":extractor"))
@@ -35,5 +34,4 @@ includeBuild("newpipe-extractor") {
 
 rootProject.name = "TestTube"
 include(":app")
-// records the startup profile on a phone (BUILD.sh --profile); never part of the APK
 include(":baselineprofile")

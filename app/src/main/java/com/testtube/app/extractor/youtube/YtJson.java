@@ -6,15 +6,12 @@ import androidx.annotation.Nullable;
 import com.grack.nanojson.JsonArray;
 import com.grack.nanojson.JsonObject;
 
-/** Small readers shared by the YouTube response parsers. Plain Java, tested without Android. */
 public final class YtJson {
-	/** Deepest nesting searched; real responses stay well under it. */
 	private static final int MAX_DEPTH = 32;
 
 	private YtJson() {
 	}
 
-	/** First object stored under {@code key} anywhere below {@code node}, depth first. */
 	@Nullable
 	public static JsonObject find(@Nullable Object node, @NonNull String key) {
 		return find(node, key, 0);
@@ -38,10 +35,6 @@ public final class YtJson {
 		return null;
 	}
 
-	/**
-	 * YouTube's text object as plain text: {@code {"simpleText": …}}, {@code {"runs": [{"text": …}]}}
-	 * or the newer {@code {"content": …}}. Null if it has none.
-	 */
 	@Nullable
 	public static String text(@NonNull JsonObject text) {
 		String simple = text.getString("simpleText");
@@ -57,7 +50,6 @@ public final class YtJson {
 		return text.getString("content");
 	}
 
-	/** Largest picture's link from {@code {"thumbnails": [{"url": …}, …]}} (YouTube lists smallest first). */
 	@Nullable
 	public static String largestThumbnail(@NonNull JsonObject image) {
 		JsonArray thumbnails = image.getArray("thumbnails");
@@ -68,7 +60,6 @@ public final class YtJson {
 		return null;
 	}
 
-	/** Number in YouTube's wording ("1,234,567 views", "1.234 vues"), or -1. */
 	public static long count(@Nullable String text) {
 		if (text == null) return -1;
 		long value = 0;
@@ -76,7 +67,6 @@ public final class YtJson {
 		for (int i = 0; i < text.length(); i++) {
 			char c = text.charAt(i);
 			if (c < '0' || c > '9') continue;
-			// 19 digits can overflow a long
 			if (++length > 18) return -1;
 			value = value * 10 + (c - '0');
 		}

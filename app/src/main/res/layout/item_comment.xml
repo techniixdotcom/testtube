@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    One comment or reply: username (theme accent), then time, likes and pinned in grey,
-    then text (times jump the video, web addresses open), then like / reply / replies when signed
-    in with commenting on. Replies get a wider start padding in code.
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -12,12 +7,10 @@
     android:paddingTop="10dp"
     android:paddingEnd="12dp"
     android:paddingBottom="6dp">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
-
         <TextView
             android:id="@+id/comment_author"
             android:layout_width="wrap_content"
@@ -27,7 +20,6 @@
             android:maxLines="1"
             android:textColor="?attr/ttCommentAuthor"
             android:textSize="12sp" />
-
         <TextView
             android:id="@+id/comment_meta"
             android:layout_width="0dp"
@@ -48,7 +40,6 @@
         android:textColor="?attr/colorOnSurface"
         android:textIsSelectable="true"
         android:textSize="14sp" />
-
     <LinearLayout
         android:id="@+id/comment_actions"
         android:layout_width="match_parent"
@@ -57,7 +48,6 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone">
-
         <TextView
             android:id="@+id/comment_like"
             android:layout_width="wrap_content"
@@ -71,7 +61,6 @@
             android:paddingEnd="8dp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
-
         <TextView
             android:id="@+id/comment_reply"
             android:layout_width="wrap_content"
@@ -83,7 +72,6 @@
             android:text="@string/comment_reply"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
-
         <TextView
             android:id="@+id/comment_replies"
             android:layout_width="wrap_content"

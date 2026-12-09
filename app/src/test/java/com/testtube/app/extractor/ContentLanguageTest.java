@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Counts and dates as YouTube writes them in the content language. */
 public class ContentLanguageTest {
 	@After
 	public void backToEnglish() {
@@ -36,7 +35,7 @@ public class ContentLanguageTest {
 
 	@Test
 	public void readsWordsThatDifferPerLanguage() throws Exception {
-		Utils.setNumberWords(Map.of("B", 1_000L, "Mn", 1_000_000L)); // Turkish: B is a thousand
+		Utils.setNumberWords(Map.of("B", 1_000L, "Mn", 1_000_000L));
 		assertEquals(1_200L, Utils.mixedNumberWordToLong("1,2 B görüntüleme"));
 		Utils.setNumberWords(Map.of("万", 10_000L, "億", 100_000_000L));
 		assertEquals(12_000L, Utils.mixedNumberWordToLong("1.2万 回視聴"));

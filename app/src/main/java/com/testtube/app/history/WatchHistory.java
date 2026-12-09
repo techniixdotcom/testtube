@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** Played videos, newest first. */
 public final class WatchHistory {
 	private static final String STORE_ID = "testtube_watch_log";
 	private static final String KEY_ENTRIES = "entries";
@@ -30,7 +29,6 @@ public final class WatchHistory {
 		this.store = MMKV.mmkvWithID(STORE_ID);
 	}
 
-	/** Adds to the top, moving it if it's already there. */
 	public synchronized void record(@Nullable String videoId,
 	                                @Nullable String title,
 	                                @Nullable String author,

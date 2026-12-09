@@ -26,10 +26,8 @@ import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.StringUtils;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -40,13 +38,10 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	private static final Object AVATAR_PAYLOAD = new Object();
 	private static final Object ORIGINAL_PAYLOAD = new Object();
 
-	/** Rows ahead whose pictures start loading early. */
 	private static final int PREFETCH_AHEAD = 4;
-	/** Rows of a fresh list whose pictures load right away. */
 	private static final int PREFETCH_ON_LOAD = 8;
 	private static final int MAX_PREFETCHED = 400;
 
-	/** Darkest setting still leaves a bit visible. */
 	private static final float DARKEST = 0.1f;
 	private static final float FAINTEST_TEXT = 0.35f;
 
@@ -54,10 +49,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	private static ColorMatrixColorFilter watchedFilter;
 	private static int watchedFilterKey = -1;
 
-	/**
-	 * Greyscale darkened by the setting: lowest is plain grey, highest almost black. Cached until the
-	 * setting changes, every watched row uses it.
-	 */
 	@NonNull
 	private static ColorMatrixColorFilter watchedFilter(float darkness) {
 		int key = Math.round(darkness * 1000f);
@@ -80,13 +71,11 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
 		void onOpenAuthor(@NonNull FeedItem item);
 
-		/** Long press on the avatar. */
 		void onFollowAuthor(@NonNull FeedItem item);
 
 		void onMenu(@NonNull FeedItem item);
 	}
 
-	/** The usual row actions through the screen's host. Pages that differ override one. */
 	static class HostActions implements Listener {
 		@NonNull
 		private final NativeBrowser.Host host;
@@ -122,8 +111,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	@NonNull
 	private final Listener listener;
 	@NonNull
-	private final Map<String, Long> ids = new HashMap<>();
-	@NonNull
 	private final AvatarCache avatars = AvatarCache.get();
 	@NonNull
 	private final AvatarCache.Listener avatarListener = this::onAvatarKnown;
@@ -135,10 +122,8 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	private List<FeedItem> items = new ArrayList<>();
 	private boolean showAvatars;
 	private boolean compactRows;
-	/** Pictures already requested, so scrolling doesn't ask again and again. */
 	@NonNull
 	private final Set<String> prefetched = new HashSet<>();
-	/** List the adapter is in; null until attached. */
 	@Nullable
 	private Context context;
 	private int attached;
@@ -149,10 +134,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		setHasStableIds(true);
 	}
 
-	/**
-	 * Shows a new list. Appends just insert; anything else is diffed so rows slotting in above
-	 * (Subscriptions sorting by date) don't make the list jump.
-	 */
 	void submit(@NonNull List<FeedItem> next) {
 		avatars.rememberAll(next);
 		List<FeedItem> previous = items;
@@ -192,21 +173,18 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		prefetch(0, PREFETCH_ON_LOAD);
 	}
 
-	/** Avatars next to titles. Off by default; Home and the suggestions turn them on. */
 	void setShowAvatars(boolean show) {
 		if (showAvatars == show) return;
 		showAvatars = show;
 		notifyItemRangeChanged(0, items.size());
 	}
 
-	/** Small thumbnails with title and details beside them, like channel pages. */
 	void setCompactRows(boolean compact) {
 		if (compactRows == compact) return;
 		compactRows = compact;
 		notifyDataSetChanged();
 	}
 
-	/** Video in this row, or null for channels, playlists and the header. */
 	@Nullable
 	FeedItem itemAt(@NonNull RecyclerView.ViewHolder holder) {
 		if (!(holder instanceof VideoHolder) || holder.getBindingAdapter() != this) return null;
@@ -258,12 +236,11 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	@Override
 	public long getItemId(int position) {
 		String url = items.get(position).url();
-		Long id = ids.get(url);
-		if (id == null) {
-			id = (long) ids.size();
-			ids.put(url, id);
+		long hash = 0xcbf29ce484222325L;
+		for (int i = 0; i < url.length(); i++) {
+			hash = (hash ^ url.charAt(i)) * 0x100000001b3L;
 		}
-		return id;
+		return hash;
 	}
 
 	@Override
@@ -315,7 +292,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 			if (partial) {
 				FeedItem item = items.get(position);
 				if (payloads.contains(AVATAR_PAYLOAD)) bindAvatar(video, item);
-				// whole row, so taps and the menu get the original names too
 				if (payloads.contains(ORIGINAL_PAYLOAD)) bindVideo(video, item);
 				return;
 			}
@@ -335,7 +311,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
 	private void bindVideo(@NonNull VideoHolder holder, @NonNull FeedItem listed) {
 		FeedItem item = originals.apply(listed);
-		// not known yet: gets looked up, the row updates when it arrives
 		if (originals.find(listed.videoId()) == null) originals.request(listed.videoId());
 		Context context = holder.itemView.getContext();
 		holder.title.setText(item.title());
@@ -362,7 +337,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 			holder.duration.setVisibility(View.GONE);
 		}
 		boolean watched = AppSettings.greyOutWatched() && filters.isWatched(item.videoId());
-		// on the children not the row, RecyclerView's change animation resets the row's alpha
 		float darkness = watched ? AppSettings.watchedDarkness() : 0f;
 		ColorMatrixColorFilter filter = watched ? watchedFilter(darkness) : null;
 		holder.thumbnail.setColorFilter(filter);
@@ -414,7 +388,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 			holder.avatarUrl = null;
 			return;
 		}
-		// already showing or loading this image, don't flicker
 		if (Objects.equals(url, holder.avatarUrl)) return;
 		holder.avatarUrl = url;
 		ImageUtils.load(holder.avatar, url, R.drawable.bg_avatar_placeholder);
@@ -436,7 +409,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		holder.itemView.setOnClickListener(v -> listener.onOpen(item));
 	}
 
-	/** Starts loading pictures of rows not on screen yet. */
 	private void prefetch(int from, int count) {
 		int end = Math.min(items.size(), from + count);
 		for (int i = Math.max(0, from); i < end; i++) {
@@ -469,7 +441,6 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		final TextView meta;
 		@NonNull
 		final ImageButton more;
-		/** Image in {@link #avatar}, null for the placeholder. */
 		@Nullable
 		String avatarUrl;
 

@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Library: Queue, Playlists, History and Downloads as tabs across the top, only the open one
-    labelled. The button at the end acts on the open tab.
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/colorSurface"
     android:orientation="vertical">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
@@ -18,16 +13,13 @@
         android:paddingStart="8dp"
         android:paddingTop="8dp"
         android:paddingEnd="4dp">
-
         <LinearLayout
             android:id="@+id/library_tab_queue"
             style="@style/Widget.TestTube.LibraryTab"
             android:contentDescription="@string/queue">
-
             <ImageView
                 style="@style/Widget.TestTube.LibraryTabIcon"
                 android:src="@drawable/ic_queue" />
-
             <TextView
                 style="@style/Widget.TestTube.LibraryTabLabel"
                 android:text="@string/queue" />
@@ -37,11 +29,9 @@
             android:id="@+id/library_tab_playlists"
             style="@style/Widget.TestTube.LibraryTab"
             android:contentDescription="@string/library_playlists">
-
             <ImageView
                 style="@style/Widget.TestTube.LibraryTabIcon"
                 android:src="@drawable/ic_playlist" />
-
             <TextView
                 style="@style/Widget.TestTube.LibraryTabLabel"
                 android:text="@string/library_playlists" />
@@ -51,11 +41,9 @@
             android:id="@+id/library_tab_history"
             style="@style/Widget.TestTube.LibraryTab"
             android:contentDescription="@string/library_history">
-
             <ImageView
                 style="@style/Widget.TestTube.LibraryTabIcon"
                 android:src="@drawable/ic_history" />
-
             <TextView
                 style="@style/Widget.TestTube.LibraryTabLabel"
                 android:text="@string/library_history" />
@@ -65,11 +53,9 @@
             android:id="@+id/library_tab_downloads"
             style="@style/Widget.TestTube.LibraryTab"
             android:contentDescription="@string/library_downloads">
-
             <ImageView
                 style="@style/Widget.TestTube.LibraryTabIcon"
                 android:src="@drawable/ic_download" />
-
             <TextView
                 style="@style/Widget.TestTube.LibraryTabLabel"
                 android:text="@string/library_downloads" />
@@ -88,20 +74,16 @@
             app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
-    <!-- selected tab has the page colour so they read as one piece -->
     <FrameLayout
-        android:id="@+id/library_pages"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:background="?attr/ttLibraryPage">
-
         <FrameLayout
             android:id="@+id/library_page_queue"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone">
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/panel_queue_list"
                 android:layout_width="match_parent"
@@ -110,7 +92,6 @@
                 android:overScrollMode="never"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="6dp" />
-
             <TextView
                 android:id="@+id/panel_queue_empty"
                 style="@style/Widget.TestTube.EmptyState"
@@ -123,7 +104,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone">
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/history_list"
                 android:layout_width="match_parent"
@@ -131,7 +111,6 @@
                 android:clipToPadding="false"
                 android:paddingHorizontal="8dp"
                 android:paddingBottom="6dp" />
-
             <TextView
                 android:id="@+id/history_empty"
                 style="@style/Widget.TestTube.EmptyState"
@@ -143,7 +122,6 @@
             android:id="@+id/library_page_playlists"
             layout="@layout/view_playlists"
             android:visibility="gone" />
-
         <include
             android:id="@+id/library_page_downloads"
             layout="@layout/view_download_list"

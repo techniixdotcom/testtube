@@ -23,22 +23,11 @@ import com.testtube.app.util.Timing;
 
 import java.util.function.Supplier;
 
-/**
- * Shorts tab player. Separate from the main one so a Short never touches its queue, history or
- * mini player, but streams are built the same way.
- * <p>
- * Two players take turns: one plays, the other loads the next Short, so a swipe just switches.
- * The ones after that get their first seconds cached, so even fast swiping lands on something
- * that starts instantly.
- */
 @UnstableApi
 public final class ShortsEngine {
-	/** Shorts don't switch quality mid-play, more than this just slows the start. */
 	private static final int MAX_HEIGHT = 720;
-	/** Seconds cached per Short further ahead: enough to start, not much to waste. */
 	private static final long WARM_SECONDS = 6L;
 
-	/** Main thread, only for the player on screen. */
 	public interface Listener {
 		void onFirstFrame();
 
@@ -59,14 +48,12 @@ public final class ShortsEngine {
 	private final Supplier<String> quality;
 	@NonNull
 	private ExoPlayer player;
-	/** Loads the next Short without playing it. */
 	@NonNull
 	private ExoPlayer standby;
 	@Nullable
 	private String standbyId;
 	@Nullable
 	private Listener listener;
-	/** When the loading Short was handed to the player, for the debug timing log. */
 	private long firstFrameStarted = Timing.OFF;
 	@Nullable
 	private String firstFrameFor;
@@ -91,9 +78,7 @@ public final class ShortsEngine {
 						.setHandleAudioBecomingNoisy(true)
 						.setUsePlatformDiagnostics(false)
 						.build();
-		// Shorts loop until the next one comes in
 		exo.setRepeatMode(Player.REPEAT_MODE_ONE);
-		// no captions over Shorts (extraction brings every track)
 		exo.setTrackSelectionParameters(exo.getTrackSelectionParameters().buildUpon()
 						.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
 						.build());
@@ -123,7 +108,6 @@ public final class ShortsEngine {
 				if (exo == player) {
 					if (listener != null) listener.onError(error);
 				} else {
-					// preloaded one broke (expired link etc), play() starts fresh
 					standbyId = null;
 				}
 			}
@@ -131,7 +115,6 @@ public final class ShortsEngine {
 		return exo;
 	}
 
-	/** Player on screen; changes when a preloaded Short takes over, see {@link #play}. */
 	@NonNull
 	public Player player() {
 		return player;
@@ -141,11 +124,6 @@ public final class ShortsEngine {
 		this.listener = listener;
 	}
 
-	/**
-	 * Starts a Short from the top. True when the preloaded player took over, so the view has to
-	 * show {@link #player()} now.
-	 * @throws IllegalArgumentException when nothing is playable
-	 */
 	public boolean play(@NonNull PlaybackDetails details) {
 		String id = details.video().getId();
 		if (id != null && id.equals(standbyId) && standby.getPlaybackState() != Player.STATE_IDLE) {
@@ -153,7 +131,6 @@ public final class ShortsEngine {
 			player = standby;
 			standby = previous;
 			standbyId = null;
-			// first frame's already there, nothing to time
 			firstFrameStarted = Timing.OFF;
 			previous.stop();
 			previous.clearMediaItems();
@@ -171,7 +148,6 @@ public final class ShortsEngine {
 		return false;
 	}
 
-	/** Loads a Short in the background so it starts instantly when swiped to. */
 	public void preload(@NonNull PlaybackDetails details) {
 		String id = details.video().getId();
 		if (id == null || id.equals(standbyId)) return;
@@ -186,7 +162,6 @@ public final class ShortsEngine {
 		standby.prepare();
 	}
 
-	/** Caches the first seconds of a Short further down. Skipped if the cache setting says no preload. */
 	public void warm(@NonNull PlaybackDetails details) {
 		String id = details.video().getId();
 		if (id == null || id.equals(standbyId) || !AppSettings.cacheSize().preloadsNext()) return;
@@ -219,7 +194,6 @@ public final class ShortsEngine {
 		player.clearMediaItems();
 	}
 
-	/** Played share, 0 to 1. */
 	public float progress() {
 		long duration = player.getDuration();
 		if (duration == C.TIME_UNSET || duration <= 0) return 0f;

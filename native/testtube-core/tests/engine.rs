@@ -96,7 +96,6 @@ fn runaway_scripts_are_stopped() {
     let started = std::time::Instant::now();
     assert!(engine.run("function f(){for(;;){}}", "f", &[]).is_err());
     assert!(started.elapsed().as_secs() < 10);
-    // and the engine still works afterwards
     assert_eq!(engine.run("function g(){return 'ok'}", "g", &[]).unwrap(), "ok");
 }
 
@@ -109,8 +108,14 @@ fn deep_recursion_is_an_error_not_a_crash() {
 #[test]
 fn the_shared_engine_works_across_threads() {
     let code = "function t(a){return a+'!'}";
-    let threads: Vec<_> =
-        (0..8).map(|i| std::thread::spawn(move || testtube_core::run(code, "t", &[i.to_string()]).unwrap())).collect();
+    let threads: Vec<_> = (0..8)
+        .map(|i| {
+            std::thread::spawn(move || {
+                let handle = testtube_core::load(code).unwrap();
+                testtube_core::call(handle, "t", &[i.to_string()]).unwrap().unwrap()
+            })
+        })
+        .collect();
     let mut results: Vec<String> = threads.into_iter().map(|t| t.join().unwrap()).collect();
     results.sort();
     assert_eq!(results.len(), 8);

@@ -89,14 +89,21 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @UnstableApi
 public final class AppGraph {
-	/** Video cache folder. */
 	private static final String PLAYER_DIR = "player";
-	/** OkHttp cache folder. */
 	private static final String OKHTTP_DIR = "okhttp";
-	/** The WebView's cache folder, made by Android's WebView. */
 	private static final String WEBVIEW_DIR = "WebView";
-	/** Last run's cache gets renamed in here at start and deleted in the background. */
 	private static final String WIPE_DIR = ".wipe";
+	private static final String WIPED_PLAYER_SUFFIX = "-" + PLAYER_DIR;
+	private static final String[] OKHTTP_JOURNALS = {"journal", "journal.bkp"};
+	private static final Set<String> SELF_MANAGED_CACHES = Set.of(PLAYER_DIR, OKHTTP_DIR, TestTubeGlideModule.CACHE_DIR, WEBVIEW_DIR, WIPE_DIR);
+	private static final long EXIT_RETRY_MS = 100L;
+	private static final int EXIT_RETRIES = 30;
+	private static final long BLOCK_BYTES = 4096L;
+	private static final long BUDGET_CHECK_MS = 60_000L;
+	private static final String KEY_CLIENT_VERSION = "web_client_version";
+	private static final String KEY_CLIENT_VERSION_AT = "web_client_version_at";
+	private static final long CLIENT_VERSION_MAX_AGE_MS = 3L * 24 * 60 * 60 * 1000;
+	private static final String[] WARM_HOSTS = {"www.youtube.com", "youtubei.googleapis.com", "i.ytimg.com"};
 
 	@NonNull
 	private final Context context;
@@ -114,8 +121,6 @@ public final class AppGraph {
 	private PoTokenHost poTokenHost;
 	private PoTokenCoordinator poTokenCoordinator;
 	private final AtomicBoolean warmedUp = new AtomicBoolean();
-	/** Hosts the player hits first. */
-	private static final String[] WARM_HOSTS = {"www.youtube.com", "youtubei.googleapis.com", "i.ytimg.com"};
 	private TestTubePoTokenProvider poTokenProvider;
 	private ExtractionSessionScope extractionSessionScope;
 	private DownloaderImpl extractorDownloader;
@@ -134,11 +139,20 @@ public final class AppGraph {
 	private SponsorBlockManager sponsorBlockManager;
 	private ContentFilters contentFilters;
 	private AiChannelList aiChannelList;
+	@NonNull
+	private final Handler mainHandler = new Handler(Looper.getMainLooper());
+	private int wipeCount;
+	private final AtomicLong lastBudgetCheck = new AtomicLong(Long.MIN_VALUE / 2);
+	private final AtomicBoolean budgetCheckWanted = new AtomicBoolean();
+	private final AtomicBoolean budgetCheckRunning = new AtomicBoolean();
+	private int liveScreens;
+	private int openedScreens;
 
 	AppGraph(@NonNull Context context) {
 		this.context = context.getApplicationContext();
 	}
 
+	// ---- Core services --------------------------------------------------------------------------
 	@NonNull
 	public static AppGraph of(@NonNull Context context) {
 		return ((App) context.getApplicationContext()).graph();
@@ -168,7 +182,6 @@ public final class AppGraph {
 		return okHttpClient;
 	}
 
-	/** After the first screen: warm up connections and BotGuard so the first video starts fast. */
 	public void warmUp() {
 		if (!warmedUp.compareAndSet(false, true)) return;
 		Executor background = executor();
@@ -177,15 +190,13 @@ public final class AppGraph {
 			background.execute(() -> {
 				Request request = new Request.Builder().url("https://" + host + "/generate_204").head().build();
 				try (Response ignored = client.newCall(request).execute()) {
-					// only the connection matters
 				} catch (IOException | RuntimeException offline) {
 				}
 			});
 		}
 		background.execute(this::refreshClientVersion);
-		// stored sig/n functions into QuickJS now, not when the first video is tapped
 		background.execute(() -> {
-			youtubeExtractor(); // inits NewPipe and the function store
+			youtubeExtractor();
 			YoutubeJavaScriptPlayerManager.warmUp();
 		});
 		background.execute(() -> poTokenCoordinator().warmUp());
@@ -210,7 +221,6 @@ public final class AppGraph {
 		return mmkv;
 	}
 
-	/** Video cache index. */
 	@NonNull
 	private synchronized StandaloneDatabaseProvider databaseProvider() {
 		if (databaseProvider == null) databaseProvider = new StandaloneDatabaseProvider(context);
@@ -220,7 +230,6 @@ public final class AppGraph {
 	@NonNull
 	public synchronized SimpleCache simpleCache() {
 		if (simpleCache == null) {
-			// a safe guess until the first check has measured the rest of the cache
 			long guess = CacheBudget.videoBytes(AppSettings.cacheSize().totalBytes, 0L, 0L,
 							context.getCacheDir().getUsableSpace());
 			cacheEvictor = new VideoCacheEvictor(guess, () -> checkCacheBudget(false));
@@ -231,17 +240,7 @@ public final class AppGraph {
 		return simpleCache;
 	}
 
-	/** Least time between two cache budget checks while video is being cached. */
-	private static final long BUDGET_CHECK_MS = 60_000L;
-	private final AtomicLong lastBudgetCheck = new AtomicLong(Long.MIN_VALUE / 2);
-	private final AtomicBoolean budgetCheckWanted = new AtomicBoolean();
-	private final AtomicBoolean budgetCheckRunning = new AtomicBoolean();
-
-	/**
-	 * Measures the cache in the background and sets the video limit so the whole cache stays within
-	 * the Cache size setting ({@link CacheBudget}). Unless {@code now}, at most once a minute. Asked
-	 * while one runs, that one goes again.
-	 */
+	// ---- Cache budget ---------------------------------------------------------------------------
 	private void checkCacheBudget(boolean now) {
 		long time = SystemClock.elapsedRealtime();
 		if (!now && time - lastBudgetCheck.get() < BUDGET_CHECK_MS) return;
@@ -288,28 +287,13 @@ public final class AppGraph {
 		long pictures = allocatedSize(new File(dir, TestTubeGlideModule.CACHE_DIR));
 		long http = allocatedSize(new File(dir, OKHTTP_DIR));
 		long web = allocatedSize(new File(dir, WEBVIEW_DIR));
-		// its share stays reserved either way; clearing brings it back under
 		if (web > size.webViewBytes()) mainHandler.post(this::clearWebViewCache);
-		// anything past a share (pictures and web requests shrink at the next start) comes out of video
 		long unmanaged = Math.max(0L, total - video - Math.min(pictures, size.imageBytes())
 						- Math.min(http, size.httpBytes()) - Math.min(web, size.webViewBytes()));
 		evictor.setMaxBytes(cache, CacheBudget.videoBytes(size.totalBytes, unmanaged, video, dir.getUsableSpace()));
 	}
 
-	/** Emptied through their own APIs, not by deleting files. */
-	private static final Set<String> SELF_MANAGED_CACHES = Set.of(PLAYER_DIR, OKHTTP_DIR, TestTubeGlideModule.CACHE_DIR, WEBVIEW_DIR, WIPE_DIR);
-	/** How long an exit waits for screens and background work. */
-	private static final long EXIT_RETRY_MS = 100L;
-	private static final int EXIT_RETRIES = 30;
-	/** One disk block, App info's minimum per file or folder. */
-	private static final long BLOCK_BYTES = 4096L;
-
-	/** Live screens, main thread only. */
-	private int liveScreens;
-	/** Screens ever opened; lets an exit notice the app came back. */
-	private int openedScreens;
-
-	/** Counts screens so an exit only kills the process once they're all gone. */
+	// ---- Screen tracking ------------------------------------------------------------------------
 	@NonNull
 	Application.ActivityLifecycleCallbacks screenTracker() {
 		return new Application.ActivityLifecycleCallbacks() {
@@ -346,15 +330,13 @@ public final class AppGraph {
 		};
 	}
 
-	/** What the cache holds: everything (as App info counts it) and its video and picture parts. */
+	// ---- Cache usage and cleanup ----------------------------------------------------------------
 	public record CacheUsage(long total, long video, long pictures) {
-		/** Web requests, the WebView and Android's code cache. */
 		public long other() {
 			return Math.max(0L, total - video - pictures);
 		}
 	}
 
-	/** {@link #cacheSize()} with its video and picture parts. Slow, worker thread. */
 	@WorkerThread
 	@NonNull
 	public CacheUsage cacheUsage() {
@@ -365,7 +347,6 @@ public final class AppGraph {
 		return new CacheUsage(total, video, pictures);
 	}
 
-	/** Same number as App info (cache, code cache, external cache, whole blocks). Slow, worker thread. */
 	@WorkerThread
 	public long cacheSize() {
 		try {
@@ -373,7 +354,6 @@ public final class AppGraph {
 			StorageManager storage = context.getSystemService(StorageManager.class);
 			if (stats != null && storage != null) {
 				UUID volume = storage.getUuidForPath(context.getCacheDir());
-				// no permission needed for our own package
 				return stats.queryStatsForPackage(volume, context.getPackageName(), Process.myUserHandle()).getCacheBytes();
 			}
 		} catch (IOException | PackageManager.NameNotFoundException | RuntimeException e) {
@@ -385,16 +365,19 @@ public final class AppGraph {
 		return Math.max(0, total);
 	}
 
-	/**
-	 * Main thread part of clearing: WebView cache and in-memory pictures. {@link #clearCaches()} does the rest.
-	 */
+	public void clearHistoryAndQueue() {
+		watchHistory().clear();
+		queueRepository().clear();
+		contentFilters().clearWatched();
+		playerPreferences().clearPlayed();
+	}
+
 	@MainThread
 	public void clearMainThreadCaches() {
 		clearWebViewCache();
 		Glide.get(context).clearMemory();
 	}
 
-	/** The WebView's disk cache, shared by every WebView in the app. Main thread. */
 	@MainThread
 	private void clearWebViewCache() {
 		try {
@@ -402,25 +385,9 @@ public final class AppGraph {
 			web.clearCache(true);
 			web.destroy();
 		} catch (RuntimeException e) {
-			// no WebView, nothing to clear
 		}
 	}
 
-	/** Suffix of a moved video cache, deleted with its DB index. */
-	private static final String WIPED_PLAYER_SUFFIX = "-" + PLAYER_DIR;
-	/** Without a journal, files in OkHttp's folder are orphans. */
-	private static final String[] OKHTTP_JOURNALS = {"journal", "journal.bkp"};
-	@NonNull
-	private final Handler mainHandler = new Handler(Looper.getMainLooper());
-	private int wipeCount;
-
-	/**
-	 * Runs at process start, before any cache opens. With clear-on-exit on, whatever the last run
-	 * left (killed mid-exit, download kept it alive) goes, like App info's Clear cache. Folders are
-	 * renamed here and deleted in the background.
-	 * <p>
-	 * With the setting off only an orphaned OkHttp folder goes (see {@link #clearCaches()}).
-	 */
 	@MainThread
 	public void wipeCacheOnStart() {
 		File cacheDir = context.getCacheDir();
@@ -430,12 +397,10 @@ public final class AppGraph {
 			File[] files = cacheDir.listFiles();
 			if (files != null) {
 				for (File file : files) {
-					// nothing downloads yet, so part files are leftovers
 					if (WIPE_DIR.equals(file.getName())) continue;
 					moveToWipe(file, wipe);
 				}
 			}
-			// graphics caches, App info counts them too
 			File[] codeCache = context.getCodeCacheDir().listFiles();
 			if (codeCache != null) {
 				for (File file : codeCache) moveToWipe(file, wipe);
@@ -444,6 +409,7 @@ public final class AppGraph {
 			File okhttp = new File(cacheDir, OKHTTP_DIR);
 			if (okhttp.isDirectory() && !hasOkHttpJournal(okhttp)) moveToWipe(okhttp, wipe);
 		}
+		if (clearAll && AppSettings.clearHistoryWithCache()) clearHistoryAndQueue();
 		if (!clearAll && !wipe.exists()) return;
 		executor().execute(() -> {
 			deleteWipe(wipe);
@@ -464,7 +430,6 @@ public final class AppGraph {
 			Log.w("AppGraph", "could not create " + wipe);
 			return;
 		}
-		// unique in case an old wipe never finished; keeps the name's end for the player check
 		File target = new File(wipe, System.currentTimeMillis() + "-" + (wipeCount++) + "-" + file.getName());
 		if (!file.renameTo(target)) Log.w("AppGraph", "could not move " + file + " aside");
 	}
@@ -482,7 +447,6 @@ public final class AppGraph {
 		deleteRecursively(wipe);
 	}
 
-	/** Deletes a video cache and its DB index. */
 	private void deleteVideoCache(@NonNull File dir) {
 		try {
 			SimpleCache.delete(dir, databaseProvider());
@@ -506,18 +470,10 @@ public final class AppGraph {
 		}
 	}
 
-	/** We never write there, but App info counts it. */
 	private void deleteExternalCaches() {
 		for (File dir : externalCacheDirs()) deleteChildren(dir);
 	}
 
-	/**
-	 * Clear cache on exit and Quit. {@code done} runs on the main thread afterwards, even on failure.
-	 * <p>
-	 * Once every screen is gone the leftovers (index files, folders) go too and the process ends, so
-	 * App info shows 0. Reopening, a running or paused download, or an update download keeps the
-	 * process; next start cleans up then.
-	 */
 	@MainThread
 	public void clearCachesOnExit(@Nullable Runnable done) {
 		int openedAtExit = openedScreens;
@@ -525,6 +481,11 @@ public final class AppGraph {
 			clearMainThreadCaches();
 		} catch (RuntimeException e) {
 			Log.w("AppGraph", "could not clear the in-memory caches", e);
+		}
+		try {
+			if (AppSettings.clearHistoryWithCache()) clearHistoryAndQueue();
+		} catch (RuntimeException e) {
+			Log.w("AppGraph", "could not clear the history and queue", e);
 		}
 		executor().execute(() -> {
 			try {
@@ -545,11 +506,8 @@ public final class AppGraph {
 
 	@MainThread
 	private void endProcessWhenClosed(int openedAtExit, int retriesLeft) {
-		// opened again, leave it
 		if (openedScreens != openedAtExit) return;
 		if (downloadsInProgress()) return;
-		// give screens a moment to close and background work (history saves) a chance to finish.
-		// An open screen keeps us alive, slow background work doesn't, Android kills closed apps anyway.
 		if (liveScreens > 0 || backgroundBusy()) {
 			if (retriesLeft > 0) {
 				mainHandler.postDelayed(() -> endProcessWhenClosed(openedAtExit, retriesLeft - 1), EXIT_RETRY_MS);
@@ -557,24 +515,20 @@ public final class AppGraph {
 			}
 			if (liveScreens > 0) return;
 		}
-		// on the main thread so no screen can open and hit a deleted cache folder
 		try {
 			wipeAll();
 		} catch (RuntimeException e) {
 			Log.w("AppGraph", "could not wipe the cache on exit", e);
 		}
 		try {
-			// flush sign-in cookies
 			CookieManager.getInstance().flush();
 		} catch (RuntimeException e) {
-			// no WebView
 		}
 		NotificationManager notifications = context.getSystemService(NotificationManager.class);
 		if (notifications != null) notifications.cancel(PlaybackService.NOTIFICATION_ID);
 		Process.killProcess(Process.myPid());
 	}
 
-	/** Workers still busy. */
 	private boolean backgroundBusy() {
 		Executor current;
 		synchronized (this) {
@@ -583,7 +537,6 @@ public final class AppGraph {
 		return current instanceof ThreadPoolExecutor pool && (pool.getActiveCount() > 0 || !pool.getQueue().isEmpty());
 	}
 
-	/** What Android's Clear cache deletes. Only right before the process dies. */
 	@MainThread
 	private void wipeAll() {
 		File[] files = context.getCacheDir().listFiles();
@@ -602,12 +555,6 @@ public final class AppGraph {
 		deleteExternalCaches();
 	}
 
-	/**
-	 * Empties video, HTTP and picture caches through their APIs (safe while playing) and deletes
-	 * the rest of the cache dir, graphics caches and external cache. Running or paused downloads keep
-	 * their part files, an update download keeps its file. Worker thread; the caller clears the
-	 * WebView and memory caches on the main thread.
-	 */
 	@WorkerThread
 	public void clearCaches() {
 		SimpleCache video = simpleCache();
@@ -622,8 +569,6 @@ public final class AppGraph {
 		if (http != null) {
 			try {
 				http.evictAll();
-				// evictAll leaves a line per entry in the journal (can be hundreds of KB). Deleting it is fine:
-				// OkHttp keeps writing to the open file and the next start sweeps the folder.
 				http.flush();
 				File okhttp = new File(context.getCacheDir(), OKHTTP_DIR);
 				for (String name : OKHTTP_JOURNALS) {
@@ -634,26 +579,21 @@ public final class AppGraph {
 				Log.w("AppGraph", "could not clear the HTTP cache", e);
 			}
 		}
-		// memory cache is cleared by the caller
 		Glide.get(context).clearDiskCache();
 		File[] files = context.getCacheDir().listFiles();
 		if (files != null) {
 			boolean downloading = downloadsInProgress();
 			for (File file : files) {
 				String name = file.getName();
-				// managed by their owners
 				if (SELF_MANAGED_CACHES.contains(name)) continue;
-				// download part files
 				if (downloading && file.isFile() && name.endsWith(".tmp")) continue;
 				deleteRecursively(file);
 			}
 		}
-		// graphics caches, rebuilt when needed
 		deleteChildren(context.getCodeCacheDir());
 		deleteExternalCaches();
 	}
 
-	/** A download is running or paused, its part files are in use. */
 	private boolean downloadsInProgress() {
 		TestTubeDownloader current;
 		synchronized (this) {
@@ -662,7 +602,6 @@ public final class AppGraph {
 		return current != null && current.hasTasks();
 	}
 
-	/** Disk usage like App info counts it: whole blocks, folders too. */
 	private static long allocatedSize(@NonNull File file) {
 		if (file.isFile()) return (file.length() + BLOCK_BYTES - 1) / BLOCK_BYTES * BLOCK_BYTES;
 		if (!file.isDirectory()) return 0;
@@ -688,14 +627,11 @@ public final class AppGraph {
 		if (!file.delete() && file.exists()) Log.w("AppGraph", "could not delete " + file);
 	}
 
-	/**
-	 * Cache size setting changed. Video and the WebView follow now, a smaller limit freeing space
-	 * right away; pictures and web requests follow at the next start (sized when created).
-	 */
 	public void applyCacheSize() {
 		checkCacheBudget(true);
 	}
 
+	// ---- History and downloads ------------------------------------------------------------------
 	@NonNull
 	private FeedClient.Taste historyTaste() {
 		List<WatchHistory.Entry> entries = new ArrayList<>(watchHistory().entries());
@@ -734,6 +670,7 @@ public final class AppGraph {
 		return downloader;
 	}
 
+	// ---- Extraction -----------------------------------------------------------------------------
 	@NonNull
 	public synchronized PoTokenBridge poTokenBridge() {
 		if (poTokenBridge == null) poTokenBridge = new PoTokenBridge();
@@ -772,7 +709,6 @@ public final class AppGraph {
 		if (extractorDownloader == null) {
 			extractorDownloader = new DownloaderImpl(okHttpClient(), extractionSessionScope());
 			AiChannelList aiChannels = aiChannelList();
-			// sync on purpose, this response's rows get filtered with what it taught
 			extractorDownloader.setResponseListener(response -> {
 				if (aiChannels.isEnabled()) aiChannels.learn(response);
 			});
@@ -797,7 +733,7 @@ public final class AppGraph {
 	@NonNull
 	public synchronized FeedClient feedClient() {
 		if (feedClient == null) {
-			youtubeExtractor(); // inits NewPipe
+			youtubeExtractor();
 			feedClient = new FeedClient(extractorDownloader(), nativeAuth(), executor());
 			feedClient.setTaste(this::historyTaste);
 			feedClient.setGeneralQueries(() -> Arrays.asList(context.getResources().getStringArray(R.array.discover_queries)));
@@ -810,7 +746,7 @@ public final class AppGraph {
 	@NonNull
 	public synchronized CommentClient commentClient() {
 		if (commentClient == null) {
-			youtubeExtractor(); // inits NewPipe
+			youtubeExtractor();
 			commentClient = new CommentClient(extractorDownloader(), nativeAuth(), executor());
 		}
 		return commentClient;
@@ -819,7 +755,7 @@ public final class AppGraph {
 	@NonNull
 	public synchronized PageSource pageSource() {
 		if (pageSource == null) {
-			youtubeExtractor(); // inits NewPipe
+			youtubeExtractor();
 			pageSource = new PageSource(extractorDownloader(), nativeAuth(), executor());
 		}
 		return pageSource;
@@ -828,7 +764,7 @@ public final class AppGraph {
 	@NonNull
 	public synchronized PlaylistSource playlistSource() {
 		if (playlistSource == null) {
-			youtubeExtractor(); // inits NewPipe
+			youtubeExtractor();
 			playlistSource = new PlaylistSource(context, extractorDownloader(), nativeAuth(), executor());
 		}
 		return playlistSource;
@@ -845,11 +781,8 @@ public final class AppGraph {
 		if (youtubeExtractor == null) {
 			youtubeExtractor = new YoutubeExtractor(extractorDownloader(), poTokenProvider(), nativeAuth(),
 							infoCache(), executor(), gson(), contentFilters());
-			// before any extraction, so the first video can use the stored functions, and the
-			// player loads from its compiled copy instead of being parsed again
 			NativeJavaScript.setCacheDir(new File(context.getNoBackupFilesDir(), "quickjs").getAbsolutePath());
 			YoutubeJavaScriptPlayerManager.setPersistentCache(new PlayerFunctionStore(context));
-			// last launch's WEB client version: Home's first request doesn't wait for sw.js_data
 			String version = mmkv().decodeString(KEY_CLIENT_VERSION, null);
 			if (version != null && System.currentTimeMillis() - mmkv().decodeLong(KEY_CLIENT_VERSION_AT, 0L) < CLIENT_VERSION_MAX_AGE_MS) {
 				YoutubeParsingHelper.seedClientVersion(version);
@@ -858,15 +791,9 @@ public final class AppGraph {
 		return youtubeExtractor;
 	}
 
-	private static final String KEY_CLIENT_VERSION = "web_client_version";
-	private static final String KEY_CLIENT_VERSION_AT = "web_client_version_at";
-	/** YouTube accepts a client version for months; a few days keeps it close to current. */
-	private static final long CLIENT_VERSION_MAX_AGE_MS = 3L * 24 * 60 * 60 * 1000;
-
-	/** Extracts the current client version (one small request) and keeps it for next launch. */
 	@WorkerThread
 	private void refreshClientVersion() {
-		youtubeExtractor(); // inits NewPipe
+		youtubeExtractor();
 		YoutubeParsingHelper.refreshClientVersion();
 		String version = YoutubeParsingHelper.getExtractedClientVersion();
 		if (version != null) {
@@ -875,6 +802,7 @@ public final class AppGraph {
 		}
 	}
 
+	// ---- Player and filters ---------------------------------------------------------------------
 	@NonNull
 	public synchronized PlayerStateStore playerStateStore() {
 		if (playerStateStore == null) playerStateStore = new PlayerStateStore();

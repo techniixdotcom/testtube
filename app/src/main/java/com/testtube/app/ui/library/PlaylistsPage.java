@@ -33,20 +33,12 @@ import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Predicate;
 
-/**
- * Library > Playlists. The list of playlists (Watch later first, New playlist on top), and one
- * opened in place with Play all, Shuffle and rows that work like the queue's: tap plays, the cross
- * removes, long press drags.
- */
 final class PlaylistsPage implements LocalPlaylists.Listener {
-	/** What the page needs from the Library. */
 	interface Actions {
-		/** Plays a watch link, in shuffle mode or in order. */
 		void play(@NonNull String url, boolean shuffle);
 
 		boolean isWatched(@NonNull String videoId);
 
-		/** Opened or closed a playlist, or its content changed. */
 		void onStateChanged();
 	}
 
@@ -142,7 +134,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		render();
 	}
 
-	/** Watched marks may have changed meanwhile. */
 	void refresh() {
 		render();
 	}
@@ -157,7 +148,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		return openId != null;
 	}
 
-	/** @return true if an open playlist was closed */
 	boolean back() {
 		if (openId == null) return false;
 		openId = null;
@@ -166,7 +156,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		return true;
 	}
 
-	/** The open playlist has watched videos to remove. */
 	boolean hasWatched() {
 		LocalPlaylists.Playlist playlist = openId != null ? store.get(openId) : null;
 		if (playlist == null) return false;
@@ -213,7 +202,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 
 	private void render() {
 		LocalPlaylists.Playlist playlist = openId != null ? store.get(openId) : null;
-		// deleted from its own row menu or by an import: back to the list
 		if (openId != null && playlist == null) openId = null;
 		list.setVisibility(playlist == null ? View.VISIBLE : View.GONE);
 		detail.setVisibility(playlist == null ? View.GONE : View.VISIBLE);
@@ -244,7 +232,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		return context.getResources().getQuantityString(R.plurals.playlist_count, size, size);
 	}
 
-	/** New playlist on top, then the playlists. */
 	private final class PlaylistsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		private static final int TYPE_NEW = 0;
 		private static final int TYPE_PLAYLIST = 1;
@@ -254,7 +241,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		@SuppressLint("NotifyDataSetChanged")
 		void submit(@NonNull List<LocalPlaylists.Playlist> playlists) {
 			data = playlists;
-			// a few dozen rows at most, and any change can rename, reorder or recount them
 			notifyDataSetChanged();
 		}
 
@@ -313,7 +299,6 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 			size.setText(countText(context, playlist.size()));
 			ImageUtils.loadThumb(thumbnail, playlist.firstThumbnailUrl());
 			itemView.setOnClickListener(v -> open(playlist.id()));
-			// Watch later can't be renamed or deleted
 			more.setVisibility(playlist.isWatchLater() ? View.INVISIBLE : View.VISIBLE);
 			more.setOnClickListener(v -> PlaylistDialogs.options(context, playlist));
 		}

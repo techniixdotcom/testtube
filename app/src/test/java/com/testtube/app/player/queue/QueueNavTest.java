@@ -6,7 +6,6 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class QueueNavTest {
-
 	@Test
 	public void isPreviousActionEnabled_returnsTrueWhenQueueOrBackIsEnabled() {
 		assertTrue(new QueueNav(false, true, false).isPreviousActionEnabled());

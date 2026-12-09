@@ -20,7 +20,6 @@
     <string name="segments">Сегменты</string>
     <string name="pip">Картинка в картинке</string>
     <string name="reset">Сброс</string>
-    <string name="player_quality_auto">Авто</string>
     <string name="action_fullscreen">Полноэкранный режим</string>
     <string name="lock_screen">Заблокировать экран</string>
     <string name="unlock_screen">Разблокировать экран</string>
@@ -347,7 +346,6 @@
     <string name="watch_tab_chat">Чат</string>
     <string name="watch_tab_comments">Комментарии</string>
     <string name="watch_tab_description">Описание</string>
-    <!-- Library, settings groups, notifications -->
     <string name="nav_library">Библиотека</string>
     <string name="library_history">История</string>
     <string name="library_downloads">Загрузки</string>
@@ -373,7 +371,6 @@
     <string name="merging_file">Объединение: %1$s</string>
     <string name="download_finalizing">Завершение файла…</string>
     <string name="download_finished">Загрузка завершена</string>
-    <!-- Failures: what went wrong and what to do -->
     <string name="failure_title">Не удалось воспроизвести видео</string>
     <string name="failure_details">Подробнее</string>
     <string name="failure_retry">Повторить</string>
@@ -391,7 +388,6 @@
     <string name="failure_unsupported">Этот тип видео не поддерживается (например, платный контент или только для Premium).</string>
     <string name="failure_unavailable">Это видео недоступно. Возможно, оно удалено.</string>
     <string name="failure_other">При загрузке видео что-то пошло не так. Повторите попытку или нажмите «Подробнее», чтобы узнать причину.</string>
-    <!-- Minimizing, floating window, gestures -->
     <string name="setting_minimize_to">Сворачивать в</string>
     <string name="setting_minimize_summary">Нижняя панель или плавающее окно</string>
     <string name="minimize_bottom_bar">Нижнюю панель</string>
@@ -412,7 +408,6 @@
     <string name="gesture_play_pause">Воспроизведение / пауза</string>
     <string name="floating_window">Плавающее видео. Перетащите, чтобы переместить; коснитесь для управления; дважды коснитесь, чтобы развернуть.</string>
     <string name="floating_expand">Развернуть видео</string>
-    <!-- Video cache -->
     <string name="setting_cache_size">Размер кэша</string>
     <string name="setting_cache_size_summary">Больше кэш — быстрее запуск</string>
     <string name="setting_clear_cache">Очистить кэш</string>
@@ -434,7 +429,15 @@
     <string name="clear_cache_confirm">Удалить %1$s сохранённых видео, изображений и веб-данных, а также историю просмотра и очередь? Загрузки, плейлисты, вход в аккаунт и настройки сохранятся.</string>
     <string name="clear_cache_breakdown">Видео %1$s, изображения %2$s, прочее %3$s.</string>
     <string name="cache_cleared">Кэш очищен</string>
-    <!-- Opening links from other apps (12+: allowed in system settings) -->
+    <string name="setting_clear_cache_summary_keep_history">Видео, изображения и веб-данные</string>
+    <string name="setting_clear_history_too">Очищать также историю и очередь</string>
+    <string name="setting_clear_history_too_summary">При очистке кэша вручную или при выходе</string>
+    <string name="clear_cache_confirm_keep_history">Удалить %1$s сохранённых видео, изображений и веб-данных? История просмотра, очередь, загрузки, плейлисты, вход в аккаунт и настройки сохранятся.</string>
+    <string name="settings_section_data">Данные приложения</string>
+    <string name="setting_reset_app">Сбросить приложение</string>
+    <string name="setting_reset_app_summary">Удалить всё, как после новой установки</string>
+    <string name="reset_app_confirm">Удалить все данные TestTube? Настройки, вход в аккаунт, подписки и заблокированные каналы, плейлисты, история просмотра, очередь и список загрузок будут удалены, и приложение закроется. Скачанные файлы останутся на телефоне.</string>
+    <string name="reset_app_failed">Не удалось сбросить приложение</string>
     <string name="links_prompt_title">Открывать ссылки в %1$s?</string>
     <string name="links_prompt_message">Android позволяет приложению открывать ссылки только с вашего разрешения. На следующем экране включите «Открывать поддерживаемые ссылки», нажмите «Добавить» и оставьте отмеченными все ссылки: присланные вам ссылки будут открываться здесь, а не в браузере.</string>
     <string name="links_prompt_open">Открыть настройки</string>
@@ -444,7 +447,6 @@
     <string name="setting_open_links_all">Все</string>
     <string name="setting_open_links_count">%1$d из %2$d</string>
 
-    <!-- Playlists and Watch later -->
     <string name="action_done">Готово</string>
     <string name="action_delete">Удалить</string>
     <string name="library_playlists">Плейлисты</string>

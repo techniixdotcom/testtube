@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Titled group of settings rows, flat with hairlines between -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="16dp"
     android:orientation="vertical">
-
     <TextView
         android:id="@+id/section_title"
         android:layout_width="match_parent"
@@ -13,7 +11,6 @@
         android:paddingHorizontal="16dp"
         android:paddingBottom="4dp"
         android:textAppearance="@style/TextAppearance.TestTube.SectionHeader" />
-
     <LinearLayout
         android:id="@+id/section_rows"
         android:layout_width="match_parent"

@@ -13,18 +13,14 @@ import com.testtube.app.player.controller.Controller;
 import com.testtube.app.player.controller.gesture.ZoomTouchListener;
 import com.testtube.app.player.engine.Engine;
 
-/** Objects living as long as one {@link MainActivity}. */
 @UnstableApi
 public final class ActivityGraph {
-	@NonNull
-	public final AppGraph app;
 	@NonNull
 	public final TabManager tabManager;
 	@NonNull
 	public final TestTubePlayer player;
 
 	ActivityGraph(@NonNull AppCompatActivity activity, @NonNull AppGraph app) {
-		this.app = app;
 		TestTubePlayer[] holder = new TestTubePlayer[1];
 		tabManager = new TabManager(() -> holder[0], app.playlistSource());
 		TestTubePlayerView playerView = activity.findViewById(R.id.playerView);

@@ -33,17 +33,10 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 		this.actions = actions;
 	}
 
-	/**
-	 * Shows a new queue state. Only changed rows rebind so frequent player updates (minimize,
-	 * play/pause) don't reload every thumbnail.
-	 */
 	public void replaceItems(@NonNull List<QueueItem> newItems, @Nullable String playingId) {
 		List<QueueItem> oldItems = new ArrayList<>(items);
 		String oldPlayingId = this.playingId;
-		List<QueueItem> fresh = new ArrayList<>(newItems.size());
-		for (QueueItem item : newItems) {
-			fresh.add(item.copy());
-		}
+		List<QueueItem> fresh = new ArrayList<>(newItems);
 		DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
 			@Override
 			public int getOldListSize() {
@@ -93,11 +86,7 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 
 	@NonNull
 	public List<QueueItem> snapshotItems() {
-		List<QueueItem> snapshot = new ArrayList<>(items.size());
-		for (QueueItem item : items) {
-			snapshot.add(item.copy());
-		}
-		return snapshot;
+		return new ArrayList<>(items);
 	}
 
 	@NonNull
@@ -122,7 +111,6 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 		try {
 			task.run();
 		} catch (NullPointerException ignored) {
-			// the JVM test stub of RecyclerView.Adapter has no observer list until attached
 		}
 	}
 
@@ -156,7 +144,6 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 		void bind(@NonNull QueueItem item,
 		          @Nullable String playingId,
 		          @NonNull Actions actions) {
-			// creator's own names when known (queued from a translated list)
 			Originals.Original original = Originals.get().find(item.getVideoId());
 			String title = original != null ? original.title() : item.getTitle();
 			String author = original != null && original.author() != null ? original.author() : item.getAuthor();
@@ -169,8 +156,8 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 			itemView.setActivated(playing);
 			itemView.setAlpha(1.0f);
 			playingBadgeView.setVisibility(playing ? View.VISIBLE : View.GONE);
-			itemView.setOnClickListener(v -> actions.onPlayRequested(item.copy()));
-			deleteButton.setOnClickListener(v -> actions.onDeleteRequested(item.copy()));
+			itemView.setOnClickListener(v -> actions.onPlayRequested(item));
+			deleteButton.setOnClickListener(v -> actions.onDeleteRequested(item));
 		}
 	}
 }

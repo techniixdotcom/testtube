@@ -1,7 +1,3 @@
-// Records which code TestTube runs at startup and while watching, on a connected phone (Android
-// 13+) or emulator. Run it with BUILD.sh --profile; the result lands in
-// app/src/main/generated/baselineProfiles and goes into every release build. Nothing from this
-// module is in the APK.
 plugins {
     alias(libs.plugins.android.test)
     alias(libs.plugins.androidx.baselineprofile)
@@ -12,7 +8,6 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        // BaselineProfileRule needs 28; without root it needs Android 13 on the phone
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

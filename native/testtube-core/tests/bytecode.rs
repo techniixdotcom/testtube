@@ -1,6 +1,3 @@
-//! The disk copy of compiled code: used when good, ignored and replaced when not, and code runs
-//! the same either way. Its own test binary, since the cache folder is process-wide.
-
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -9,10 +6,8 @@ use std::time::Instant;
 use testtube_core::bytecode;
 use testtube_core::engine::Engine;
 
-/// The cache folder is one setting for the process: one test at a time.
 static SERIAL: Mutex<()> = Mutex::new(());
 
-/// Player-like: a few MB of functions in a closure, one global entry point, strict-mode checks.
 fn big_source() -> String {
     let mut code = String::from("var n;(function(){var t={};");
     for i in 0..40_000 {
@@ -68,7 +63,6 @@ fn compiled_copy_is_saved_reused_and_replaced_when_damaged() {
         fs::metadata(&saved[0]).unwrap().len() / 1024
     );
 
-    // a flipped byte in the middle: refused, parsed again, written again
     let mut data = fs::read(&saved[0]).unwrap();
     let middle = data.len() / 2;
     data[middle] ^= 0x55;
@@ -77,11 +71,9 @@ fn compiled_copy_is_saved_reused_and_replaced_when_damaged() {
     assert_eq!(fs::read(&saved[0]).unwrap().len(), data.len(), "and rewritten");
     assert_ne!(fs::read(&saved[0]).unwrap(), data);
 
-    // cut short
     fs::write(&saved[0], &data[..data.len() / 3]).unwrap();
     assert_eq!(run(&code), expected, "truncated file is ignored");
 
-    // garbage
     fs::write(&saved[0], b"not bytecode at all").unwrap();
     assert_eq!(run(&code), expected, "garbage is ignored");
 
@@ -104,17 +96,16 @@ fn small_sources_and_failing_code_leave_nothing_behind() {
 }
 
 #[test]
-fn only_the_two_newest_players_are_kept() {
+fn only_the_three_newest_sources_are_kept() {
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     let dir = fresh_dir("prune");
     bytecode::set_dir(Some(dir.clone()));
-    for version in 0..3 {
+    for version in 0..4 {
         let code = format!("{}\nvar version={version};", big_source());
         run(&code);
-        // file times are compared, keep them apart on coarse filesystems
         std::thread::sleep(std::time::Duration::from_millis(20));
     }
-    assert_eq!(files(&dir).len(), 2, "{:?}", files(&dir));
+    assert_eq!(files(&dir).len(), 3, "{:?}", files(&dir));
     bytecode::set_dir(None);
     let _ = fs::remove_dir_all(&dir);
 }

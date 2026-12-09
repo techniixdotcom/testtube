@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Welcome dialog and settings. SettingsDialog adds the groups and rows and the "more below" arrow
-    next to Close.
--->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/settings_scroll"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:scrollbars="none">
-
     <LinearLayout
         android:id="@+id/settings_content"
         android:layout_width="match_parent"

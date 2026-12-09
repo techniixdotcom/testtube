@@ -19,10 +19,6 @@ import okhttp3.ResponseBody;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Signed-in request context from the Google cookies, so InnerTube works without a YouTube page.
- * Page config (account id, visitor data) is fetched once and cached.
- */
 public final class NativeAuth {
 	private static final String TAG = "NativeAuth";
 	private static final String COOKIE_URL = "https://www.youtube.com";
@@ -33,9 +29,8 @@ public final class NativeAuth {
 	private static final Pattern SESSION_INDEX = Pattern.compile("\"SESSION_INDEX\":\"?(\\d+)");
 	private static final Pattern CLIENT_VERSION = Pattern.compile("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]*)\"");
 
-	/** Kept between launches: the config (so a signed-in start skips fetching m.youtube.com) and
-	 * whether the last check found an account (so the first screen can pick its saved list without
-	 * starting WebView). Only YouTube's ids and a hash of the SAPISID, never a cookie. */
+	private static final long RETRY_AFTER_MS = 60_000L;
+
 	private static final String STORE_ID = "testtube_auth";
 	private static final String KEY_SIGNED_IN = "signed_in";
 	private static final String KEY_SAPISID_HASH = "config_sapisid_sha256";
@@ -51,12 +46,12 @@ public final class NativeAuth {
 	private volatile Config config;
 	@Nullable
 	private volatile Boolean signedIn;
+	private long failedAt;
 
 	public NativeAuth(@NonNull OkHttpClient http) {
-		this.http = http;
+		this.http = http.newBuilder().followRedirects(false).followSslRedirects(false).build();
 	}
 
-	/** @param allowNetwork false on the main thread (cached config only) */
 	@NonNull
 	public AuthContext current(boolean allowNetwork) {
 		String cookies = cookies();
@@ -81,10 +76,6 @@ public final class NativeAuth {
 		return loggedIn;
 	}
 
-	/**
-	 * Whether the last check (this launch or an earlier one) found an account. Doesn't touch
-	 * WebView, so it's free on the main thread at startup; {@link #isSignedIn()} is the real answer.
-	 */
 	public boolean wasSignedIn() {
 		Boolean known = signedIn;
 		if (known != null) return known;
@@ -102,7 +93,6 @@ public final class NativeAuth {
 		try {
 			store().encode(KEY_SIGNED_IN, loggedIn);
 		} catch (RuntimeException ignored) {
-			// only a startup hint
 		}
 	}
 
@@ -117,7 +107,6 @@ public final class NativeAuth {
 			String cookies = CookieManager.getInstance().getCookie(COOKIE_URL);
 			return cookies == null || cookies.isBlank() ? null : cookies;
 		} catch (RuntimeException e) {
-			// WebView can be missing or mid-update
 			return null;
 		}
 	}
@@ -126,7 +115,6 @@ public final class NativeAuth {
 	private Config config(@NonNull String sapisid, @NonNull String cookies, boolean allowNetwork) {
 		Config cached = config;
 		if (cached == null || !cached.sapisid.equals(sapisid)) {
-			// first use this launch: the one kept from the last launch, if it's for this account
 			Config stored = loadStored(sapisid);
 			if (stored != null) config = cached = stored;
 		}
@@ -142,10 +130,13 @@ public final class NativeAuth {
 			if (cached != null && cached.sapisid.equals(sapisid) && now - cached.fetchedAt < CONFIG_TTL_MS) {
 				return cached;
 			}
+			if (now - failedAt < RETRY_AFTER_MS) return cached;
 			Config fresh = fetch(sapisid, cookies);
 			if (fresh != null) {
 				config = fresh;
 				saveStored(fresh);
+			} else {
+				failedAt = now;
 			}
 			return fresh != null ? fresh : cached;
 		}
@@ -205,7 +196,6 @@ public final class NativeAuth {
 			putOrRemove(store, KEY_CLIENT_VERSION, config.clientVersion);
 			store.encode(KEY_FETCHED_AT, config.fetchedAt);
 		} catch (RuntimeException ignored) {
-			// fetched again next launch
 		}
 	}
 
@@ -223,7 +213,6 @@ public final class NativeAuth {
 	}
 
 	@Nullable
-	/** One cookie from a Cookie header, or null if missing or empty. */
 	static String cookie(@Nullable String cookies, @NonNull String name) {
 		if (cookies == null) return null;
 		String prefix = name + "=";

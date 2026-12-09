@@ -14,9 +14,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
-/** Position, quality and autoplay always remembered; speed fixed at 1x. */
 public final class PlayerPreferences {
-	/** Old single quality; both networks start from it. */
 	private static final String KEY_VIDEO_QUALITY = "video_quality";
 	private static final String KEY_VIDEO_QUALITY_WIFI = "video_quality_wifi";
 	private static final String KEY_VIDEO_QUALITY_MOBILE = "video_quality_mobile";
@@ -35,17 +33,17 @@ public final class PlayerPreferences {
 	private final MMKV mmkv;
 	@NonNull
 	private final Gson gson;
+	@Nullable
+	private List<Played> recentlyPlayed;
 	@NonNull
 	private final MutableLiveData<PlayerLoopMode> loopModeState;
 	@NonNull
 	private final BooleanSupplier onMobileData;
 
-	/** Qualities in settings, lowest first. */
 	public static final String[] QUALITIES = {"144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "2160p"};
 	public static final String DEFAULT_QUALITY_WIFI = "720p";
 	public static final String DEFAULT_QUALITY_MOBILE = "480p";
 
-	/** @param onMobileData whether we're on mobile data right now (else Wi-Fi) */
 	public PlayerPreferences(@NonNull MMKV mmkv, @NonNull Gson gson, @NonNull BooleanSupplier onMobileData) {
 		this.mmkv = mmkv;
 		this.gson = gson;
@@ -53,13 +51,11 @@ public final class PlayerPreferences {
 		this.loopModeState = new MutableLiveData<>(readLoopMode());
 	}
 
-	/** Quality for the current network. Videos without it start one lower. */
 	@NonNull
 	public String getPreferredQuality() {
 		return getQuality(onMobileData.getAsBoolean());
 	}
 
-	/** Quality picked in the player becomes the current network's. */
 	public void setPreferredQuality(@NonNull String quality) {
 		setQuality(onMobileData.getAsBoolean(), quality);
 	}
@@ -142,18 +138,16 @@ public final class PlayerPreferences {
 		mmkv.encode(PREFIX_PROGRESS + videoId, gson.toJson(new Progress(positionMs, System.currentTimeMillis())));
 	}
 
-	/** Forgets the saved position (watched to the end, say). */
 	public void clearProgress(@Nullable String videoId) {
 		if (videoId == null || videoId.isBlank()) return;
 		mmkv.removeValueForKey(PREFIX_PROGRESS + videoId);
 	}
 
-	/** Remembers a played video so autoplay doesn't loop back. */
 	public synchronized void recordPlayed(@Nullable String videoId) {
 		if (videoId == null || videoId.isBlank()) return;
 		long now = System.currentTimeMillis();
-		List<Played> entries = readRecentlyPlayed(now);
-		entries.removeIf(entry -> videoId.equals(entry.id));
+		List<Played> entries = recentlyPlayed();
+		entries.removeIf(entry -> videoId.equals(entry.id) || now - entry.at > RECENTLY_PLAYED_WINDOW_MS);
 		entries.add(new Played(videoId, now));
 		while (entries.size() > RECENTLY_PLAYED_LIMIT) {
 			entries.remove(0);
@@ -163,28 +157,42 @@ public final class PlayerPreferences {
 
 	public synchronized boolean wasRecentlyPlayed(@Nullable String videoId) {
 		if (videoId == null || videoId.isBlank()) return false;
-		for (Played entry : readRecentlyPlayed(System.currentTimeMillis())) {
-			if (videoId.equals(entry.id)) return true;
+		long now = System.currentTimeMillis();
+		for (Played entry : recentlyPlayed()) {
+			if (videoId.equals(entry.id) && now - entry.at <= RECENTLY_PLAYED_WINDOW_MS) return true;
 		}
 		return false;
 	}
 
+	public synchronized void clearPlayed() {
+		recentlyPlayed = new ArrayList<>();
+		mmkv.removeValueForKey(KEY_RECENTLY_PLAYED);
+		String[] keys = mmkv.allKeys();
+		if (keys == null) return;
+		for (String key : keys) {
+			if (key.startsWith(PREFIX_PROGRESS)) mmkv.removeValueForKey(key);
+		}
+	}
+
 	@NonNull
-	private List<Played> readRecentlyPlayed(long now) {
+	private List<Played> recentlyPlayed() {
+		List<Played> cached = recentlyPlayed;
+		if (cached != null) return cached;
 		List<Played> out = new ArrayList<>();
 		String json = mmkv.decodeString(KEY_RECENTLY_PLAYED, null);
-		if (json == null || json.isBlank()) return out;
-		try {
-			Played[] entries = gson.fromJson(json, Played[].class);
-			if (entries == null) return out;
-			for (Played entry : entries) {
-				if (entry != null && entry.id != null && now - entry.at <= RECENTLY_PLAYED_WINDOW_MS) {
-					out.add(entry);
+		if (json != null && !json.isBlank()) {
+			try {
+				Played[] entries = gson.fromJson(json, Played[].class);
+				if (entries != null) {
+					for (Played entry : entries) {
+						if (entry != null && entry.id != null) out.add(entry);
+					}
 				}
+			} catch (RuntimeException ignored) {
+				mmkv.removeValueForKey(KEY_RECENTLY_PLAYED);
 			}
-		} catch (RuntimeException ignored) {
-			mmkv.removeValueForKey(KEY_RECENTLY_PLAYED);
 		}
+		recentlyPlayed = out;
 		return out;
 	}
 

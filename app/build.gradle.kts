@@ -7,20 +7,16 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-val appVersionName = "v3.1.4"
-val appVersionCode = 30104
-// testtube3.1.2.apk: the updater looks for this name (UpdateManager.APK_PREFIX)
+val appVersionName = "v3.1.5"
+val appVersionCode = 30105
 val apkBaseName = "testtube" + appVersionName.removePrefix("v")
 val appMinSdk = 26
-// ARM only to keep it small; add "x86_64" for emulators and Intel Chromebooks. The Rust core
-// (native/testtube-core) is built for the same list.
 val shippedAbis = listOf("armeabi-v7a", "arm64-v8a")
 
 base {
     archivesName.set(apkBaseName)
 }
 
-// release signing comes from BUILD.sh via env vars, no secrets in the repo
 val releaseKeystoreFile: String? = System.getenv("TESTTUBE_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
 
 android {
@@ -72,11 +68,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            isMinifyEnabled = false
-            isShrinkResources = false
         }
-        // Made by the baseline profile plugin for recording (BUILD.sh --profile). Their own id and
-        // the debug key, so they install next to the real TestTube and never touch its data.
         create("nonMinifiedRelease") {
             applicationIdSuffix = ".profile"
             signingConfig = signingConfigs.getByName("debug")
@@ -88,8 +80,7 @@ android {
     }
 
     androidResources {
-        // only our languages, the libraries ship dozens more
-        localeFilters += listOf("en", "es", "fr", "ja", "ko", "ru", "tr", "zh", "zh-rTW")
+        localeFilters += listOf("en", "de", "es", "fr", "ja", "ko", "ru", "tr", "zh", "zh-rTW")
     }
 
     compileOptions {
@@ -105,24 +96,18 @@ android {
 
     packaging {
         resources {
-            // only for Kotlin reflection and debuggers, we use neither
             excludes += listOf("kotlin/**", "META-INF/*.kotlin_module", "META-INF/*.version", "DebugProbesKt.bin")
         }
         jniLibs {
-            // compressed in the APK: people download it straight from GitHub, so a smaller download
-            // beats loading the libraries uncompressed from the APK (Android unpacks them once at install)
             useLegacyPackaging = true
         }
     }
 }
 
 baselineProfile {
-    // kept in src/main/generated/baselineProfiles
     mergeIntoMain = true
     saveInSrc = true
-    // recording needs a phone, so only when asked (BUILD.sh --profile)
     automaticGenerationDuringBuild = false
-    // startup code goes first in the DEX files, so less of them is read at launch
     dexLayoutOptimization = true
 }
 
@@ -175,20 +160,11 @@ abstract class ExportApkTask : DefaultTask() {
             ?: throw GradleException("Expected exactly one APK, found ${builtArtifacts.elements.size}")
         val target = outputApk.get().asFile
         target.parentFile.mkdirs()
-        val source = File(apk.outputFile)
-        source.copyTo(target, overwrite = true)
-        // only keep the renamed copy in dist/
-        source.delete()
+        File(apk.outputFile).copyTo(target, overwrite = true)
         logger.lifecycle("APK: ${target.absolutePath}")
     }
 }
 
-/**
- * Builds the Rust core (native/testtube-core) into libtesttube_core.so for the shipped ABIs with
- * cargo-ndk. The extractor runs YouTube's player JavaScript in it (QuickJS) and falls back to
- * Rhino when it's missing, so -Ptesttube.skipRust=true still gives a working, slower, APK.
- * Needs cargo, cargo-ndk, the Android Rust targets and an NDK; BUILD.sh installs all of them.
- */
 abstract class BuildRustCoreTask : DefaultTask() {
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -227,12 +203,10 @@ abstract class BuildRustCoreTask : DefaultTask() {
         exec.exec {
             workingDir = crateDir.get().asFile
             commandLine(args)
-            // cargo-ndk finds the NDK under the SDK unless ANDROID_NDK_HOME says otherwise
             if (System.getenv("ANDROID_HOME").isNullOrBlank()) environment("ANDROID_HOME", sdkDir.get())
         }
     }
 
-    /** Android Studio's Gradle often doesn't have ~/.cargo/bin on its PATH. */
     private fun cargo(): String {
         val home = System.getProperty("user.home")
         val candidates = listOfNotNull(
@@ -256,7 +230,6 @@ androidComponents {
         } else {
             "$apkBaseName-${variant.buildType}.apk"
         }
-        // the profile plugin's build types (nonMinifiedRelease, benchmarkRelease) stay out of dist/
         if (variant.buildType == "release" || variant.buildType == "debug") {
             val exportTask = tasks.register<ExportApkTask>("export${variantName}Apk") {
                 apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
@@ -273,7 +246,11 @@ androidComponents {
                 description = "Builds libtesttube_core.so (Rust, QuickJS) for $variantName"
                 crateDir.set(rustCrate)
                 crateSources.set(rustCrate.dir("src"))
-                crateManifests.from(rustCrate.file("Cargo.toml"), rustCrate.file("Cargo.lock"))
+                crateManifests.from(
+                    rustCrate.file("Cargo.toml"),
+                    rustCrate.file("Cargo.lock"),
+                    rootProject.layout.projectDirectory.dir("native/vendor/rquickjs-sys")
+                )
                 abis.set(shippedAbis)
                 minSdk.set(appMinSdk)
                 sdkDir.set(androidComponents.sdkComponents.sdkDirectory.map { it.asFile.absolutePath })

@@ -14,21 +14,11 @@ import androidx.media3.datasource.HttpDataSource;
 import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Where players get HTTP from: HttpEngine (HTTP/3) if the phone has it, else HttpURLConnection.
- * The engine is built lazily off the main thread so creating a player stays instant;
- * {@link #warmUp(Context)} builds it before the first video.
- */
 @UnstableApi
 public final class StreamHttp {
 	private StreamHttp() {
 	}
 
-	/**
-	 * Builds the engine now so the first video doesn't wait. HttpEngine is a mainline module:
-	 * Android 14, or 11+ with system updates. The check is repeated at every call site because
-	 * that's the only form lint understands.
-	 */
 	@WorkerThread
 	public static void warmUp(@NonNull Context context) {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
@@ -37,7 +27,6 @@ public final class StreamHttp {
 		}
 	}
 
-	/** YouTube stream URLs (DASH and progressive). */
 	@NonNull
 	public static HttpDataSource.Factory youtube(@NonNull Context context,
 	                                             @NonNull String userAgent,
@@ -59,7 +48,6 @@ public final class StreamHttp {
 		});
 	}
 
-	/** Plain GETs: live HLS and DASH. */
 	@NonNull
 	public static HttpDataSource.Factory plain(@NonNull Context context,
 	                                           @NonNull String userAgent,
@@ -79,7 +67,6 @@ public final class StreamHttp {
 		});
 	}
 
-	/** Picks the engine on first use (loader thread) and sticks with it. */
 	private static final class Lazy implements HttpDataSource.Factory {
 		@NonNull
 		private final HttpDataSource.Factory fallback;

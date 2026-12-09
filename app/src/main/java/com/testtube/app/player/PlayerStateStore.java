@@ -5,10 +5,6 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-/**
- * Current video and mini player state for the UI. Kept here instead of read back from LiveData:
- * {@link MutableLiveData#postValue} is async, quick updates would clobber each other.
- */
 public final class PlayerStateStore {
 	@NonNull
 	private final MutableLiveData<PlayerState> state = new MutableLiveData<>(new PlayerState(null, false));

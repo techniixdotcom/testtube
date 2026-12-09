@@ -24,11 +24,6 @@ import org.schabi.newpipe.extractor.Page;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Comments, each followed by its replies when opened (oldest first, like YouTube) and a row to
- * load more of them. Like, reply and replies only show when {@link #setActionsEnabled} says the
- * account may use them.
- */
 final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	interface Listener {
 		void onToggleReplies(@NonNull CommentThread thread);
@@ -39,19 +34,15 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 
 		void onReply(@NonNull CommentThread thread, @NonNull Entry entry);
 
-		/** A time in a comment was tapped. */
 		void onSeek(long positionMs);
 	}
 
-	/** A comment or reply, with the like as it is now here. */
 	static final class Entry {
 		@NonNull
 		final CommentClient.Comment comment;
 		boolean liked;
 		int likes;
-		/** A like or unlike is on its way. */
 		boolean liking;
-		/** Posted here; replaced by YouTube's copy once that loads. */
 		final boolean local;
 
 		Entry(@NonNull CommentClient.Comment comment, boolean local) {
@@ -61,25 +52,20 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 			likes = Math.max(0, comment.likes());
 		}
 
-		/** Both directions are needed, the button flips between them. */
 		boolean likeable() {
 			return comment.likeParams() != null && comment.unlikeParams() != null;
 		}
 	}
 
-	/** A top-level comment and what's been loaded of its replies. */
 	static final class CommentThread {
 		@NonNull
 		final Entry top;
 		@NonNull
 		final List<Entry> replies = new ArrayList<>();
-		/** -1 if YouTube didn't say. */
 		int replyCount;
 		boolean expanded;
 		boolean loading;
-		/** The first page was asked for (or there was none to ask for). */
 		boolean loaded;
-		/** Next page of replies, or the first one again after it failed. */
 		@Nullable
 		Page next;
 
@@ -93,7 +79,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 			return top.comment.hasReplies() || !replies.isEmpty();
 		}
 
-		/** Rows this thread takes: itself, then its replies and the more row when open. */
 		int rowCount() {
 			if (!expanded) return 1;
 			return 1 + replies.size() + (loading || next != null ? 1 : 0);
@@ -103,7 +88,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 	private static final int TYPE_COMMENT = 0;
 	private static final int TYPE_REPLY = 1;
 	private static final int TYPE_MORE = 2;
-	/** Replies start here, under their comment's text (item_comment_more.xml matches). */
 	private static final float REPLY_INDENT_DP = 44f;
 
 	@NonNull
@@ -111,7 +95,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 	@NonNull
 	private final List<CommentThread> threads = new ArrayList<>();
 	private boolean actions;
-	/** The video's length, times past it aren't links. 0 if unknown. */
 	private long durationMs;
 
 	CommentAdapter(@NonNull Listener listener) {
@@ -135,7 +118,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 		notifyItemRangeInserted(start, items.size());
 	}
 
-	/** Signed in with commenting on. Off closes the replies too, they're part of it. */
 	void setActionsEnabled(boolean enabled) {
 		if (actions == enabled) return;
 		actions = enabled;
@@ -149,17 +131,12 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 		return actions;
 	}
 
-	/** The video's length came (or a new video): relink the times. */
 	void setDurationMs(long durationMs) {
 		if (this.durationMs == durationMs) return;
 		this.durationMs = durationMs;
 		notifyItemRangeChanged(0, getItemCount());
 	}
 
-	/**
-	 * Redraws a thread whose rows changed (opened, closed, replies came).
-	 * @param oldRows {@link CommentThread#rowCount()} before the change
-	 */
 	void threadChanged(@NonNull CommentThread thread, int oldRows) {
 		int start = firstRow(thread);
 		if (start < 0) return;
@@ -191,7 +168,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 		}
 	}
 
-	/** Adapter position of a thread's comment, -1 if it's gone. */
 	int firstRow(@NonNull CommentThread thread) {
 		int row = 0;
 		for (CommentThread each : threads) {
@@ -277,7 +253,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 			reply = itemView.findViewById(R.id.comment_reply);
 			repliesToggle = itemView.findViewById(R.id.comment_replies);
 			if (isReply) {
-				// replies sit under their comment
 				int indent = ViewUtils.dpToPx(itemView.getContext(), REPLY_INDENT_DP);
 				itemView.setPaddingRelative(indent, itemView.getPaddingTop(), itemView.getPaddingEnd(),
 								itemView.getPaddingBottom());
@@ -287,22 +262,18 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 		void bind(@NonNull CommentThread thread, @NonNull Entry entry) {
 			CommentClient.Comment comment = entry.comment;
 			Context context = itemView.getContext();
-			// username has its own view coloured by the theme (the accent). Some comments have no name
-			// at all, and printing "null" there looked like shit.
 			String name = comment.author();
 			boolean hasAuthor = !name.isBlank();
 			author.setText(hasAuthor ? name : "");
 			author.setVisibility(hasAuthor ? View.VISIBLE : View.GONE);
 			List<String> parts = new ArrayList<>(3);
 			if (comment.published() != null && !comment.published().isBlank()) parts.add(comment.published());
-			// with the like button showing, the count is on it
 			boolean canLike = actions && entry.likeable();
 			if (!canLike && entry.likes > 0) {
 				parts.add(context.getResources().getQuantityString(R.plurals.watch_comment_likes, entry.likes, entry.likes));
 			}
 			if (comment.pinned()) parts.add(context.getString(R.string.watch_comment_pinned));
 			String rest = String.join(StringUtils.META_SEPARATOR, parts);
-			// separator after the name only if something follows
 			meta.setText(hasAuthor && !rest.isEmpty() ? StringUtils.META_SEPARATOR + rest : rest);
 			text.setText(CommentTimestamps.link(comment.text(), durationMs, listener::onSeek));
 
@@ -339,11 +310,9 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 				} else {
 					repliesToggle.setText(R.string.comment_show_replies);
 				}
-				// tapping the comment opens them too; the text is selectable, so it needs its own listener
 				View.OnClickListener toggle = v -> listener.onToggleReplies(thread);
 				repliesToggle.setOnClickListener(toggle);
 				itemView.setOnClickListener(toggle);
-				// a link (time or web address) does its own thing instead
 				text.setOnClickListener(v -> {
 					if (!onLink(text)) toggle.onClick(v);
 				});
@@ -356,7 +325,6 @@ final class CommentAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
 		}
 	}
 
-	/** The tap that just ended was on a link: selectable text puts the cursor where it landed. */
 	private static boolean onLink(@NonNull TextView view) {
 		CharSequence shown = view.getText();
 		int start = view.getSelectionStart();

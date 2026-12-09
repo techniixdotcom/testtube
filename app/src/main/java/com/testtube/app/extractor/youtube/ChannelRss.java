@@ -18,29 +18,21 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 
-/** A channel's RSS feed (youtube.com/feeds/videos.xml): its newest videos without an account. */
 public final class ChannelRss {
 	private ChannelRss() {
 	}
 
-	/** @param views -1 if not given */
 	public record Entry(@NonNull String videoId, @NonNull String title, @NonNull String author, long views,
 	                    long publishedMs, boolean shortForm) {
 	}
 
-	/** @param author the channel's name as the feed gives it */
 	public record Feed(@NonNull String author, @NonNull List<Entry> entries) {
 	}
 
-	/**
-	 * Entries without an id, title or readable date are left out.
-	 * @param fallbackAuthor channel name to use if the feed doesn't name it
-	 */
 	@NonNull
 	public static Feed parse(@NonNull Reader xml, @NonNull String fallbackAuthor)
 					throws IOException, SAXException, ParserConfigurationException {
 		SAXParserFactory factory = SAXParserFactory.newInstance();
-		// no DTDs or outside files: a feed never needs them
 		disable(factory, "http://apache.org/xml/features/disallow-doctype-decl", true);
 		disable(factory, "http://xml.org/sax/features/external-general-entities", false);
 		disable(factory, "http://xml.org/sax/features/external-parameter-entities", false);
@@ -50,12 +42,10 @@ public final class ChannelRss {
 		return new Feed(handler.feedAuthor, handler.entries);
 	}
 
-	/** Sets a safety feature where the parser knows it (Android's knows fewer than the JDK's). */
 	private static void disable(@NonNull SAXParserFactory factory, @NonNull String feature, boolean value) {
 		try {
 			factory.setFeature(feature, value);
 		} catch (ParserConfigurationException | SAXException e) {
-			// not supported here; this parser doesn't do it anyway
 		}
 	}
 
@@ -93,7 +83,6 @@ public final class ChannelRss {
 					shortForm = false;
 				}
 				case "author" -> inAuthor = true;
-				// Shorts link to /shorts/ not /watch
 				case "link" -> {
 					String href = attributes.getValue("href");
 					if (inEntry && href != null && href.contains("/shorts/")) shortForm = true;
@@ -146,7 +135,6 @@ public final class ChannelRss {
 				long time = OffsetDateTime.parse(published.trim()).toInstant().toEpochMilli();
 				entries.add(new Entry(id.trim(), title, author != null ? author : feedAuthor, views, time, shortForm));
 			} catch (RuntimeException ignored) {
-				// skip unparseable dates
 			}
 		}
 

@@ -22,10 +22,6 @@ public final class InfoCache {
 	private static final String LEGACY_PREFIX = "extractor:";
 	private static final int PRUNE_EVERY_WRITES = 50;
 
-	/**
-	 * Own store so pruning never touches settings. Expiry has its own keys so pruning doesn't parse
-	 * values.
-	 */
 	@NonNull
 	private final MMKV store;
 	@NonNull
@@ -51,7 +47,6 @@ public final class InfoCache {
 
 	public void putPlaybackDetails(@NonNull String videoId,
 	                               @NonNull PlaybackDetails details) {
-		// stream URLs last hours; an expired one just means a new extraction
 		write(STREAM_KEY + language() + videoId, details, TimeUnit.MINUTES.toMillis(30));
 	}
 
@@ -70,7 +65,6 @@ public final class InfoCache {
 		write(RELATED_KEY + language() + videoId, items.toArray(new RelatedVideo[0]), TimeUnit.HOURS.toMillis(6));
 	}
 
-	/** Titles are localized, so the content language is part of the key. */
 	@NonNull
 	private static String language() {
 		return NewPipe.getPreferredLocalization().getLocalizationCode() + ":";
@@ -97,7 +91,6 @@ public final class InfoCache {
 	private void write(@NonNull String key,
 	                   @NonNull Object value,
 	                   final long ttlMs) {
-		// expiry first so a concurrent prune never sees a value without one
 		store.encode(UNTIL_PREFIX + key, System.currentTimeMillis() + ttlMs);
 		store.encode(key, gson.toJson(value));
 		if (writes.incrementAndGet() % PRUNE_EVERY_WRITES == 0) {

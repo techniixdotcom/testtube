@@ -30,20 +30,13 @@ import com.testtube.app.util.ViewUtils;
 
 import java.util.List;
 
-/**
- * Library tab: Queue, Playlists, History and Downloads as tabs along the top, only the open one
- * labelled so four fit. The button at the end acts on the open tab. Remembers the last tab.
- */
 @UnstableApi
 public final class LibraryScreen {
-	/** Saved by ordinal, so new pages go at the end whatever their place on screen. */
 	public enum Page {QUEUE, HISTORY, DOWNLOADS, PLAYLISTS}
 
-	/** What the Library needs from the activity. */
 	public interface Host {
 		void openVideo(@NonNull String url);
 
-		/** Plays a playlist's watch link, shuffled or in order. */
 		void playPlaylist(@NonNull String url, boolean shuffle);
 
 		boolean isWatched(@NonNull String videoId);
@@ -60,7 +53,6 @@ public final class LibraryScreen {
 	}
 
 	private static final String KEY_PAGE = "library_page";
-	/** Width share of the open tab, the others only show their icon. */
 	private static final float OPEN_TAB_WEIGHT = 3f;
 	private static final float DISABLED_ALPHA = 0.38f;
 	private static final Page[] PAGES = Page.values();
@@ -169,10 +161,6 @@ public final class LibraryScreen {
 		showPage(false);
 	}
 
-	/**
-	 * Library shown again or left. Showing refreshes the open tab (things got watched meanwhile);
-	 * only a visible Library follows downloads.
-	 */
 	public void setVisible(boolean visible) {
 		this.visible = visible;
 		if (visible) {
@@ -198,7 +186,6 @@ public final class LibraryScreen {
 		if (page == Page.QUEUE) updateAction();
 	}
 
-	/** @return true if Back closed an open playlist */
 	public boolean back() {
 		return page == Page.PLAYLISTS && playlists.back();
 	}
@@ -214,7 +201,6 @@ public final class LibraryScreen {
 			boolean selected = each == page;
 			ViewGroup tab = tabs[each.ordinal()];
 			tab.setSelected(selected);
-			// four labels don't fit a phone, so only the open tab has one
 			tab.getChildAt(1).setVisibility(selected ? View.VISIBLE : View.GONE);
 			LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) tab.getLayoutParams();
 			params.weight = selected ? OPEN_TAB_WEIGHT : 1f;
@@ -245,7 +231,6 @@ public final class LibraryScreen {
 		updateAction();
 	}
 
-	/** Bin for the open tab; on Playlists import/export, or removing watched videos in an open one. */
 	private void updateAction() {
 		boolean playlistMenu = page == Page.PLAYLISTS && !playlists.isOpen();
 		action.setImageResource(playlistMenu ? R.drawable.ic_more : R.drawable.ic_delete);

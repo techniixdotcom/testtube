@@ -2,7 +2,6 @@ package com.testtube.app.ui;
 
 import android.app.Activity;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.util.Log;
@@ -27,33 +26,24 @@ public final class ErrorDialog {
 	private ErrorDialog() {
 	}
 
-	public static void show(Context context, String title, String stack) {
-		show(context, title, stack, null);
-	}
-
 	public static void show(Context context, String title, Throwable throwable) {
-		show(context, title, throwable, null);
+		show(context, title, buildExpandedStackTrace(throwable));
 	}
 
-	public static void show(Context context, String title, Throwable throwable, DialogInterface.OnDismissListener onDismissListener) {
-		show(context, title, buildExpandedStackTrace(throwable), onDismissListener);
-	}
-
-	public static void show(Context context, String title, String stack, DialogInterface.OnDismissListener onDismissListener) {
-		String displayTitle = (title == null) ? context.getString(R.string.error_title) : title;
-
-		// no dialog in PiP
-		if (context instanceof Activity && DeviceUtils.isInPictureInPictureMode((Activity) context))
-			return;
+	public static void show(Context context, String title, String stack) {
+		if (context instanceof Activity && DeviceUtils.isInPictureInPictureMode((Activity) context)) return;
 
 		View view = LayoutInflater.from(context).inflate(R.layout.dialog_error, null);
 		TextView titleView = view.findViewById(R.id.error_title);
 		TextView stackView = view.findViewById(R.id.error_stack);
-
-		titleView.setText(displayTitle);
+		titleView.setText(title);
 		stackView.setText(stack);
 
-		Dialogs.builder(context).setView(view).setCancelable(true).setOnDismissListener(onDismissListener).setPositiveButton(R.string.copy, (dialog, which) -> copyDebugInfo(context, displayTitle, stack)).setNegativeButton(R.string.close, (dialog, which) -> dialog.dismiss()).show();
+		Dialogs.builder(context)
+						.setView(view)
+						.setPositiveButton(R.string.copy, (dialog, which) -> copyDebugInfo(context, title, stack))
+						.setNegativeButton(R.string.close, null)
+						.show();
 	}
 
 	private static String buildExpandedStackTrace(Throwable throwable) {
