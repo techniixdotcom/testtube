@@ -33,7 +33,7 @@ YouTube subscriptions or comment on videos.
   player itself, just like YouTube videos. There's no browsing, searching or account on those
   sites: only the links people send you
 - **9 languages:** English, Spanish, French, Russian, Turkish, Japanese, Korean and Chinese
-  (simplified and traditional)
+  (simplified and traditional), German
 
 ## The Look
 
