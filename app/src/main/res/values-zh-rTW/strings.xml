@@ -66,7 +66,7 @@
         <item quantity="other">已將 %1$d 個任務加入佇列</item>
     </plurals>
     <string name="download_history">下載紀錄</string>
-    <string name="no_download_records">暫無下載紀錄</string>
+    <string name="no_download_records">尚無下載</string>
     <string name="file_not_found">找不到檔案</string>
     <string name="vid_copied">影片 ID 已複製</string>
     <string name="delete_record">刪除</string>
@@ -84,6 +84,7 @@
     <string name="queue">佇列</string>
     <string name="add_to_queue">加入佇列</string>
     <string name="queue_item_added">已加入佇列</string>
+    <string name="hint_swipe_queue">向右滑動影片即可加入佇列</string>
     <string name="queue_item_unavailable">無法取得目前影片資訊，未加入佇列</string>
     <string name="clear_queue">清空佇列</string>
     <string name="clear_queue_confirmation">確定清空全部佇列項目嗎？</string>
@@ -335,7 +336,7 @@
     <string name="theme_niix_light">NiiX 淺色</string>
     <string name="theme_niix_dark">NiiX 深色</string>
     <string name="theme_system">跟隨系統</string>
-    <string name="settings_section_watched">已觀看影片</string>
+    <string name="settings_section_advanced">進階</string>
     <string name="settings_section_playback">播放</string>
     <string name="settings_section_comments">留言</string>
     <string name="setting_watched_dim_title">已觀看影片的變暗程度</string>

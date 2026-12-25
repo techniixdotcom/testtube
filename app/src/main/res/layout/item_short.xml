@@ -83,7 +83,7 @@
                 android:shadowColor="#99000000"
                 android:shadowRadius="4"
                 android:textColor="@android:color/white"
-                android:textSize="15sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -97,7 +97,7 @@
             android:shadowColor="#99000000"
             android:shadowRadius="4"
             android:textColor="@android:color/white"
-            android:textSize="15sp" />
+            android:textSize="16sp" />
     </LinearLayout>
 
     <LinearLayout
@@ -118,7 +118,7 @@
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
             android:textColor="?attr/colorOnSurfaceInverse"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone" />
         <ImageButton

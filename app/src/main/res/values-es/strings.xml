@@ -8,6 +8,7 @@
     <string name="queue">Cola</string>
     <string name="add_to_queue">Añadir a la cola</string>
     <string name="queue_item_added">Añadido a la cola</string>
+    <string name="hint_swipe_queue">Desliza un vídeo a la derecha para añadirlo a la cola</string>
     <string name="queue_item_unavailable">No se pudo obtener la información del vídeo actual. No se añadió el elemento a la cola.</string>
     <string name="clear_queue">Limpiar cola</string>
     <string name="clear_queue_confirmation">¿Limpiar todos los elementos de la cola?</string>
@@ -82,7 +83,7 @@
         <item quantity="other">%1$d tareas añadidas a la cola</item>
     </plurals>
     <string name="download_history">Descargas</string>
-    <string name="no_download_records">Sin registros de descarga</string>
+    <string name="no_download_records">Aún no hay descargas</string>
     <string name="file_not_found">Archivo no encontrado</string>
     <string name="vid_copied">ID del vídeo copiado</string>
     <string name="delete_record">Eliminar</string>
@@ -353,7 +354,7 @@
     <string name="theme_niix_light">NiiX Claro</string>
     <string name="theme_niix_dark">NiiX Oscuro</string>
     <string name="theme_system">Según el sistema</string>
-    <string name="settings_section_watched">Vídeos vistos</string>
+    <string name="settings_section_advanced">Avanzado</string>
     <string name="settings_section_playback">Reproducción</string>
     <string name="settings_section_comments">Comentarios</string>
     <string name="setting_watched_dim_title">Oscurecimiento de los vídeos vistos</string>

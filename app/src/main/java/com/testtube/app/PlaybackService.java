@@ -97,7 +97,6 @@ public class PlaybackService extends Service {
 		}
 	}
 
-	// ---- Playback state -------------------------------------------------------------------------
 	private static long playbackActionsFor(@NonNull QueueNav availability) {
 		long actions = PlaybackStateCompat.ACTION_PLAY
 						| PlaybackStateCompat.ACTION_PAUSE
@@ -139,7 +138,6 @@ public class PlaybackService extends Service {
 		return playback != null && playback.getState() == PlaybackStateCompat.STATE_PLAYING;
 	}
 
-	// ---- Service --------------------------------------------------------------------------------
 	@Nullable
 	@Override
 	public IBinder onBind(@NonNull Intent intent) {
@@ -284,7 +282,6 @@ public class PlaybackService extends Service {
 		return ImageUtils.squareBitmap(this, url, NOTIFICATION_ART_PX);
 	}
 
-	// ---- Notification ---------------------------------------------------------------------------
 	@Nullable
 	private Notification buildNotification(boolean isPlaying, boolean foreground) {
 		MediaSessionCompat session = mediaSession;
@@ -476,7 +473,6 @@ public class PlaybackService extends Service {
 		stopSelf();
 	}
 
-	// ---- Progress and controls ------------------------------------------------------------------
 	public void updateProgress(long pos, float speed, boolean isPlaying, boolean wantsToPlay) {
 		if (isSeeking) return;
 		MediaSessionCompat session = mediaSession;
@@ -548,7 +544,6 @@ public class PlaybackService extends Service {
 		}
 	}
 
-	// ---- Teardown -------------------------------------------------------------------------------
 	@Override
 	public void onTaskRemoved(Intent rootIntent) {
 		super.onTaskRemoved(rootIntent);

@@ -17,6 +17,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
@@ -37,6 +38,7 @@ import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.links.LinkDefaults;
 import com.testtube.app.player.common.PlayerPreferences;
 import com.testtube.app.player.controller.gesture.GestureAction;
+import com.testtube.app.util.Diagnostics;
 import com.testtube.app.util.StringUtils;
 import com.testtube.app.util.ToastUtils;
 import com.testtube.app.util.ViewUtils;
@@ -44,7 +46,6 @@ import com.testtube.app.util.ViewUtils;
 import java.util.function.ToIntFunction;
 
 final class SettingsDialog {
-	private static final float DISABLED_ALPHA = 0.38f;
 
 	private SettingsDialog() {
 	}
@@ -92,55 +93,24 @@ final class SettingsDialog {
 		for (int i = 0; i < themeValues.length; i++) themeLabels[i] = themeValues[i].label;
 		ChoiceRow<AppSettings.Theme> theme = new ChoiceRow<>(form, appearance, R.string.setting_theme, 0,
 						themeValues, themeLabels, AppSettings.theme());
+		MaterialSwitch greyWatched = form.toggle(appearance, R.string.setting_grey_watched,
+						R.string.setting_grey_watched_summary, AppSettings.greyOutWatched());
+		Slider dim = form.percentSlider(appearance, R.string.setting_watched_dim_title, 0,
+						R.string.setting_watched_dim_description, 20, 90, AppSettings.watchedDimPercent());
+		View dimRow = (View) dim.getParent();
+		setShown(dimRow, greyWatched.isChecked());
+		greyWatched.setOnCheckedChangeListener((button, checked) -> setShown(dimRow, checked));
 
 		ViewGroup feeds = form.section(R.string.settings_section_content);
-		MaterialSwitch searchOnlyHome = form.toggle(feeds, R.string.setting_search_only_home,
-						R.string.setting_search_only_home_summary, AppSettings.searchOnlyHome());
 		MaterialSwitch shorts = form.toggle(feeds, R.string.setting_shorts, R.string.setting_shorts_summary,
 						AppSettings.showShorts());
 		MaterialSwitch subscriptions = form.toggle(feeds, R.string.setting_subscriptions,
 						R.string.setting_subscriptions_summary, AppSettings.showSubscriptions());
-		MaterialSwitch channelPages = form.toggle(feeds, R.string.setting_channel_pages,
-						R.string.setting_channel_pages_summary, AppSettings.fullChannelPages());
-		MaterialSwitch aiFilter = form.toggle(feeds, R.string.setting_ai_filter, R.string.setting_ai_filter_summary,
-						aiChannels.isEnabled());
-		if (!welcome) {
-			View aiAllowed = form.value(feeds, R.string.setting_ai_allowed, R.string.setting_ai_allowed_summary,
-							String.valueOf(filters.aiAllowedChannels().size()));
-			TextView aiAllowedCount = aiAllowed.findViewById(R.id.setting_value);
-			aiAllowed.setOnClickListener(v -> AiExceptionsDialog.show(activity, filters,
-							() -> aiAllowedCount.setText(String.valueOf(filters.aiAllowedChannels().size()))));
-		}
-
-		if (!welcome && LinkDefaults.supported()) {
-			View openLinks = form.value(feeds, R.string.setting_open_links, R.string.setting_open_links_summary,
-							openLinksValue(activity));
-			TextView openLinksValue = openLinks.findViewById(R.id.setting_value);
-			openLinks.setOnClickListener(v -> LinkDefaults.openSettings(activity));
-			openLinks.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
-				if (hasFocus) openLinksValue.setText(openLinksValue(activity));
-			});
-		}
-
-		ViewGroup watched = form.section(R.string.settings_section_watched);
-		MaterialSwitch greyWatched = form.toggle(watched, R.string.setting_grey_watched,
-						R.string.setting_grey_watched_summary, AppSettings.greyOutWatched());
-		Slider dim = form.percentSlider(watched, R.string.setting_watched_dim_title, 0,
-						R.string.setting_watched_dim_description, 20, 90, AppSettings.watchedDimPercent());
-		Slider threshold = form.percentSlider(watched, R.string.setting_watched_threshold_title,
-						R.string.setting_watched_threshold_summary, R.string.setting_watched_threshold_description,
-						50, 100, filters.watchedThreshold());
-		View dimRow = (View) dim.getParent();
-		enable(dimRow, dim, greyWatched.isChecked());
-		greyWatched.setOnCheckedChangeListener((button, checked) -> enable(dimRow, dim, checked));
 
 		ViewGroup playback = form.section(R.string.settings_section_playback);
 		QualityRow wifi = new QualityRow(form, playback, R.string.setting_quality_wifi, 0, prefs.getQuality(false));
 		QualityRow mobile = new QualityRow(form, playback, R.string.setting_quality_mobile,
 						R.string.setting_quality_summary, prefs.getQuality(true));
-		ChoiceRow<Boolean> minimizeTo = new ChoiceRow<>(form, playback, R.string.setting_minimize_to,
-						R.string.setting_minimize_summary, new Boolean[]{false, true},
-						new int[]{R.string.minimize_bottom_bar, R.string.minimize_floating}, AppSettings.floatingPlayer());
 
 		AppSettings.CacheSize[] cacheValues = AppSettings.CacheSize.values();
 		int[] cacheLabels = new int[cacheValues.length];
@@ -159,9 +129,42 @@ final class SettingsDialog {
 		TextView clearCacheSummary = clearCache.findViewById(R.id.setting_summary);
 		AppGraph.CacheUsage[] usage = new AppGraph.CacheUsage[1];
 		showCacheSize(activity, cacheSize, usage, false);
-		MaterialSwitch clearOnExit = form.toggle(playback, R.string.setting_clear_cache_on_exit,
+
+		Form more = form.advanced(R.string.settings_section_advanced);
+		ViewGroup moreFeeds = more.section(R.string.settings_section_content);
+		MaterialSwitch searchOnlyHome = more.toggle(moreFeeds, R.string.setting_search_only_home,
+						R.string.setting_search_only_home_summary, AppSettings.searchOnlyHome());
+		MaterialSwitch channelPages = more.toggle(moreFeeds, R.string.setting_channel_pages,
+						R.string.setting_channel_pages_summary, AppSettings.fullChannelPages());
+		MaterialSwitch aiFilter = more.toggle(moreFeeds, R.string.setting_ai_filter, R.string.setting_ai_filter_summary,
+						aiChannels.isEnabled());
+		if (!welcome) {
+			View aiAllowed = more.value(moreFeeds, R.string.setting_ai_allowed, R.string.setting_ai_allowed_summary,
+							String.valueOf(filters.aiAllowedChannels().size()));
+			TextView aiAllowedCount = aiAllowed.findViewById(R.id.setting_value);
+			aiAllowed.setOnClickListener(v -> AiExceptionsDialog.show(activity, filters,
+							() -> aiAllowedCount.setText(String.valueOf(filters.aiAllowedChannels().size()))));
+		}
+		if (!welcome && LinkDefaults.supported()) {
+			View openLinks = more.value(moreFeeds, R.string.setting_open_links, R.string.setting_open_links_summary,
+							openLinksValue(activity));
+			TextView openLinksValue = openLinks.findViewById(R.id.setting_value);
+			openLinks.setOnClickListener(v -> LinkDefaults.openSettings(activity));
+			openLinks.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
+				if (hasFocus) openLinksValue.setText(openLinksValue(activity));
+			});
+		}
+
+		ViewGroup morePlayback = more.section(R.string.settings_section_playback);
+		Slider threshold = more.percentSlider(morePlayback, R.string.setting_watched_threshold_title,
+						R.string.setting_watched_threshold_summary, R.string.setting_watched_threshold_description,
+						50, 100, filters.watchedThreshold());
+		ChoiceRow<Boolean> minimizeTo = new ChoiceRow<>(more, morePlayback, R.string.setting_minimize_to,
+						R.string.setting_minimize_summary, new Boolean[]{false, true},
+						new int[]{R.string.minimize_bottom_bar, R.string.minimize_floating}, AppSettings.floatingPlayer());
+		MaterialSwitch clearOnExit = more.toggle(morePlayback, R.string.setting_clear_cache_on_exit,
 						R.string.setting_clear_cache_on_exit_summary, AppSettings.clearCacheOnExit());
-		MaterialSwitch clearHistoryToo = form.toggle(playback, R.string.setting_clear_history_too,
+		MaterialSwitch clearHistoryToo = more.toggle(morePlayback, R.string.setting_clear_history_too,
 						R.string.setting_clear_history_too_summary, AppSettings.clearHistoryWithCache());
 		clearHistoryToo.setOnCheckedChangeListener((button, checked) -> {
 			AppSettings.setClearHistoryWithCache(checked);
@@ -179,47 +182,52 @@ final class SettingsDialog {
 							})
 							.show();
 		});
-		MaterialSwitch allowHdr = form.toggle(playback, R.string.setting_allow_hdr,
+		MaterialSwitch allowHdr = more.toggle(morePlayback, R.string.setting_allow_hdr,
 						R.string.setting_allow_hdr_summary, AppSettings.allowHdr());
-		MaterialSwitch preferAvc = form.toggle(playback, R.string.setting_prefer_avc,
+		MaterialSwitch preferAvc = more.toggle(morePlayback, R.string.setting_prefer_avc,
 						R.string.setting_prefer_avc_summary, AppSettings.preferAvc());
 
-		ViewGroup gestures = form.section(R.string.settings_section_gestures);
-		MaterialSwitch customGestures = form.toggle(gestures, R.string.setting_gestures,
+		ViewGroup gestures = more.section(R.string.settings_section_gestures);
+		MaterialSwitch customGestures = more.toggle(gestures, R.string.setting_gestures,
 						R.string.setting_gestures_summary, AppSettings.gesturesEnabled());
-		ChoiceRow<GestureAction.Vertical> left = verticalRow(form, gestures, R.string.setting_gesture_left,
+		ChoiceRow<GestureAction.Vertical> left = verticalRow(more, gestures, R.string.setting_gesture_left,
 						AppSettings.savedGestureLeft());
-		ChoiceRow<GestureAction.Vertical> right = verticalRow(form, gestures, R.string.setting_gesture_right,
+		ChoiceRow<GestureAction.Vertical> right = verticalRow(more, gestures, R.string.setting_gesture_right,
 						AppSettings.savedGestureRight());
 		GestureAction.Horizontal[] horizontalValues = GestureAction.Horizontal.values();
-		ChoiceRow<GestureAction.Horizontal> horizontal = new ChoiceRow<>(form, gestures,
+		ChoiceRow<GestureAction.Horizontal> horizontal = new ChoiceRow<>(more, gestures,
 						R.string.setting_gesture_horizontal, 0, horizontalValues,
 						labels(horizontalValues, value -> value.label),
 						AppSettings.savedGestureHorizontal());
 		GestureAction.DoubleTap[] doubleTapValues = GestureAction.DoubleTap.values();
-		ChoiceRow<GestureAction.DoubleTap> doubleTap = new ChoiceRow<>(form, gestures,
+		ChoiceRow<GestureAction.DoubleTap> doubleTap = new ChoiceRow<>(more, gestures,
 						R.string.setting_gesture_double_tap, 0, doubleTapValues,
 						labels(doubleTapValues, value -> value.label),
 						AppSettings.savedGestureDoubleTap());
 		ChoiceRow<?>[] gestureRows = {left, right, horizontal, doubleTap};
-		for (ChoiceRow<?> row : gestureRows) row.setEnabled(customGestures.isChecked());
+		for (ChoiceRow<?> row : gestureRows) row.setVisible(customGestures.isChecked());
 		customGestures.setOnCheckedChangeListener((button, checked) -> {
-			for (ChoiceRow<?> row : gestureRows) row.setEnabled(checked);
+			for (ChoiceRow<?> row : gestureRows) row.setVisible(checked);
 		});
 
-		ViewGroup comments = form.section(R.string.settings_section_comments);
-		MaterialSwitch commenting = form.toggle(comments, R.string.setting_commenting,
+		ViewGroup comments = more.section(R.string.settings_section_comments);
+		MaterialSwitch commenting = more.toggle(comments, R.string.setting_commenting,
 						R.string.setting_commenting_summary, AppSettings.commentingEnabled());
 
 		if (!welcome) {
-			ViewGroup data = form.section(R.string.settings_section_data);
-			View reset = form.value(data, R.string.setting_reset_app, R.string.setting_reset_app_summary, "");
+			ViewGroup data = more.section(R.string.settings_section_data);
+			View reset = more.value(data, R.string.setting_reset_app, R.string.setting_reset_app_summary, "");
 			reset.setOnClickListener(v -> Dialogs.builder(activity)
 							.setTitle(R.string.setting_reset_app)
 							.setMessage(R.string.reset_app_confirm)
 							.setNegativeButton(R.string.cancel, null)
 							.setPositiveButton(R.string.reset, (dialog, which) -> resetApp(activity))
 							.show());
+			Diagnostics.Tools diagnostics = Diagnostics.tools();
+			if (diagnostics != null) {
+				more.value(data, diagnostics.title(), diagnostics.summary(), "")
+								.setOnClickListener(v -> diagnostics.open(activity));
+			}
 		}
 
 		View header = inflater.inflate(R.layout.dialog_settings_header, null, false);
@@ -368,9 +376,8 @@ final class SettingsDialog {
 						Formatter.formatFileSize(activity, usage.other()));
 	}
 
-	private static void enable(@NonNull View row, @NonNull Slider slider, boolean enabled) {
-		slider.setEnabled(enabled);
-		row.setAlpha(enabled ? 1f : DISABLED_ALPHA);
+	private static void setShown(@NonNull View row, boolean visible) {
+		row.setVisibility(visible ? View.VISIBLE : View.GONE);
 	}
 
 	@NonNull
@@ -390,6 +397,23 @@ final class SettingsDialog {
 			((TextView) section.findViewById(R.id.section_title)).setText(title);
 			content.addView(section);
 			return section.findViewById(R.id.section_rows);
+		}
+
+		@NonNull
+		Form advanced(@StringRes int title) {
+			View section = inflater.inflate(R.layout.item_settings_section, content, false);
+			section.findViewById(R.id.section_title).setVisibility(View.GONE);
+			content.addView(section);
+			LinearLayout more = new LinearLayout(activity);
+			more.setOrientation(LinearLayout.VERTICAL);
+			more.setVisibility(View.GONE);
+			content.addView(more, new LinearLayout.LayoutParams(
+							ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+			value(section.findViewById(R.id.section_rows), title, 0, "").setOnClickListener(v -> {
+				section.setVisibility(View.GONE);
+				more.setVisibility(View.VISIBLE);
+			});
+			return new Form(activity, inflater, more);
 		}
 
 		@NonNull
@@ -487,9 +511,8 @@ final class SettingsDialog {
 							.show());
 		}
 
-		void setEnabled(boolean enabled) {
-			row.setEnabled(enabled);
-			row.setAlpha(enabled ? 1f : DISABLED_ALPHA);
+		void setVisible(boolean visible) {
+			setShown(row, visible);
 		}
 
 		private static <T> int indexOf(@NonNull T[] values, @NonNull T value) {

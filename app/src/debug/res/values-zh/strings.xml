@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_debug_log">调试日志</string>
+    <string name="setting_debug_log_summary">本次会话的实时日志，可查看和复制</string>
+</resources>

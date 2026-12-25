@@ -49,6 +49,7 @@ import com.testtube.app.player.sponsor.SponsorBlockManager;
 import com.testtube.app.player.sponsor.SponsorOverlayView;
 import com.testtube.app.ui.Dialogs;
 import com.testtube.app.ui.FailureDialog;
+import com.testtube.app.util.Diagnostics;
 import com.testtube.app.util.NetworkWatcher;
 import com.testtube.app.util.Threads;
 import com.testtube.app.util.ToastUtils;
@@ -107,8 +108,10 @@ public class TestTubePlayer {
 	private ExtractionSession extractSession;
 	@Nullable
 	private String autoRetriedId;
+	private int failedInARow;
 	private static final long AUTO_RETRY_MIN_MS = 2_500L;
 	private static final long AUTO_RETRY_MAX_MS = 20_000L;
+	private static final int MAX_FAILED_IN_A_ROW = 3;
 	@Nullable
 	private Runnable onRestore;
 	@Nullable
@@ -181,7 +184,6 @@ public class TestTubePlayer {
 		if (activeId != null) engine.applyPreferredQuality();
 	}
 
-	// ---- Engine events --------------------------------------------------------------------------
 	private void setupEngineListeners() {
 		engine.addListener(new Player.Listener() {
 			@Override
@@ -197,12 +199,15 @@ public class TestTubePlayer {
 			@Override
 			public void onPlaybackStateChanged(int state) {
 				if (state == Player.STATE_READY) {
+					failedInARow = 0;
+					refreshSkipMarkers();
 					updateServiceProgress(engine.isPlaying());
 				}
 			}
 
 			@Override
 			public void onPlayerError(@NonNull PlaybackException error) {
+				Diagnostics.notice("Player error: " + error.getErrorCodeName());
 				if (engine.isExternal()) {
 					if (Engine.playbackRecoveryReason(error) != null && refreshExternal()) return;
 					String failedId = activeId;
@@ -267,7 +272,6 @@ public class TestTubePlayer {
 		}
 	}
 
-	// ---- Playback -------------------------------------------------------------------------------
 	public void play(String url) {
 		if (ExternalIds.isExternalUrl(url)) {
 			playExternal(url);
@@ -282,8 +286,7 @@ public class TestTubePlayer {
 
 		CompletableFuture.runAsync(sponsor.prepare(videoId), executor)
 						.thenRunAsync(() -> {
-							if (!Objects.equals(this.queuedId, videoId) || activeDurationSeconds <= 0L) return;
-							playerView.updateSkipMarkers(activeDurationSeconds, TimeUnit.SECONDS);
+							if (Objects.equals(this.queuedId, videoId)) refreshSkipMarkers();
 						}, activity::runOnUiThread);
 
 		task = extractor.getInfo(url, session)
@@ -348,6 +351,15 @@ public class TestTubePlayer {
 							activity.runOnUiThread(() -> onExternalFailed(id, url, cause));
 							return null;
 						});
+	}
+
+	private void refreshSkipMarkers() {
+		long duration = engine.isExternal() ? 0L : engine.getDuration();
+		if (duration > 0L) {
+			playerView.updateSkipMarkers(duration, TimeUnit.MILLISECONDS);
+		} else if (activeDurationSeconds > 0L) {
+			playerView.updateSkipMarkers(activeDurationSeconds, TimeUnit.SECONDS);
+		}
 	}
 
 	private void startLoading(@Nullable String thumbnailUrl) {
@@ -448,7 +460,6 @@ public class TestTubePlayer {
 		this.watchReplacer = replacer;
 	}
 
-	// ---- Failure handling -----------------------------------------------------------------------
 	private boolean refreshExternal() {
 		String id = activeId;
 		String url = externalUrl;
@@ -489,6 +500,7 @@ public class TestTubePlayer {
 			return false;
 		}
 		long position = Math.max(0L, engine.position());
+		Diagnostics.notice("Reloading the video after an error (this is the visible stutter).");
 		cancelExtraction();
 		ExtractionSession session = new ExtractionSession();
 		extractSession = session;
@@ -548,12 +560,15 @@ public class TestTubePlayer {
 				});
 				return;
 			}
-			if (failure != Failure.OFFLINE && failure != Failure.SLOW_DOWN && engine.skipFailed(videoId)) {
+			if (failure != Failure.OFFLINE && failure != Failure.SLOW_DOWN && failedInARow < MAX_FAILED_IN_A_ROW
+							&& engine.skipFailed(videoId)) {
+				failedInARow++;
 				ToastUtils.show(activity, failure.retryable ? R.string.video_unplayable_skipped
 								: failure.skippedMessage());
 				return;
 			}
 		}
+		failedInARow = 0;
 		FailureDialog.show(activity, failure, error, videoId == null ? null : () -> {
 			autoRetriedId = videoId;
 			playAgain(videoId);
@@ -580,7 +595,6 @@ public class TestTubePlayer {
 		});
 	}
 
-	// ---- Controls -------------------------------------------------------------------------------
 	public boolean isPlaying() {
 		return engine.isPlaying();
 	}
@@ -619,7 +633,6 @@ public class TestTubePlayer {
 		}
 	}
 
-	// ---- Floating window ------------------------------------------------------------------------
 	@NonNull
 	private List<RemoteAction> floatingActions() {
 		QueueNav nav = engine.getQueueNavigationAvailability();
@@ -685,7 +698,6 @@ public class TestTubePlayer {
 		floatingControls = null;
 	}
 
-	// ---- Mini player ----------------------------------------------------------------------------
 	public void enterInAppMiniPlayer() {
 		inMiniPlayer = true;
 		stateStore.setInMiniPlayer(true);
@@ -809,7 +821,6 @@ public class TestTubePlayer {
 		return Objects.equals(activeId, currentDetails == null ? null : currentDetails.getId()) ? currentDetails : null;
 	}
 
-	// ---- Callbacks ------------------------------------------------------------------------------
 	public void setLongPressAction(@Nullable Runnable action) {
 		controller.setLongPressAction(action);
 	}
@@ -885,7 +896,6 @@ public class TestTubePlayer {
 		controller.setLoopMode(mode);
 	}
 
-	// ---- Lifecycle ------------------------------------------------------------------------------
 	public void release() {
 		cancelExtraction();
 		if (task != null) task.cancel(true);

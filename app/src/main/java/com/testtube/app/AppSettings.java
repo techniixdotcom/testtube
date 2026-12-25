@@ -29,6 +29,7 @@ public final class AppSettings {
 	private static final String KEY_CLEAR_CACHE_ON_EXIT = "clear_cache_on_exit";
 	private static final String KEY_CLEAR_HISTORY_WITH_CACHE = "clear_history_with_cache";
 	private static final String KEY_SEARCH_ONLY_HOME = "search_only_home";
+	private static final String KEY_SWIPE_HINT = "swipe_hint_shown";
 	private static final String KEY_ALLOW_HDR = "allow_hdr";
 	private static final String KEY_PREFER_AVC = "prefer_avc";
 	private static final int MIN_WATCHED_DIM = 20;
@@ -61,6 +62,7 @@ public final class AppSettings {
 	private static volatile boolean clearCacheOnExit;
 	private static volatile boolean clearHistoryWithCache;
 	private static volatile boolean searchOnlyHome;
+	private static volatile boolean swipeHintShown;
 	private static volatile boolean allowHdr;
 	private static volatile boolean preferAvc;
 
@@ -378,6 +380,15 @@ public final class AppSettings {
 		load();
 		searchOnlyHome = searchOnly;
 		MMKV.defaultMMKV().encode(KEY_SEARCH_ONLY_HOME, searchOnly);
+	}
+
+	public static boolean takeSwipeHint() {
+		if (swipeHintShown) return false;
+		swipeHintShown = true;
+		MMKV store = MMKV.defaultMMKV();
+		if (store.decodeBool(KEY_SWIPE_HINT, false)) return false;
+		store.encode(KEY_SWIPE_HINT, true);
+		return true;
 	}
 
 	public static boolean welcomeShown() {

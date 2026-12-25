@@ -13,6 +13,7 @@ import androidx.media3.datasource.cache.CacheWriter;
 import com.testtube.app.extractor.PlaybackDetails;
 import com.testtube.app.extractor.PlaybackPlan;
 import com.testtube.app.extractor.StreamCandidate;
+import com.testtube.app.player.engine.datasource.StreamUrls;
 import com.testtube.app.util.Threads;
 
 import org.schabi.newpipe.extractor.services.youtube.ItagItem;
@@ -67,6 +68,7 @@ final class StreamPreloader {
 		if (factory == null || id == null) return;
 		List<DataSpec> specs = specsFor(details.plan());
 		if (specs.isEmpty()) return;
+		StreamUrls.register(id, details.catalog().streamUrls());
 		long token;
 		synchronized (lock) {
 			if (id.equals(videoId)) return;

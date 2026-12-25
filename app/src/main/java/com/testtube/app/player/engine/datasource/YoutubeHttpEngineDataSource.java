@@ -2,6 +2,7 @@ package com.testtube.app.player.engine.datasource;
 
 import android.net.Uri;
 import android.os.Build;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,6 +23,7 @@ import java.util.Map;
 @UnstableApi
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
 final class YoutubeHttpEngineDataSource extends BaseDataSource implements HttpDataSource {
+	private static final String TAG = "YoutubeHttp";
 	@NonNull
 	private final HttpDataSource upstream;
 	@NonNull
@@ -45,9 +47,28 @@ final class YoutubeHttpEngineDataSource extends BaseDataSource implements HttpDa
 
 	@Override
 	public long open(@NonNull DataSpec dataSpec) throws HttpDataSourceException {
+		String original = dataSpec.uri.toString();
+		String used = StreamUrls.current(original);
+		while (true) {
+			try {
+				return open(dataSpec, used);
+			} catch (InvalidResponseCodeException refused) {
+				String fresh = StreamUrls.afterRefusal(original, used, refused, dataSpec.position);
+				if (fresh == null) throw refused;
+				try {
+					upstream.close();
+				} catch (HttpDataSourceException ignored) {
+					Log.d(TAG, "closing the refused request failed");
+				}
+				used = fresh;
+			}
+		}
+	}
+
+	private long open(@NonNull DataSpec dataSpec, @NonNull String url) throws HttpDataSourceException {
 		transferInitializing(dataSpec);
 		boolean playback = YoutubeRequests.isVideoPlayback(dataSpec.uri.getPath());
-		String requestUrl = YoutubeRequests.requestUrl(dataSpec.uri.toString(), playback, rangeParameterEnabled,
+		String requestUrl = YoutubeRequests.requestUrl(url, playback, rangeParameterEnabled,
 						dataSpec.position, dataSpec.length, rnParameterEnabled ? () -> requestNumber++ : null);
 
 		Map<String, String> headers = new HashMap<>(dataSpec.httpRequestHeaders);

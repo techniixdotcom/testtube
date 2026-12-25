@@ -48,6 +48,7 @@ import com.testtube.app.extractor.PlaybackPlan;
 import com.testtube.app.extractor.PlaybackPlanner;
 import com.testtube.app.extractor.RelatedVideo;
 import com.testtube.app.extractor.StreamCandidate;
+import com.testtube.app.extractor.VideoLengths;
 import com.testtube.app.extractor.StreamCatalog;
 import com.testtube.app.extractor.VideoDetails;
 import com.testtube.app.extractor.YoutubeExtractor;
@@ -62,6 +63,7 @@ import com.testtube.app.player.queue.QueueItem;
 import com.testtube.app.player.queue.QueueNav;
 import com.testtube.app.player.queue.QueueRepository;
 import com.testtube.app.player.sponsor.SponsorBlockManager;
+import com.testtube.app.util.Diagnostics;
 import com.testtube.app.util.StringUtils;
 import com.testtube.app.util.Threads;
 import com.testtube.app.util.Timing;
@@ -98,6 +100,7 @@ public class Engine {
 	private static final int SAFE_ZONE_MS = 5000;
 	private static final long TICK_MS = 1000L;
 	private static final long MIN_TICK_MS = 50L;
+	private static final long SKIP_WARM_AHEAD_MS = 30_000L;
 	private static final long PERSIST_INTERVAL_MS = 5000L;
 	private static final long MIN_WATCHED_TAIL_MS = 10_000L;
 	private static final long MAX_WATCHED_TAIL_MS = 60_000L;
@@ -153,12 +156,16 @@ public class Engine {
 			}
 			long delay = TICK_MS;
 			for (final long[] segment : sponsor.getSegments()) {
-				if (pos >= segment[0] && pos < segment[1]) {
-					player.seekTo(segment[1]);
+				long landing = skipWarmer.landing(playbackPlan, segment[1]);
+				if (pos >= segment[0] && pos < landing) {
+					player.seekTo(landing);
 					delay = MIN_TICK_MS;
 					break;
 				}
-				if (segment[0] > pos) delay = Math.min(delay, segment[0] - pos);
+				if (segment[0] > pos) {
+					delay = Math.min(delay, segment[0] - pos);
+					if (segment[0] - pos <= SKIP_WARM_AHEAD_MS && segment[1] < duration) warmSkip(segment[1]);
+				}
 			}
 			float speed = player.getPlaybackParameters().speed;
 			if (speed > 0f) delay = (long) (delay / speed);
@@ -201,6 +208,8 @@ public class Engine {
 	private long firstFrameStarted = Timing.OFF;
 	@NonNull
 	private final StreamPreloader preloader;
+	@NonNull
+	private final SkipWarmer skipWarmer;
 	@Nullable
 	private volatile String preloadTarget;
 	@Nullable
@@ -230,7 +239,6 @@ public class Engine {
 		}
 	};
 
-	// ---- Setup ----------------------------------------------------------------------------------
 	public Engine(@NonNull Context context,
 	              @NonNull TestTubePlayerView playerView,
 	              @Nullable SimpleCache simpleCache,
@@ -252,6 +260,7 @@ public class Engine {
 		this.queueRepository = queueRepository;
 		this.sources = new PlayerDataSource(context, simpleCache);
 		this.preloader = new StreamPreloader(sources.preloadSource());
+		this.skipWarmer = new SkipWarmer(sources.preloadSource());
 		DefaultTrackSelector trackSelector = new DefaultTrackSelector(context, new AdaptiveTrackSelection.Factory());
 		trackSelector.setParameters(params(trackSelector).setTunnelingEnabled(false).build());
 		this.player = new ExoPlayer.Builder(context)
@@ -268,6 +277,7 @@ public class Engine {
 										new DefaultMediaSourceFactory(context)
 														.setLiveMaxSpeed(1.0f)
 						).build();
+		Diagnostics.watch(this.player);
 		this.player.addListener(new Player.Listener() {
 			@Override
 			public void onPlaybackStateChanged(int state) {
@@ -315,7 +325,6 @@ public class Engine {
 		this.planSelector = selector;
 	}
 
-	// ---- Watch progress -------------------------------------------------------------------------
 	private void saveCurrentProgress() {
 		if (player.getPlaybackState() == Player.STATE_IDLE) return;
 		saveProgress(player.getCurrentPosition(), player.getDuration());
@@ -336,7 +345,14 @@ public class Engine {
 		}
 	}
 
-	// ---- Stream helpers -------------------------------------------------------------------------
+	private void warmSkip(long positionMs) {
+		PlaybackPlan plan = playbackPlan;
+		VideoDetails details = videoDetails;
+		if (plan != null && details != null) {
+			skipWarmer.warm(plan, TimeUnit.MILLISECONDS.toSeconds(durationMs(details)), positionMs);
+		}
+	}
+
 	@Nullable
 	private static VideoStream selectedVideo(@NonNull PlaybackPlan plan) {
 		if (plan.getVideoCandidate() != null && plan.getVideoCandidate().getVideoStream() != null) {
@@ -404,7 +420,6 @@ public class Engine {
 		return (DefaultTrackSelector) Objects.requireNonNull(player.getTrackSelector());
 	}
 
-	// ---- Playback -------------------------------------------------------------------------------
 	public boolean isPlaying() {
 		return this.player.isPlaying();
 	}
@@ -423,21 +438,8 @@ public class Engine {
 		PlaybackPlan plan = details.plan();
 		List<SubtitlesStream> subtitles = details.subtitles();
 		if (!Objects.equals(this.videoId, video.getId())) {
-			preloadTarget = null;
-			preloader.cancel();
-			saveCurrentProgress();
-			if (Objects.equals(returningToId, video.getId())) {
-				returningToId = null;
-			} else if (this.videoId != null && !this.videoId.equals(history.peekLast())) {
-				history.addLast(this.videoId);
-				while (history.size() > MAX_HISTORY) history.removeFirst();
-			}
-			removeFromQueue(this.videoId);
-			failedAdaptiveCandidates.clear();
-			failedClients.clear();
-			recoveries = 0;
-			autoplayToken++;
 			String id = video.getId();
+			leaveCurrent(id);
 			String title = video.getTitle();
 			String author = video.getAuthor();
 			currentTitle = title;
@@ -449,16 +451,7 @@ public class Engine {
 			});
 		}
 		watchedMarked = false;
-		this.videoId = video.getId();
-		this.videoDetails = video;
-		this.streamCatalog = details.catalog();
-		this.deliveries = details.deliveries();
-		this.playbackPlan = plan;
-		this.segments = details.segments();
-		this.subtitles = subtitles;
-		applyPlaybackTrackMode();
-
-		this.videoStream = selectedVideo(plan);
+		adopt(details);
 		boolean enabled = this.prefs.isSubtitleEnabled();
 		setSubtitlesEnabled(enabled);
 		String saved = this.prefs.getSubtitleLanguage();
@@ -467,6 +460,7 @@ public class Engine {
 		}
 
 		long duration = durationMs(video);
+		VideoLengths.get().remember(video.getId(), duration / 1000L);
 		firstFrameStarted = Timing.start();
 		this.player.setMediaSource(PlaybackSourceFactory.create(sources, autoSubtitleFormat, details, plan));
 		this.player.setPlaybackParameters(new PlaybackParameters(1.0f));
@@ -480,23 +474,40 @@ public class Engine {
 		this.player.setPlayWhenReady(true);
 	}
 
+	private void leaveCurrent(@NonNull String nextId) {
+		preloadTarget = null;
+		preloader.cancel();
+		skipWarmer.cancel();
+		saveCurrentProgress();
+		if (Objects.equals(returningToId, nextId)) {
+			returningToId = null;
+		} else if (this.videoId != null && !this.videoId.equals(history.peekLast())) {
+			history.addLast(this.videoId);
+			while (history.size() > MAX_HISTORY) history.removeFirst();
+		}
+		removeFromQueue(this.videoId);
+		failedAdaptiveCandidates.clear();
+		failedClients.clear();
+		recoveries = 0;
+		autoplayToken++;
+	}
+
+	private void adopt(@NonNull PlaybackDetails details) {
+		this.videoId = details.video().getId();
+		this.videoDetails = details.video();
+		this.streamCatalog = details.catalog();
+		this.deliveries = details.deliveries();
+		this.playbackPlan = details.plan();
+		this.segments = details.segments();
+		this.subtitles = details.subtitles();
+		applyPlaybackTrackMode();
+		this.videoStream = selectedVideo(details.plan());
+	}
+
 	public void playExternal(@NonNull ExternalVideo video) {
 		String id = video.id();
 		if (!Objects.equals(this.videoId, id)) {
-			preloadTarget = null;
-			preloader.cancel();
-			saveCurrentProgress();
-			if (Objects.equals(returningToId, id)) {
-				returningToId = null;
-			} else if (this.videoId != null && !this.videoId.equals(history.peekLast())) {
-				history.addLast(this.videoId);
-				while (history.size() > MAX_HISTORY) history.removeFirst();
-			}
-			removeFromQueue(this.videoId);
-			failedAdaptiveCandidates.clear();
-			failedClients.clear();
-			recoveries = 0;
-			autoplayToken++;
+			leaveCurrent(id);
 			currentTitle = video.title();
 			currentAuthor = video.author();
 			HISTORY_WRITER.execute(() -> prefs.recordPlayed(id));
@@ -567,21 +578,11 @@ public class Engine {
 	}
 
 	public void replace(@NonNull PlaybackDetails details, long positionMs) {
-		VideoDetails video = details.video();
-		PlaybackPlan plan = details.plan();
 		float speed = player.getPlaybackParameters().speed;
 		failedAdaptiveCandidates.clear();
 		failedClients.clear();
-		this.videoId = video.getId();
-		this.videoDetails = video;
-		this.streamCatalog = details.catalog();
-		this.deliveries = details.deliveries();
-		this.playbackPlan = plan;
-		this.segments = details.segments();
-		this.subtitles = details.subtitles();
-		applyPlaybackTrackMode();
-		this.videoStream = selectedVideo(plan);
-		player.setMediaSource(PlaybackSourceFactory.create(sources, autoSubtitleFormat, details, plan));
+		adopt(details);
+		player.setMediaSource(PlaybackSourceFactory.create(sources, autoSubtitleFormat, details, details.plan()));
 		player.seekTo(Math.max(0L, positionMs));
 		player.setPlaybackParameters(new PlaybackParameters(speed));
 		player.prepare();
@@ -594,7 +595,6 @@ public class Engine {
 		segments = details.segments();
 	}
 
-	// ---- Error recovery -------------------------------------------------------------------------
 	public boolean recoverFromPlaybackError(@NonNull PlaybackException error) {
 		PlaybackRecoveryReason reason = playbackRecoveryReason(error);
 		if (reason == null) {
@@ -651,6 +651,7 @@ public class Engine {
 			player.setPlaybackParameters(speed);
 			player.prepare();
 			player.setPlayWhenReady(playWhenReady);
+			Diagnostics.notice("Stream failed (" + reason.logLabel + "). Switched to another stream.");
 			Log.w(TAG, "recovered from " + reason.logLabel + " with " + fallback.getMode()
 							+ " videoId=" + state.video().getId());
 			return true;
@@ -685,10 +686,13 @@ public class Engine {
 		return false;
 	}
 
-	// ---- Transport and display ------------------------------------------------------------------
 	public void pause() {
 		this.player.pause();
 		saveCurrentProgress();
+	}
+
+	public long getDuration() {
+		return this.player.getDuration();
 	}
 
 	public void seekTo(long pos) {
@@ -754,7 +758,6 @@ public class Engine {
 		return this.player.getCurrentPosition();
 	}
 
-	// ---- Skipping and autoplay ------------------------------------------------------------------
 	public void skipToNext() {
 		skipToNext(true);
 	}
@@ -992,7 +995,6 @@ public class Engine {
 		return null;
 	}
 
-	// ---- Preloading -----------------------------------------------------------------------------
 	private boolean canPreload(long position, long duration, long remaining) {
 		if (remaining <= PRELOAD_ANYWAY_MS) return true;
 		long buffered = player.getBufferedPosition();
@@ -1038,7 +1040,6 @@ public class Engine {
 		});
 	}
 
-	// ---- Queue ----------------------------------------------------------------------------------
 	public void onQueueChanged() {
 		handler.post(() -> {
 			String current = videoId;
@@ -1154,7 +1155,6 @@ public class Engine {
 		return videoId;
 	}
 
-	// ---- Tracks and quality ---------------------------------------------------------------------
 	@Nullable
 	public Format getVideoFormat() {
 		for (final Tracks.Group group : this.player.getCurrentTracks().getGroups()) {
@@ -1286,7 +1286,6 @@ public class Engine {
 		return quality != null && !quality.isEmpty() ? quality : prefs.getPreferredQuality();
 	}
 
-	// ---- Player state ---------------------------------------------------------------------------
 	public void setRepeatMode(int mode) {
 		this.player.setRepeatMode(mode);
 	}
@@ -1414,7 +1413,6 @@ public class Engine {
 						|| plan.getMode() == PlaybackMode.LIVE_HLS);
 	}
 
-	// ---- Failure classification -----------------------------------------------------------------
 	@Nullable
 	public static PlaybackRecoveryReason playbackRecoveryReason(@NonNull Throwable throwable) {
 		List<Throwable> pending = new ArrayList<>();
@@ -1458,7 +1456,6 @@ public class Engine {
 		return false;
 	}
 
-	// ---- Lifecycle ------------------------------------------------------------------------------
 	public void clear() {
 		handler.removeCallbacks(onTimeUpdate);
 		saveCurrentProgress();
@@ -1472,6 +1469,7 @@ public class Engine {
 		saveCurrentProgress();
 		preloadTarget = null;
 		preloader.release();
+		skipWarmer.release();
 		this.player.release();
 	}
 

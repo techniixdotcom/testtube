@@ -77,51 +77,6 @@
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_queue" />
                 <com.testtube.app.player.controller.OutlinedImageButton
-                    android:id="@+id/btn_segments"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="-2dp"
-                    android:alpha="0.92"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/segments"
-                    android:maxWidth="32dp"
-                    android:maxHeight="32dp"
-                    android:minWidth="32dp"
-                    android:minHeight="32dp"
-                    android:padding="4dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_segment" />
-                <com.testtube.app.player.controller.OutlinedImageButton
-                    android:id="@+id/btn_subtitles"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="-2dp"
-                    android:alpha="0.92"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/subtitles"
-                    android:maxWidth="32dp"
-                    android:maxHeight="32dp"
-                    android:minWidth="32dp"
-                    android:minHeight="32dp"
-                    android:padding="4dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_subtitles_off" />
-                <com.testtube.app.player.controller.OutlinedImageButton
-                    android:id="@+id/btn_loop"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="-2dp"
-                    android:alpha="0.92"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/playback_end_next"
-                    android:maxWidth="32dp"
-                    android:maxHeight="32dp"
-                    android:minWidth="32dp"
-                    android:minHeight="32dp"
-                    android:padding="4dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_playback_end_next" />
-                <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_more"
                     android:layout_width="32dp"
                     android:layout_height="32dp"
@@ -162,8 +117,9 @@
                     <com.testtube.app.player.sponsor.SponsorOverlayView
                         android:id="@+id/sponsor_overlay"
                         android:layout_width="match_parent"
-                        android:layout_height="2dp"
-                        android:layout_gravity="center" />
+                        android:layout_height="4dp"
+                        android:layout_gravity="center"
+                        android:layout_marginHorizontal="8dp" />
                 </FrameLayout>
 
                 <LinearLayout

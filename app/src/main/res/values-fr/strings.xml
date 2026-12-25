@@ -63,7 +63,7 @@
         <item quantity="other">%1$d tâches ajoutées à la file d\'attente</item>
     </plurals>
     <string name="download_history">Téléchargements</string>
-    <string name="no_download_records">Aucun enregistrement de téléchargement</string>
+    <string name="no_download_records">Aucun téléchargement pour l\'instant</string>
     <string name="file_not_found">Fichier non trouvé</string>
     <string name="vid_copied">ID de la vidéo copié</string>
     <string name="delete_record">Supprimer</string>
@@ -81,6 +81,7 @@
     <string name="queue">File d\'attente</string>
     <string name="add_to_queue">Ajouter à la file</string>
     <string name="queue_item_added">Ajouté à la file</string>
+    <string name="hint_swipe_queue">Balayez une vidéo vers la droite pour l\'ajouter à la file</string>
     <string name="queue_item_unavailable">Impossible d\'obtenir les infos de la vidéo actuelle. L\'élément n\'a pas été ajouté à la file.</string>
     <string name="clear_queue">Vider la file</string>
     <string name="clear_queue_confirmation">Vider tous les éléments de la file ?</string>
@@ -351,7 +352,7 @@
     <string name="theme_niix_light">NiiX Clair</string>
     <string name="theme_niix_dark">NiiX Sombre</string>
     <string name="theme_system">Thème du système</string>
-    <string name="settings_section_watched">Vidéos vues</string>
+    <string name="settings_section_advanced">Avancé</string>
     <string name="settings_section_playback">Lecture</string>
     <string name="settings_section_comments">Commentaires</string>
     <string name="setting_watched_dim_title">Assombrissement des vidéos vues</string>

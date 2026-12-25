@@ -43,7 +43,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -59,6 +62,7 @@ interface Fetch {
 
 public final class YoutubeExtractor {
 	private static final String WATCH_URL = "https://www.youtube.com/watch?v=";
+	private static final long FRESH_URLS_WAIT_MS = 20_000L;
 	private static final Pattern VIDEO_ID_PATTERN = Pattern.compile(
 					"(?:v=|=v/|/v/|/u/\\w/|embed/|watch\\?v=|shorts/|youtu.be/|live/)([a-zA-Z0-9_-]{11})");
 	private static final Pattern CLIENT_PATTERN = Pattern.compile("[?&]c=([A-Za-z0-9_]+)");
@@ -175,7 +179,6 @@ public final class YoutubeExtractor {
 		return getInfo(videoUrl, session, refresh, false);
 	}
 
-	// ---- Public API -----------------------------------------------------------------------------
 	@NonNull
 	public CompletableFuture<PlaybackDetails> getShort(@NonNull String videoUrl,
 	                                                   @Nullable ExtractionSession session,
@@ -206,6 +209,13 @@ public final class YoutubeExtractor {
 			return new Task(videoId, refresh, session != null && session.isBackground(), shortVideo);
 		});
 		return task.attach(session);
+	}
+
+	@NonNull
+	public List<String> freshStreamUrls(@NonNull String videoId)
+					throws ExecutionException, InterruptedException, TimeoutException {
+		return getInfo(WATCH_URL + videoId, null, true).get(FRESH_URLS_WAIT_MS, TimeUnit.MILLISECONDS)
+						.catalog().streamUrls();
 	}
 
 	@NonNull
@@ -246,7 +256,6 @@ public final class YoutubeExtractor {
 		return out;
 	}
 
-	// ---- Loading --------------------------------------------------------------------------------
 	@NonNull
 	private PlaybackDetails load(@NonNull String videoId,
 	                             @NonNull ExtractionSession session,
@@ -375,7 +384,6 @@ public final class YoutubeExtractor {
 		return out;
 	}
 
-	// ---- Stream catalog -------------------------------------------------------------------------
 	@NonNull
 	private StreamCatalog buildCatalog(@NonNull StreamInfo streamInfo) {
 		StreamCatalog catalog = new StreamCatalog();
@@ -524,7 +532,6 @@ public final class YoutubeExtractor {
 		return result;
 	}
 
-	// ---- Thumbnails -----------------------------------------------------------------------------
 	@Nullable
 	private String getBestImageUrl(@Nullable List<Image> images) {
 		if (images == null || images.isEmpty()) return null;
@@ -549,7 +556,6 @@ public final class YoutubeExtractor {
 		return "https://img.youtube.com/vi/" + videoId + "/hqdefault.jpg";
 	}
 
-	// ---- Checks ---------------------------------------------------------------------------------
 	private void ensurePlayableSources(@NonNull String videoId,
 	                                   @NonNull DeliveryCatalog deliveries,
 	                                   @NonNull PlaybackPlan plan)
@@ -576,7 +582,6 @@ public final class YoutubeExtractor {
 		}
 	}
 
-	// ---- Stream comparison ----------------------------------------------------------------------
 	@NonNull
 	private String videoKey(@NonNull VideoStream stream) {
 		String codec = stream.getCodec();

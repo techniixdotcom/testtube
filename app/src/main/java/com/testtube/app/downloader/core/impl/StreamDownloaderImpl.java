@@ -91,7 +91,6 @@ public class StreamDownloaderImpl implements StreamDownloader {
 		return out.getAbsolutePath();
 	}
 
-	// ---- Control --------------------------------------------------------------------------------
 	@Override
 	public CompletableFuture<File> download(@NonNull String url, @NonNull File out, @Nullable ProgressCallback callback, int threads) {
 		TaskContext task = new TaskContext(url, out, Math.max(1, Math.min(MAX_THREADS, threads)), callback);
@@ -128,7 +127,6 @@ public class StreamDownloaderImpl implements StreamDownloader {
 		thread.start();
 	}
 
-	// ---- One run --------------------------------------------------------------------------------
 	private void runTask(@NonNull TaskContext task, int run) {
 		try {
 			Layout layout = task.layout;

@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.schabi.newpipe.extractor.stream.AudioStream;
+import org.schabi.newpipe.extractor.stream.Stream;
 import org.schabi.newpipe.extractor.stream.StreamType;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 
@@ -44,6 +45,20 @@ public class StreamCatalog {
 			}
 		}
 		return new ArrayList<>(streams.values());
+	}
+
+	@NonNull
+	public List<String> streamUrls() {
+		List<String> urls = new ArrayList<>();
+		for (StreamCandidate candidate : videoCandidates) addUrl(urls, candidate.getVideoStream());
+		for (StreamCandidate candidate : muxedCandidates) addUrl(urls, candidate.getVideoStream());
+		for (StreamCandidate candidate : audioCandidates) addUrl(urls, candidate.getAudioStream());
+		return urls;
+	}
+
+	private static void addUrl(@NonNull List<String> urls, @Nullable Stream stream) {
+		String url = stream != null ? stream.getContent() : null;
+		if (url != null && !url.isBlank()) urls.add(url.trim());
 	}
 
 	@Nullable

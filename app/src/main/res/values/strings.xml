@@ -8,6 +8,7 @@
     <string name="queue">Queue</string>
     <string name="add_to_queue">Add to queue</string>
     <string name="queue_item_added">Added to queue</string>
+    <string name="hint_swipe_queue">Swipe a video right to add it to the queue</string>
     <string name="queue_item_unavailable">Couldn\'t get current video info. Queue item was not added.</string>
     <string name="clear_queue">Clear queue</string>
     <string name="clear_queue_confirmation">Clear all queue items?</string>
@@ -81,7 +82,7 @@
         <item quantity="other">%1$d tasks added to the queue</item>
     </plurals>
     <string name="download_history">Downloads</string>
-    <string name="no_download_records">No download records</string>
+    <string name="no_download_records">No downloads yet</string>
     <string name="file_not_found">File not found</string>
     <string name="vid_copied">Video ID copied</string>
     <string name="delete_record">Delete</string>
@@ -327,7 +328,7 @@
     <string name="theme_niix_light">NiiX Light</string>
     <string name="theme_niix_dark">NiiX Dark</string>
     <string name="theme_system">System default</string>
-    <string name="settings_section_watched">Watched videos</string>
+    <string name="settings_section_advanced">Advanced</string>
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_comments">Comments</string>
     <string name="setting_watched_dim_title">Darkness of watched videos</string>

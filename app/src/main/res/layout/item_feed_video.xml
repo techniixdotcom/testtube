@@ -29,6 +29,16 @@
             android:textColor="@android:color/white"
             android:textSize="12sp"
             android:textStyle="bold" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/feed_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:max="1000"
+            android:visibility="gone"
+            app:indicatorColor="?attr/ttBrand"
+            app:trackColor="@color/scrubber_unplayed"
+            app:trackThickness="3dp" />
     </FrameLayout>
 
     <LinearLayout
@@ -60,8 +70,8 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="16sp"
+                android:fontFamily="@font/jetbrains_mono_medium" />
             <TextView
                 android:id="@+id/feed_meta"
                 android:layout_width="match_parent"
@@ -71,7 +81,7 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <ImageButton

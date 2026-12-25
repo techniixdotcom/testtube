@@ -15,10 +15,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.imageview.ShapeableImageView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.testtube.app.Constant;
 import com.testtube.app.R;
 import com.testtube.app.player.queue.QueueItem;
 import com.testtube.app.ui.Dialogs;
+import com.testtube.app.ui.ThumbnailMarks;
 import com.testtube.app.ui.queue.QueueSwipe;
 import com.testtube.app.util.ImageUtils;
 
@@ -182,6 +184,10 @@ public final class LocalHistoryController {
 		@NonNull
 		private final ShapeableImageView thumbnail;
 		@NonNull
+		private final TextView length;
+		@NonNull
+		private final LinearProgressIndicator progress;
+		@NonNull
 		private final TextView title;
 		@NonNull
 		private final TextView author;
@@ -195,6 +201,8 @@ public final class LocalHistoryController {
 		VideoHolder(@NonNull View itemView) {
 			super(itemView);
 			thumbnail = itemView.findViewById(R.id.thumbnail);
+			length = itemView.findViewById(R.id.length);
+			progress = itemView.findViewById(R.id.watch_progress);
 			title = itemView.findViewById(R.id.title);
 			author = itemView.findViewById(R.id.author);
 			when = itemView.findViewById(R.id.when);
@@ -209,6 +217,8 @@ public final class LocalHistoryController {
 			when.setText(DateUtils.getRelativeTimeSpanString(entry.watchedAt(),
 							System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
 			ImageUtils.loadThumb(thumbnail, thumbnailOf(entry));
+			ThumbnailMarks.length(length, entry.videoId());
+			ThumbnailMarks.progress(progress, entry.videoId());
 			itemView.setOnClickListener(v -> listener.onPlay(entry.videoId()));
 			more.setOnClickListener(v -> {
 				PopupMenu menu = new PopupMenu(v.getContext(), v);

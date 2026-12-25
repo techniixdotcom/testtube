@@ -16,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.testtube.app.AppSettings;
 import com.testtube.app.R;
 import com.testtube.app.extractor.AvatarCache;
@@ -23,6 +24,7 @@ import com.testtube.app.extractor.FeedItem;
 import com.testtube.app.extractor.Originals;
 import com.testtube.app.extractor.VideoLengths;
 import com.testtube.app.filter.ContentFilters;
+import com.testtube.app.ui.ThumbnailMarks;
 import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.StringUtils;
 
@@ -327,7 +329,8 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		if (!item.live() && item.published() != null) meta.add(item.published());
 		holder.meta.setText(String.join(StringUtils.META_SEPARATOR, meta));
 		long length = item.durationSeconds() > 0 || item.live() ? item.durationSeconds() : lengths.find(item.videoId());
-		if (length <= 0 && !item.live() && !item.shortForm()) lengths.request(item.videoId(), item.authorUrl());
+		if (item.durationSeconds() > 0) lengths.remember(item.videoId(), item.durationSeconds());
+		else if (length <= 0 && !item.live() && !item.shortForm()) lengths.request(item.videoId(), item.authorUrl());
 		if (item.live()) {
 			holder.duration.setVisibility(View.VISIBLE);
 			holder.duration.setText(R.string.feed_live);
@@ -343,6 +346,7 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		} else {
 			holder.duration.setVisibility(View.GONE);
 		}
+		ThumbnailMarks.progress(holder.progress, item.videoId());
 		boolean watched = AppSettings.greyOutWatched() && filters.isWatched(item.videoId());
 		float darkness = watched ? AppSettings.watchedDarkness() : 0f;
 		ColorMatrixColorFilter filter = watched ? watchedFilter(darkness) : null;
@@ -442,6 +446,7 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		final ImageView avatar;
 		@NonNull
 		final TextView duration;
+		final LinearProgressIndicator progress;
 		@NonNull
 		final TextView title;
 		@NonNull
@@ -456,6 +461,7 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 			thumbnail = itemView.findViewById(R.id.feed_thumbnail);
 			avatar = itemView.findViewById(R.id.feed_avatar);
 			duration = itemView.findViewById(R.id.feed_duration);
+			progress = itemView.findViewById(R.id.feed_progress);
 			title = itemView.findViewById(R.id.feed_title);
 			meta = itemView.findViewById(R.id.feed_meta);
 			more = itemView.findViewById(R.id.feed_more);

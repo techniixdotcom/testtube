@@ -114,7 +114,21 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 	}
 
 	@Override
-	public long open(@NonNull DataSpec dataSpecParameter) throws HttpDataSourceException {
+	public long open(@NonNull DataSpec requested) throws HttpDataSourceException {
+		String original = requested.uri.toString();
+		String used = StreamUrls.current(original);
+		while (true) {
+			try {
+				return openAt(used.equals(original) ? requested : requested.buildUpon().setUri(Uri.parse(used)).build());
+			} catch (InvalidResponseCodeException refused) {
+				String fresh = StreamUrls.afterRefusal(original, used, refused, requested.position);
+				if (fresh == null) throw refused;
+				used = fresh;
+			}
+		}
+	}
+
+	private long openAt(@NonNull DataSpec dataSpecParameter) throws HttpDataSourceException {
 		this.dataSpec = dataSpecParameter;
 		bytesRead = 0;
 		bytesToRead = 0;

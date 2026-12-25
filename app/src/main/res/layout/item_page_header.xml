@@ -55,7 +55,7 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:textColor="?attr/colorOnSurface"
-                android:textSize="22sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
             <TextView
                 android:id="@+id/page_handle"
@@ -74,7 +74,7 @@
                 android:layout_marginTop="2dp"
                 android:maxLines="2"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -98,7 +98,7 @@
         android:insetTop="0dp"
         android:insetBottom="0dp"
         android:textAllCaps="false"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold"
         android:visibility="gone"
         app:cornerRadius="24dp" />

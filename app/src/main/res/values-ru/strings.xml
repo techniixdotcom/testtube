@@ -64,7 +64,7 @@
         <item quantity="other">%1$d задачи добавлено в очередь</item>
     </plurals>
     <string name="download_history">Загрузки</string>
-    <string name="no_download_records">Нет записей о загрузках</string>
+    <string name="no_download_records">Загрузок пока нет</string>
     <string name="file_not_found">Файл не найден</string>
     <string name="vid_copied">ID видео скопирован</string>
     <string name="delete_record">Удалить</string>
@@ -82,6 +82,7 @@
     <string name="queue">Очередь</string>
     <string name="add_to_queue">Добавить в очередь</string>
     <string name="queue_item_added">Добавлено в очередь</string>
+    <string name="hint_swipe_queue">Смахните видео вправо, чтобы добавить его в очередь</string>
     <string name="queue_item_unavailable">Не удалось получить данные текущего видео. Элемент не был добавлен в очередь.</string>
     <string name="clear_queue">Очистить очередь</string>
     <string name="clear_queue_confirmation">Очистить все элементы очереди?</string>
@@ -359,7 +360,7 @@
     <string name="theme_niix_light">NiiX Светлая</string>
     <string name="theme_niix_dark">NiiX Тёмная</string>
     <string name="theme_system">Как в системе</string>
-    <string name="settings_section_watched">Просмотренные видео</string>
+    <string name="settings_section_advanced">Дополнительно</string>
     <string name="settings_section_playback">Воспроизведение</string>
     <string name="settings_section_comments">Комментарии</string>
     <string name="setting_watched_dim_title">Затемнение просмотренных видео</string>

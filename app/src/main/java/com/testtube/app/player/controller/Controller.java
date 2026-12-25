@@ -20,8 +20,10 @@ import android.widget.ListPopupWindow;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
@@ -165,7 +167,6 @@ public class Controller {
 		});
 	}
 
-	// ---- Playback buttons -----------------------------------------------------------------------
 	public static boolean shouldEnablePrevious(@NonNull QueueNav availability) {
 		return availability.isPreviousActionEnabled();
 	}
@@ -232,7 +233,6 @@ public class Controller {
 		}
 	}
 
-	// ---- Setup ----------------------------------------------------------------------------------
 	private void setupHintOverlay() {
 		this.hintText = playerView.findViewById(R.id.hint_text);
 		if (this.hintText != null) {
@@ -306,7 +306,6 @@ public class Controller {
 
 			@Override
 			public void onTracksChanged(@NonNull Tracks tracks) {
-				updateSubtitleButtonState();
 				refreshQualityLabel();
 			}
 
@@ -323,7 +322,6 @@ public class Controller {
 	private void setupButtonListeners() {
 		setupPlaybackButtons();
 		setupQualityAndSpeedButtons();
-		setupSubtitleAndSegmentButtons();
 		setupOverlayAndMoreButtons();
 	}
 
@@ -376,25 +374,8 @@ public class Controller {
 			});
 		}
 
-		ImageButton loopBtn = playerView.findViewById(R.id.btn_loop);
-		if (loopBtn != null) {
-			applyLoopMode(loopBtn, prefs.getLoopMode());
-			loopBtn.setOnClickListener(v -> {
-				PlayerLoopMode newMode = getLoopMode().next();
-				setLoopMode(newMode);
-				showHint(activity.getString(getLoopModeLabelRes(newMode)), HINT_HIDE_DELAY_MS);
-				setControlsVisible(true);
-			});
-		}
-
+		engine.setLoopMode(prefs.getLoopMode());
 		setClick(R.id.btn_reset, v -> zoomListener.reset());
-	}
-
-	// ---- Loop mode ------------------------------------------------------------------------------
-	private void applyLoopMode(@NonNull ImageButton loopBtn, @NonNull PlayerLoopMode mode) {
-		engine.setLoopMode(mode);
-		loopBtn.setImageResource(getLoopModeIconRes(mode));
-		loopBtn.setContentDescription(activity.getString(getLoopModeLabelRes(mode)));
 	}
 
 	@NonNull
@@ -404,12 +385,7 @@ public class Controller {
 
 	public void setLoopMode(@NonNull PlayerLoopMode mode) {
 		prefs.setLoopMode(mode);
-		ImageButton loopBtn = playerView.findViewById(R.id.btn_loop);
-		if (loopBtn != null) {
-			applyLoopMode(loopBtn, mode);
-		} else {
-			engine.setLoopMode(mode);
-		}
+		engine.setLoopMode(mode);
 		refreshPlaybackButtons();
 	}
 
@@ -431,7 +407,6 @@ public class Controller {
 		};
 	}
 
-	// ---- Quality, speed and subtitles -----------------------------------------------------------
 	private void setupQualityAndSpeedButtons() {
 		TextView qualityView = playerView.findViewById(R.id.btn_quality);
 
@@ -458,80 +433,99 @@ public class Controller {
 		});
 	}
 
-	private void setupSubtitleAndSegmentButtons() {
-		ImageButton subBtn = playerView.findViewById(R.id.btn_subtitles);
-		updateSubtitleButtonState();
-		if (subBtn != null) {
-			subBtn.setOnClickListener(v -> {
-				List<String> available = engine.getSubtitles();
-				if (available.isEmpty()) {
-					showHint(activity.getString(R.string.no_subtitles), HINT_HIDE_DELAY_MS);
-					hideControlsAutomatically();
-					return;
-				}
-				String[] options = available.toArray(new String[0]);
-				String sel = engine.getSelectedSubtitle();
-				int checked = (engine.areSubtitlesEnabled() && sel != null) ? available.indexOf(sel) : -1;
-				showSelectionPopup(subBtn, options, checked, (index, label) -> {
-					if (index == checked) {
-						engine.setSubtitlesEnabled(false);
-						showHint(activity.getString(R.string.subtitles_off), HINT_HIDE_DELAY_MS);
-					} else {
-						engine.setSubtitlesEnabled(true);
-						engine.setSubtitleLanguage(label);
-						showHint(activity.getString(R.string.subtitles_on) + ": " + label, HINT_HIDE_DELAY_MS);
-					}
-					updateSubtitleButtonState();
-				});
-			});
+	private void showSubtitleOptions() {
+		List<String> available = engine.getSubtitles();
+		if (available.isEmpty()) {
+			showHint(activity.getString(R.string.no_subtitles), HINT_HIDE_DELAY_MS);
+			hideControlsAutomatically();
+			return;
 		}
-		setClick(R.id.btn_segments, anchor -> {
-			List<StreamSegment> segments = engine.getSegments();
-			String[] titles = new String[segments.size()];
-			int idx = -1;
-			long posSec = engine.position() / 1000;
-			for (int i = 0; i < segments.size(); i++) {
-				StreamSegment seg = segments.get(i);
-				titles[i] = DateUtils.formatElapsedTime(Math.max(seg.getStartTimeSeconds(), 0)) + " - " + seg.getTitle();
-				if (posSec >= seg.getStartTimeSeconds()) idx = i;
+		String[] options = new String[available.size() + 1];
+		options[0] = activity.getString(R.string.subtitles_off);
+		for (int i = 0; i < available.size(); i++) options[i + 1] = available.get(i);
+		String selected = engine.getSelectedSubtitle();
+		int checked = engine.areSubtitlesEnabled() && selected != null ? available.indexOf(selected) + 1 : 0;
+		showChoices(R.string.subtitles, R.drawable.ic_subtitles_on, options, checked, (index, label) -> {
+			if (index == 0) {
+				engine.setSubtitlesEnabled(false);
+				showHint(label, HINT_HIDE_DELAY_MS);
+			} else {
+				engine.setSubtitlesEnabled(true);
+				engine.setSubtitleLanguage(label);
+				showHint(activity.getString(R.string.subtitles_on) + ": " + label, HINT_HIDE_DELAY_MS);
 			}
-			showSelectionPopup(anchor, titles, idx, new SelectionCallback() {
-				@Override
-				public void onSelected(int index, String label) {
-					StreamSegment segment = segments.get(index);
-					engine.seekTo(segment.getStartTimeSeconds() * 1000L);
-					showHint(activity.getString(R.string.jumped_to_segment, segment.getTitle()), HINT_HIDE_DELAY_MS);
-				}
-
-				@Override
-				public void onLongClick(int index, String label) {
-					StreamSegment segment = segments.get(index);
-					MaterialAlertDialogBuilder b = Dialogs.builder(activity);
-					View v = activity.getLayoutInflater().inflate(R.layout.dialog_segment, null, false);
-					((TextView) v.findViewById(R.id.segment_title)).setText(segment.getTitle());
-					((TextView) v.findViewById(R.id.segment_time)).setText(DateUtils.formatElapsedTime(Math.max(segment.getStartTimeSeconds(), 0)));
-					ImageUtils.loadThumb(v.findViewById(R.id.segment_thumbnail),
-									segment.getPreviewUrl() != null ? segment.getPreviewUrl() : engine.getThumbnailUrl());
-					b.setView(v).setPositiveButton(R.string.jump, (d, w) -> {
-						engine.seekTo(segment.getStartTimeSeconds() * 1000L);
-						showHint(activity.getString(R.string.jumped_to_segment, segment.getTitle()), HINT_HIDE_DELAY_MS);
-						hideControlsAutomatically();
-					}).setNegativeButton(R.string.close, null).show();
-				}
-			});
 		});
 	}
 
-	private void updateSubtitleButtonState() {
-		ImageButton subBtn = playerView.findViewById(R.id.btn_subtitles);
-		if (subBtn == null) return;
-		boolean hasSubtitles = !engine.getSubtitles().isEmpty();
-		boolean isEnabled = engine.areSubtitlesEnabled();
-		subBtn.setImageResource(isEnabled ? R.drawable.ic_subtitles_on : R.drawable.ic_subtitles_off);
-		subBtn.setAlpha(hasSubtitles ? 1.0f : 0.7f);
+	private void showEndOptions() {
+		PlayerLoopMode[] modes = PlayerLoopMode.values();
+		String[] options = new String[modes.length];
+		for (int i = 0; i < modes.length; i++) options[i] = activity.getString(getLoopModeLabelRes(modes[i]));
+		PlayerLoopMode current = getLoopMode();
+		showChoices(getLoopModeLabelRes(current), getLoopModeIconRes(current), options, current.ordinal(),
+						(index, label) -> {
+							setLoopMode(modes[index]);
+							showHint(label, HINT_HIDE_DELAY_MS);
+						});
 	}
 
-	// ---- Overlay and details --------------------------------------------------------------------
+	private void showSegments() {
+		List<StreamSegment> segments = engine.getSegments();
+		String[] titles = new String[segments.size()];
+		int current = -1;
+		long positionSeconds = engine.position() / 1000;
+		for (int i = 0; i < segments.size(); i++) {
+			StreamSegment segment = segments.get(i);
+			titles[i] = DateUtils.formatElapsedTime(Math.max(segment.getStartTimeSeconds(), 0)) + " - " + segment.getTitle();
+			if (positionSeconds >= segment.getStartTimeSeconds()) current = i;
+		}
+		showChoices(R.string.segments, R.drawable.ic_segment, titles, current, new SelectionCallback() {
+			@Override
+			public void onSelected(int index, String label) {
+				jumpTo(segments.get(index));
+			}
+
+			@Override
+			public boolean onLongClick(int index, String label) {
+				StreamSegment segment = segments.get(index);
+				View preview = activity.getLayoutInflater().inflate(R.layout.dialog_segment, null, false);
+				((TextView) preview.findViewById(R.id.segment_title)).setText(segment.getTitle());
+				((TextView) preview.findViewById(R.id.segment_time)).setText(
+								DateUtils.formatElapsedTime(Math.max(segment.getStartTimeSeconds(), 0)));
+				ImageUtils.loadThumb(preview.findViewById(R.id.segment_thumbnail),
+								segment.getPreviewUrl() != null ? segment.getPreviewUrl() : engine.getThumbnailUrl());
+				Dialogs.builder(activity).setView(preview).setPositiveButton(R.string.jump, (dialog, which) -> {
+					jumpTo(segment);
+					hideControlsAutomatically();
+				}).setNegativeButton(R.string.close, null).show();
+				return true;
+			}
+		});
+	}
+
+	private void jumpTo(@NonNull StreamSegment segment) {
+		engine.seekTo(segment.getStartTimeSeconds() * 1000L);
+		showHint(activity.getString(R.string.jumped_to_segment, segment.getTitle()), HINT_HIDE_DELAY_MS);
+	}
+
+	private void showChoices(@StringRes int title, @DrawableRes int icon, @NonNull String[] options, int checked,
+	                         @NonNull SelectionCallback callback) {
+		AlertDialog dialog = Dialogs.builder(activity)
+						.setTitle(title)
+						.setAdapter(getAdapter(checked, options, icon), (shown, which) -> {
+							callback.onSelected(which, options[which]);
+							hideControlsAutomatically();
+						})
+						.setNegativeButton(R.string.cancel, null)
+						.create();
+		dialog.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
+			if (!callback.onLongClick(position, options[position])) return false;
+			dialog.dismiss();
+			return true;
+		});
+		dialog.show();
+	}
+
 	private void setupOverlayAndMoreButtons() {
 		setClick(R.id.btn_more, v -> {
 			setControlsVisible(true);
@@ -564,6 +558,35 @@ public class Controller {
 				bottomSheetDialog.setOnDismissListener(dialog -> hideControlsAutomatically());
 			}
 
+			List<String> subtitles = engine.getSubtitles();
+			View subtitleRow = bottomSheetView.findViewById(R.id.option_subtitles);
+			subtitleRow.setAlpha(subtitles.isEmpty() ? 0.5f : 1.0f);
+			((ImageView) bottomSheetView.findViewById(R.id.option_subtitles_icon)).setImageResource(
+							engine.areSubtitlesEnabled() ? R.drawable.ic_subtitles_on : R.drawable.ic_subtitles_off);
+			PlayerLoopMode endMode = getLoopMode();
+			((ImageView) bottomSheetView.findViewById(R.id.option_end_icon)).setImageResource(getLoopModeIconRes(endMode));
+			((TextView) bottomSheetView.findViewById(R.id.option_end_label)).setText(getLoopModeLabelRes(endMode));
+			bottomSheetView.findViewById(R.id.option_segments)
+							.setVisibility(engine.getSegments().isEmpty() ? View.GONE : View.VISIBLE);
+			bottomSheetView.findViewById(R.id.option_lock)
+							.setVisibility(state.isFullscreen() && !state.isLocked() ? View.VISIBLE : View.GONE);
+			setupBottomSheetOption(bottomSheetView, R.id.option_subtitles, b -> {
+				bottomSheetDialog.dismiss();
+				showSubtitleOptions();
+			});
+			setupBottomSheetOption(bottomSheetView, R.id.option_end, b -> {
+				bottomSheetDialog.dismiss();
+				showEndOptions();
+			});
+			setupBottomSheetOption(bottomSheetView, R.id.option_segments, b -> {
+				bottomSheetDialog.dismiss();
+				showSegments();
+			});
+			setupBottomSheetOption(bottomSheetView, R.id.option_lock, b -> {
+				bottomSheetDialog.dismiss();
+				toggleLockState();
+				showHint(activity.getString(R.string.lock_screen), HINT_HIDE_DELAY_MS);
+			});
 			setupBottomSheetOption(bottomSheetView, R.id.option_audio_track, b -> {
 				showAudioTrackOptions();
 				bottomSheetDialog.dismiss();
@@ -590,20 +613,20 @@ public class Controller {
 			options[i] = s.getAudioTrackName() == null ? bitrate + "kbps" : String.format("%s (%s)", s.getAudioTrackName(), bitrate + "kbps");
 		}
 		int checked = -1;
-		AudioStream sel = engine.getAudioTrack();
-		if (sel != null) {
-			for (int i = 0; i < audioTracks.size(); i++)
-				if (audioTracks.get(i).getContent().equals(sel.getContent())) checked = i;
+		AudioStream selected = engine.getAudioTrack();
+		if (selected != null) {
+			for (int i = 0; i < audioTracks.size(); i++) {
+				if (audioTracks.get(i).getContent().equals(selected.getContent())) checked = i;
+			}
 		}
-		Dialogs.builder(activity).setTitle(R.string.audio_track).setAdapter(getAdapter(checked, options), (dialog, which) -> {
-			engine.setAudioTrack(audioTracks.get(which));
-			showHint(options[which], HINT_HIDE_DELAY_MS);
-			hideControlsAutomatically();
-		}).setNegativeButton(R.string.cancel, null).show();
+		showChoices(R.string.audio_track, R.drawable.ic_track, options, checked, (index, label) -> {
+			engine.setAudioTrack(audioTracks.get(index));
+			showHint(label, HINT_HIDE_DELAY_MS);
+		});
 	}
 
 	@NonNull
-	private ListAdapter getAdapter(int checkedItem, String[] options) {
+	private ListAdapter getAdapter(int checkedItem, String[] options, @DrawableRes int iconRes) {
 		return new ArrayAdapter<>(activity, R.layout.dialog_resize_mode_item, options) {
 			@NonNull
 			@Override
@@ -611,7 +634,7 @@ public class Controller {
 				View view = (convertView == null) ? activity.getLayoutInflater().inflate(R.layout.dialog_resize_mode_item, parent, false) : convertView;
 				ImageView icon = view.findViewById(R.id.icon);
 				TextView text = view.findViewById(R.id.text);
-				icon.setImageResource(R.drawable.ic_track);
+				icon.setImageResource(iconRes);
 				text.setText(getItem(position));
 				boolean checked = position == checkedItem;
 				int color = ViewUtils.themeColor(activity, checked
@@ -710,7 +733,6 @@ public class Controller {
 		if (o != null) o.setOnClickListener(l);
 	}
 
-	// ---- Fullscreen and mini player -------------------------------------------------------------
 	public void enterFullscreen() {
 		if (state.isFullscreen()) return;
 		final ControllerState.Mode previousState = state.mode();
@@ -779,7 +801,6 @@ public class Controller {
 		if (btn != null) btn.setVisibility(show ? View.VISIBLE : View.GONE);
 	}
 
-	// ---- Controls visibility --------------------------------------------------------------------
 	private void hideControlsAutomatically() {
 		handler.removeCallbacks(hideControls);
 		if (shouldAutoHideControls(engine.isPlaying(), state.isInPictureInPicture())) {
@@ -846,7 +867,6 @@ public class Controller {
 		if (hintText != null) ViewUtils.animateViewAlpha(hintText, 0.0f, View.GONE);
 	}
 
-	// ---- Popups ---------------------------------------------------------------------------------
 	private void showSelectionPopup(@NonNull View anchor, @NonNull String[] options, int checkedIndex, @NonNull SelectionCallback callback) {
 		setControlsVisible(true);
 		ListPopupWindow popup = new ListPopupWindow(activity);
@@ -863,7 +883,7 @@ public class Controller {
 		popup.show();
 		ListView lv = popup.getListView();
 		if (lv != null) lv.setOnItemLongClickListener((p, v, pos, id) -> {
-			callback.onLongClick(pos, options[pos]);
+			if (!callback.onLongClick(pos, options[pos])) return false;
 			popup.dismiss();
 			return true;
 		});
@@ -895,7 +915,6 @@ public class Controller {
 		return Math.min(maxWidth, (int) (ViewUtils.getScreenWidth(activity) * 0.8));
 	}
 
-	// ---- Button helpers -------------------------------------------------------------------------
 	private void setClick(int id, @NonNull View.OnClickListener listener) {
 		View view = playerView.findViewById(id);
 		if (view != null) view.setOnClickListener(listener);
@@ -918,7 +937,8 @@ public class Controller {
 	private interface SelectionCallback {
 		void onSelected(int index, String label);
 
-		default void onLongClick(int index, String label) {
+		default boolean onLongClick(int index, String label) {
+			return false;
 		}
 	}
 }

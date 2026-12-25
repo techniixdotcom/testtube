@@ -12,6 +12,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -250,7 +251,6 @@ public final class NativeBrowser {
 		});
 	}
 
-	// ---- Start page -----------------------------------------------------------------------------
 	private static boolean isSearchKey(int actionId, @Nullable KeyEvent event) {
 		return actionId == EditorInfo.IME_ACTION_SEARCH
 						|| event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER
@@ -287,7 +287,6 @@ public final class NativeBrowser {
 		return mode;
 	}
 
-	// ---- Modes ----------------------------------------------------------------------------------
 	public void show(@NonNull Mode next) {
 		if (next != mode) state(mode).scroll = layoutManager.onSaveInstanceState();
 		if (next != Mode.SEARCH) browseMode = next;
@@ -388,7 +387,6 @@ public final class NativeBrowser {
 		return Objects.requireNonNull(states.get(value));
 	}
 
-	// ---- Search ---------------------------------------------------------------------------------
 	public void searchFor(@NonNull String query) {
 		show(Mode.SEARCH);
 		searchField.setText(query);
@@ -415,7 +413,6 @@ public final class NativeBrowser {
 		list.scrollToPosition(0);
 	}
 
-	// ---- Loading --------------------------------------------------------------------------------
 	private void loadMore() {
 		State state = state(mode);
 		if (state.call != null || state.next == null) return;
@@ -558,7 +555,6 @@ public final class NativeBrowser {
 		}, delay);
 	}
 
-	// ---- Rendering ------------------------------------------------------------------------------
 	private void render(@NonNull State state) {
 		updateSubsBar();
 		applyStartPage();
@@ -569,6 +565,9 @@ public final class NativeBrowser {
 		refresh.setRefreshing(state.call != null && state.refreshing);
 		if (!visible.isEmpty()) {
 			message.setVisibility(View.GONE);
+			if (AppSettings.welcomeShown() && AppSettings.takeSwipeHint()) {
+				ToastUtils.show(list.getContext(), R.string.hint_swipe_queue, Toast.LENGTH_LONG);
+			}
 			return;
 		}
 		@StringRes int text;
@@ -616,7 +615,6 @@ public final class NativeBrowser {
 		}
 	}
 
-	// ---- Keyboard -------------------------------------------------------------------------------
 	private void focusSearch() {
 		searchField.requestFocus();
 		searchField.post(() -> {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_debug_log">Debug log</string>
+    <string name="setting_debug_log_summary">Live log of this session, to view and copy</string>
+</resources>

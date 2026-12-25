@@ -108,7 +108,7 @@
         android:layout_marginTop="2dp"
         android:gravity="center"
         android:text="@string/no_queue_items"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:visibility="gone" />
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/queue_items_recycler"

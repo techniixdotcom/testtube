@@ -61,7 +61,7 @@
         <item quantity="other">%1$d개의 작업이 대기열에 추가되었습니다</item>
     </plurals>
     <string name="download_history">다운로드 기록</string>
-    <string name="no_download_records">다운로드 기록이 없습니다</string>
+    <string name="no_download_records">아직 다운로드가 없습니다</string>
     <string name="file_not_found">파일을 찾을 수 없습니다</string>
     <string name="vid_copied">비디오 ID가 복사되었습니다</string>
     <string name="delete_record">삭제</string>
@@ -79,6 +79,7 @@
     <string name="queue">대기열</string>
     <string name="add_to_queue">대기열에 추가</string>
     <string name="queue_item_added">대기열에 추가됨</string>
+    <string name="hint_swipe_queue">동영상을 오른쪽으로 스와이프하면 대기열에 추가됩니다</string>
     <string name="queue_item_unavailable">현재 영상 정보를 가져올 수 없습니다. 항목이 대기열에 추가되지 않았습니다.</string>
     <string name="clear_queue">대기열 비우기</string>
     <string name="clear_queue_confirmation">대기열의 모든 항목을 비우시겠습니까?</string>
@@ -335,7 +336,7 @@
     <string name="theme_niix_light">NiiX 라이트</string>
     <string name="theme_niix_dark">NiiX 다크</string>
     <string name="theme_system">시스템 설정</string>
-    <string name="settings_section_watched">시청한 동영상</string>
+    <string name="settings_section_advanced">고급</string>
     <string name="settings_section_playback">재생</string>
     <string name="settings_section_comments">댓글</string>
     <string name="setting_watched_dim_title">시청한 동영상 어둡게</string>

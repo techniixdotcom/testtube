@@ -77,7 +77,6 @@ public final class NetworkWatcher {
 		return online;
 	}
 
-	@MainThread
 	public void whenOnline(@Nullable Runnable task) {
 		onceOnline = task;
 	}

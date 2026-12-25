@@ -23,6 +23,7 @@ import androidx.media3.extractor.text.SubtitleExtractor;
 import com.testtube.app.extractor.PlaybackDetails;
 import com.testtube.app.extractor.PlaybackPlan;
 import com.testtube.app.extractor.VideoDetails;
+import com.testtube.app.player.engine.datasource.StreamUrls;
 
 import org.schabi.newpipe.extractor.services.youtube.dashmanifestcreators.YoutubeProgressiveDashManifestCreator;
 import org.schabi.newpipe.extractor.stream.Stream;
@@ -49,6 +50,7 @@ class PlaybackSourceFactory {
 	                          @NonNull PlaybackPlan plan) {
 		VideoDetails video = details.video();
 		long duration = durationSeconds(video);
+		if (video.getId() != null) StreamUrls.register(video.getId(), details.catalog().streamUrls());
 		MediaSource base = switch (plan.getMode()) {
 			case LIVE_DASH -> sources.liveYoutubeDashFactory().createMediaSource(buildItem(plan, true));
 			case LIVE_HLS -> sources.liveHlsFactory().createMediaSource(buildItem(plan, true));

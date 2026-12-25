@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_debug_log">디버그 로그</string>
+    <string name="setting_debug_log_summary">이 세션의 실시간 로그를 보고 복사합니다</string>
+</resources>

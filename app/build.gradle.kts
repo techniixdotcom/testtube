@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-val appVersionName = "v3.1.6"
-val appVersionCode = 30106
+val appVersionName = "v3.1.7"
+val appVersionCode = 30107
 val apkBaseName = "testtube" + appVersionName.removePrefix("v")
 val appMinSdk = 26
 val shippedAbis = listOf("armeabi-v7a", "arm64-v8a")
@@ -36,6 +36,7 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        manifestPlaceholders["appLabel"] = "@string/app_name"
 
         ndk {
             abiFilters.addAll(shippedAbis)
@@ -68,6 +69,7 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "TestTube Debug"
         }
         create("nonMinifiedRelease") {
             applicationIdSuffix = ".profile"

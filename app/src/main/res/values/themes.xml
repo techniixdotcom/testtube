@@ -231,7 +231,8 @@
 
     <style name="Widget.TestTube.EmptyState" parent="">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
         <item name="android:gravity">center</item>
         <item name="android:padding">32dp</item>
         <item name="android:drawablePadding">12dp</item>
@@ -254,7 +255,7 @@
     <style name="TextAppearance.TestTube.PageTab" parent="TextAppearance.Material3.TitleSmall">
         <item name="android:fontFamily">?attr/ttFontMedium</item>
         <item name="fontFamily">?attr/ttFontMedium</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textAllCaps">false</item>
         <item name="textAllCaps">false</item>
     </style>
@@ -279,8 +280,8 @@
     </style>
 
     <style name="TextAppearance.TestTube.ListTitle" parent="TextAppearance.Material3.BodyMedium">
-        <item name="android:fontFamily">?attr/ttFontRegular</item>
-        <item name="fontFamily">?attr/ttFontRegular</item>
+        <item name="android:fontFamily">@font/jetbrains_mono_medium</item>
+        <item name="fontFamily">@font/jetbrains_mono_medium</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textSize">14sp</item>
     </style>

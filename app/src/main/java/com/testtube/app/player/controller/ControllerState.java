@@ -100,7 +100,7 @@ public final class ControllerState {
 						overlaysVisible,
 						overlaysVisible,
 						overlaysVisible && fullscreen && zoomed,
-						controlsVisible && fullscreen);
+						controlsVisible && isLocked());
 	}
 
 	public enum Mode {

@@ -8,6 +8,7 @@
     <string name="queue">队列</string>
     <string name="add_to_queue">加入队列</string>
     <string name="queue_item_added">已加入队列</string>
+    <string name="hint_swipe_queue">向右滑动视频即可加入队列</string>
     <string name="queue_item_unavailable">无法获取当前视频信息，未加入队列</string>
     <string name="clear_queue">清空队列</string>
     <string name="clear_queue_confirmation">确定清空全部队列项吗？</string>
@@ -78,7 +79,7 @@
         <item quantity="other">已添加 %1$d 个任务到队列</item>
     </plurals>
     <string name="download_history">下载记录</string>
-    <string name="no_download_records">暂无下载记录</string>
+    <string name="no_download_records">暂无下载</string>
     <string name="file_not_found">文件不存在</string>
     <string name="vid_copied">视频 ID 已复制</string>
     <string name="delete_record">删除</string>
@@ -335,7 +336,7 @@
     <string name="theme_niix_light">NiiX 浅色</string>
     <string name="theme_niix_dark">NiiX 深色</string>
     <string name="theme_system">跟随系统</string>
-    <string name="settings_section_watched">已看视频</string>
+    <string name="settings_section_advanced">高级</string>
     <string name="settings_section_playback">播放</string>
     <string name="settings_section_comments">评论</string>
     <string name="setting_watched_dim_title">已看视频的变暗程度</string>

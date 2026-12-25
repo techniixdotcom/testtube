@@ -182,7 +182,6 @@ public final class PageScreen {
 		});
 	}
 
-	// ---- Screen state ---------------------------------------------------------------------------
 	public boolean isVisible() {
 		return !stack.isEmpty();
 	}
@@ -243,7 +242,6 @@ public final class PageScreen {
 		if (current != null) current.scroll = layoutManager.onSaveInstanceState();
 	}
 
-	// ---- Rendering ------------------------------------------------------------------------------
 	private void render(@NonNull Entry entry, boolean top) {
 		barTitle.setText(entry.header != null ? entry.header.title() : null);
 		items.setCompactRows(entry.kind == PageSource.Kind.CHANNEL);
@@ -283,7 +281,6 @@ public final class PageScreen {
 		status.show(next);
 	}
 
-	// ---- Loading --------------------------------------------------------------------------------
 	private void loadPage(@NonNull Entry entry) {
 		if (entry.pageCall != null) entry.pageCall.cancel(false);
 		String keep = entry.header != null ? entry.tab : null;
@@ -331,17 +328,24 @@ public final class PageScreen {
 		CompletableFuture<PageSource.Result> call = source.openTab(tab);
 		state.call = call;
 		state.error = false;
+		deliver(entry, tabId, state, call, false);
+		if (entry == stack.peekLast() && tabId.equals(entry.tab)) renderList(entry);
+	}
+
+	private void deliver(@NonNull Entry entry, @NonNull String tabId, @NonNull ListState state,
+	                     @NonNull CompletableFuture<PageSource.Result> call, boolean append) {
 		call.whenComplete((result, error) -> handler.post(() -> {
 			if (state.call != call) return;
 			state.call = null;
 			if (error != null || result == null) {
 				if (!call.isCancelled()) state.error = true;
+			} else if (append) {
+				state.append(result.items(), result.next());
 			} else {
 				state.replace(result.items(), result.next());
 			}
 			if (entry == stack.peekLast() && tabId.equals(entry.tab)) renderList(entry);
 		}));
-		if (entry == stack.peekLast() && tabId.equals(entry.tab)) renderList(entry);
 	}
 
 	private void loadMore() {
@@ -353,16 +357,7 @@ public final class PageScreen {
 		if (state.call != null || cursor == null || state.error || !state.loaded) return;
 		CompletableFuture<PageSource.Result> call = source.more(cursor);
 		state.call = call;
-		call.whenComplete((result, error) -> handler.post(() -> {
-			if (state.call != call) return;
-			state.call = null;
-			if (error != null || result == null) {
-				if (!call.isCancelled()) state.error = true;
-			} else {
-				state.append(result.items(), result.next());
-			}
-			if (entry == stack.peekLast() && tabId.equals(entry.tab)) renderList(entry);
-		}));
+		deliver(entry, tabId, state, call, true);
 		renderList(entry);
 	}
 
@@ -381,7 +376,6 @@ public final class PageScreen {
 		}
 	}
 
-	// ---- Tabs -----------------------------------------------------------------------------------
 	private void selectTab(@NonNull Entry entry, @NonNull String tabId) {
 		if (tabId.equals(entry.tab) || entry.header == null) return;
 		entry.tab = tabId;

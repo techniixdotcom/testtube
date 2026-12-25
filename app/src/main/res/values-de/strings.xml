@@ -8,6 +8,7 @@
     <string name="queue">Warteschlange</string>
     <string name="add_to_queue">Zur Warteschlange hinzufügen</string>
     <string name="queue_item_added">Zur Warteschlange hinzugefügt</string>
+    <string name="hint_swipe_queue">Video nach rechts wischen, um es zur Warteschlange hinzuzufügen</string>
     <string name="queue_item_unavailable">Die Infos zum aktuellen Video konnten nicht geladen werden. Es wurde nichts zur Warteschlange hinzugefügt.</string>
     <string name="clear_queue">Warteschlange leeren</string>
     <string name="clear_queue_confirmation">Alle Einträge aus der Warteschlange entfernen?</string>
@@ -79,7 +80,7 @@
         <item quantity="other">%1$d Downloads zur Warteschlange hinzugefügt</item>
     </plurals>
     <string name="download_history">Downloads</string>
-    <string name="no_download_records">Keine Downloads</string>
+    <string name="no_download_records">Noch keine Downloads</string>
     <string name="file_not_found">Datei nicht gefunden</string>
     <string name="vid_copied">Video-ID kopiert</string>
     <string name="delete_record">Löschen</string>
@@ -325,7 +326,7 @@
     <string name="theme_niix_light">NiiX Hell</string>
     <string name="theme_niix_dark">NiiX Dunkel</string>
     <string name="theme_system">Systemstandard</string>
-    <string name="settings_section_watched">Gesehene Videos</string>
+    <string name="settings_section_advanced">Erweitert</string>
     <string name="settings_section_playback">Wiedergabe</string>
     <string name="settings_section_comments">Kommentare</string>
     <string name="setting_watched_dim_title">Abdunklung gesehener Videos</string>

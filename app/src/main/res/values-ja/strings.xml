@@ -61,7 +61,7 @@
         <item quantity="other">%1$d 個のタスクをキューに追加しました</item>
     </plurals>
     <string name="download_history">ダウンロード履歴</string>
-    <string name="no_download_records">ダウンロード履歴はありません</string>
+    <string name="no_download_records">ダウンロードはまだありません</string>
     <string name="file_not_found">ファイルが見つかりません</string>
     <string name="vid_copied">動画 ID をコピーしました</string>
     <string name="delete_record">削除</string>
@@ -79,6 +79,7 @@
     <string name="queue">キュー</string>
     <string name="add_to_queue">キューに追加</string>
     <string name="queue_item_added">キューに追加しました</string>
+    <string name="hint_swipe_queue">動画を右にスワイプするとキューに追加できます</string>
     <string name="queue_item_unavailable">現在の動画情報を取得できませんでした。キュー項目は追加されませんでした。</string>
     <string name="clear_queue">キューを消去</string>
     <string name="clear_queue_confirmation">キュー内の項目をすべて消去しますか？</string>
@@ -335,7 +336,7 @@
     <string name="theme_niix_light">NiiX ライト</string>
     <string name="theme_niix_dark">NiiX ダーク</string>
     <string name="theme_system">システムに従う</string>
-    <string name="settings_section_watched">視聴済みの動画</string>
+    <string name="settings_section_advanced">詳細設定</string>
     <string name="settings_section_playback">再生</string>
     <string name="settings_section_comments">コメント</string>
     <string name="setting_watched_dim_title">視聴済みの動画の暗さ</string>

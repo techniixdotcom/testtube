@@ -8,6 +8,7 @@
     <string name="queue">Sıra</string>
     <string name="add_to_queue">Sıraya ekle</string>
     <string name="queue_item_added">Sıraya eklendi</string>
+    <string name="hint_swipe_queue">Sıraya eklemek için videoyu sağa kaydırın</string>
     <string name="queue_item_unavailable">Videonun bilgilerine ulaşılamadı. Sıraya eklenmedi.</string>
     <string name="clear_queue">Sırayı temizle</string>
     <string name="clear_queue_confirmation">Sıradaki her şeyi silelim mi?</string>
@@ -345,7 +346,7 @@
     <string name="theme_niix_light">NiiX Açık</string>
     <string name="theme_niix_dark">NiiX Koyu</string>
     <string name="theme_system">Sistem varsayılanı</string>
-    <string name="settings_section_watched">İzlenen videolar</string>
+    <string name="settings_section_advanced">Gelişmiş</string>
     <string name="settings_section_playback">Oynatma</string>
     <string name="settings_section_comments">Yorumlar</string>
     <string name="setting_watched_dim_title">İzlenen videoların koyuluğu</string>

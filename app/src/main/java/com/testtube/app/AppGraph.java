@@ -57,6 +57,7 @@ import com.testtube.app.player.common.DecoderSupport;
 import com.testtube.app.player.common.PlayerPreferences;
 import com.testtube.app.player.engine.VideoCacheEvictor;
 import com.testtube.app.player.engine.datasource.StreamHttp;
+import com.testtube.app.player.engine.datasource.StreamUrls;
 import com.testtube.app.player.queue.QueueRepository;
 import com.testtube.app.player.sponsor.SponsorBlockManager;
 import com.testtube.app.util.Json;
@@ -153,7 +154,6 @@ public final class AppGraph {
 		this.context = context.getApplicationContext();
 	}
 
-	// ---- Core services --------------------------------------------------------------------------
 	@NonNull
 	public static AppGraph of(@NonNull Context context) {
 		return ((App) context.getApplicationContext()).graph();
@@ -241,7 +241,6 @@ public final class AppGraph {
 		return simpleCache;
 	}
 
-	// ---- Cache budget ---------------------------------------------------------------------------
 	private void checkCacheBudget(boolean now) {
 		long time = SystemClock.elapsedRealtime();
 		if (!now && time - lastBudgetCheck.get() < BUDGET_CHECK_MS) return;
@@ -294,7 +293,6 @@ public final class AppGraph {
 		evictor.setMaxBytes(cache, CacheBudget.videoBytes(size.totalBytes, unmanaged, video, dir.getUsableSpace()));
 	}
 
-	// ---- Screen tracking ------------------------------------------------------------------------
 	@NonNull
 	Application.ActivityLifecycleCallbacks screenTracker() {
 		return new Application.ActivityLifecycleCallbacks() {
@@ -331,7 +329,6 @@ public final class AppGraph {
 		};
 	}
 
-	// ---- Cache usage and cleanup ----------------------------------------------------------------
 	public record CacheUsage(long total, long video, long pictures) {
 		public long other() {
 			return Math.max(0L, total - video - pictures);
@@ -632,7 +629,6 @@ public final class AppGraph {
 		checkCacheBudget(true);
 	}
 
-	// ---- History and downloads ------------------------------------------------------------------
 	@NonNull
 	private FeedClient.Taste historyTaste() {
 		List<WatchHistory.Entry> entries = new ArrayList<>(watchHistory().entries());
@@ -671,7 +667,6 @@ public final class AppGraph {
 		return downloader;
 	}
 
-	// ---- Extraction -----------------------------------------------------------------------------
 	@NonNull
 	public synchronized PoTokenBridge poTokenBridge() {
 		if (poTokenBridge == null) poTokenBridge = new PoTokenBridge();
@@ -783,6 +778,7 @@ public final class AppGraph {
 		if (youtubeExtractor == null) {
 			youtubeExtractor = new YoutubeExtractor(extractorDownloader(), poTokenProvider(), nativeAuth(),
 							infoCache(), executor(), gson(), contentFilters());
+			StreamUrls.setSource(youtubeExtractor::freshStreamUrls);
 			NativeJavaScript.setCacheDir(new File(context.getNoBackupFilesDir(), "quickjs").getAbsolutePath());
 			YoutubeJavaScriptPlayerManager.setPersistentCache(new PlayerFunctionStore(context));
 			String version = mmkv().decodeString(KEY_CLIENT_VERSION, null);
@@ -804,7 +800,6 @@ public final class AppGraph {
 		}
 	}
 
-	// ---- Player and filters ---------------------------------------------------------------------
 	@NonNull
 	public synchronized PlayerStateStore playerStateStore() {
 		if (playerStateStore == null) playerStateStore = new PlayerStateStore();

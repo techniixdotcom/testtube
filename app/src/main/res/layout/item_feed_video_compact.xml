@@ -9,7 +9,9 @@
     android:paddingStart="12dp">
     <FrameLayout
         android:layout_width="160dp"
-        android:layout_height="90dp">
+        android:layout_height="90dp"
+        android:background="@drawable/bg_thumbnail_clip"
+        android:clipToOutline="true">
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/feed_thumbnail"
             android:layout_width="match_parent"
@@ -29,8 +31,18 @@
             android:paddingHorizontal="4dp"
             android:paddingVertical="1dp"
             android:textColor="@android:color/white"
-            android:textSize="11sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/feed_progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:max="1000"
+            android:visibility="gone"
+            app:indicatorColor="?attr/ttBrand"
+            app:trackColor="@color/scrubber_unplayed"
+            app:trackThickness="3dp" />
     </FrameLayout>
 
     <ImageView
@@ -54,7 +66,7 @@
             android:maxLines="3"
             android:textColor="?attr/colorOnSurface"
             android:textSize="14sp"
-            android:textStyle="bold" />
+            android:fontFamily="@font/jetbrains_mono_medium" />
         <TextView
             android:id="@+id/feed_meta"
             android:layout_width="match_parent"

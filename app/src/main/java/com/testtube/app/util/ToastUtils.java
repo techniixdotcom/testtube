@@ -25,17 +25,7 @@ public final class ToastUtils {
 	}
 
 	public static long show(@NonNull Context context, @StringRes int resId, int duration) {
-		Context appContext = getAppContext(context);
-		long id = next();
-		runOnMain(() -> {
-			synchronized (TOAST_LOCK) {
-				cancelLocked();
-				toastId = id;
-				toast = Toast.makeText(appContext, resId, duration);
-				toast.show();
-			}
-		});
-		return id;
+		return show(context, getAppContext(context).getText(resId), duration);
 	}
 
 	public static long show(@NonNull Context context, @Nullable CharSequence text) {

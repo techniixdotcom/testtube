@@ -12,9 +12,11 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.testtube.app.R;
 import com.testtube.app.extractor.Originals;
 import com.testtube.app.player.queue.QueueItem;
+import com.testtube.app.ui.ThumbnailMarks;
 import com.testtube.app.util.ImageUtils;
 
 import java.util.ArrayList;
@@ -124,6 +126,10 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 		@NonNull
 		private final ImageView thumbnailView;
 		@NonNull
+		private final TextView lengthView;
+		@NonNull
+		private final LinearProgressIndicator progressView;
+		@NonNull
 		private final TextView titleView;
 		@NonNull
 		private final TextView authorView;
@@ -135,6 +141,8 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 		ViewHolder(@NonNull View itemView) {
 			super(itemView);
 			thumbnailView = itemView.findViewById(R.id.queue_item_thumbnail);
+			lengthView = itemView.findViewById(R.id.queue_item_length);
+			progressView = itemView.findViewById(R.id.queue_item_progress);
 			titleView = itemView.findViewById(R.id.queue_item_title);
 			authorView = itemView.findViewById(R.id.queue_item_author);
 			playingBadgeView = itemView.findViewById(R.id.queue_item_playing_badge);
@@ -152,6 +160,8 @@ public final class QueueAdapter extends RecyclerView.Adapter<QueueAdapter.ViewHo
 							? itemView.getContext().getString(R.string.queue_unknown_author)
 							: author);
 			ImageUtils.loadThumb(thumbnailView, item.getThumbnailUrl());
+			ThumbnailMarks.length(lengthView, item.getVideoId());
+			ThumbnailMarks.progress(progressView, item.getVideoId());
 			boolean playing = isPlaying(item, playingId);
 			itemView.setActivated(playing);
 			itemView.setAlpha(1.0f);

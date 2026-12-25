@@ -88,6 +88,7 @@ import com.testtube.app.ui.widget.BlurTarget;
 import com.testtube.app.ui.widget.GlassBackground;
 import com.testtube.app.util.CrashLog;
 import com.testtube.app.util.DeviceUtils;
+import com.testtube.app.util.Diagnostics;
 import com.testtube.app.util.PermissionUtils;
 import com.testtube.app.util.StoragePermissionRequest;
 import com.testtube.app.util.ToastUtils;
@@ -185,7 +186,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	private final Runnable filtersChanged = this::onContentFiltersChanged;
 	private boolean recreatingForTheme;
 
-	// ---- Settings changes -----------------------------------------------------------------------
 	private void onSettingsSaved() {
 		if (isFinishing() || isDestroyed()) return;
 		player.updateFloatingPlayer();
@@ -208,12 +208,12 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (shortsScreen != null) shortsScreen.onFiltersChanged();
 	}
 
-	// ---- Startup --------------------------------------------------------------------------------
 	@Override
 	protected void onCreate(@Nullable Bundle savedInstanceState) {
 		EdgeToEdge.enable(this);
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.activity_main);
+		Diagnostics.attach(this);
 		AppGraph app = AppGraph.of(this);
 		ActivityGraph graph = new ActivityGraph(this, app);
 		tabManager = graph.tabManager;
@@ -466,7 +466,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		mainView.post(this::bootstrap);
 	}
 
-	// ---- Following channels ---------------------------------------------------------------------
 	private void setSubscriptionsAccount(boolean enabled) {
 		MMKV.defaultMMKV().encode(KEY_SUBS_ACCOUNT, enabled);
 	}
@@ -525,7 +524,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (pageScreen != null) pageScreen.onFollowChanged();
 	}
 
-	// ---- Import and export ----------------------------------------------------------------------
 	private final ActivityResultLauncher<String> exportPicker =
 					registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"), uri -> {
 						if (uri == null) return;
@@ -606,7 +604,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		});
 	}
 
-	// ---- Bootstrap and navigation ---------------------------------------------------------------
 	private void bootstrap() {
 		if (bootstrapped) return;
 		bootstrapped = true;
@@ -785,7 +782,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		libraryScreen.renderQueue(state.items(), state.videoId());
 	}
 
-	// ---- Layout ---------------------------------------------------------------------------------
 	private void setupGlassBars(@NonNull View root) {
 		View miniBar = findViewById(R.id.mini_bar);
 		if (miniBar == null || bottomNav == null) return;
@@ -865,7 +861,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		if (shortsScreen != null) shortsScreen.setActive(shortsOnScreen && started && !revealBehind);
 	}
 
-	// ---- Intents and links ----------------------------------------------------------------------
 	private void openVideo(@NonNull String url) {
 		tabManager.openTab(url, Constant.PAGE_WATCH);
 	}
@@ -981,7 +976,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 	};
 
-	// ---- Queue sheet ----------------------------------------------------------------------------
 	private void showQueueBottomSheet() {
 		if (DeviceUtils.isInPictureInPictureMode(this)) return;
 		BottomSheetDialog dialog = new BottomSheetDialog(this);
@@ -1236,7 +1230,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 	}
 
-	// ---- Back handling --------------------------------------------------------------------------
 	public void handleAppBack() {
 		if (loginController != null && loginController.isShowing()) {
 			loginController.handleBack();
@@ -1285,7 +1278,6 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		}
 	}
 
-	// ---- Lifecycle ------------------------------------------------------------------------------
 	@Override
 	public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, @NonNull Configuration newConfig) {
 		super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);

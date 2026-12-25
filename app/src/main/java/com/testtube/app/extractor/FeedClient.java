@@ -146,7 +146,6 @@ public final class FeedClient {
 		return auth.wasSignedIn();
 	}
 
-	// ---- Browse feeds ---------------------------------------------------------------------------
 	@NonNull
 	public Call browse(@NonNull Feed feed, @Nullable String continuation) {
 		return run(signedIn -> {
@@ -310,7 +309,6 @@ public final class FeedClient {
 	public record Taste(@NonNull List<String> videoIds, @NonNull List<String> titles) {
 	}
 
-	// ---- Discover -------------------------------------------------------------------------------
 	public void setTaste(@NonNull Supplier<Taste> taste) {
 		this.taste = taste;
 	}
@@ -433,7 +431,6 @@ public final class FeedClient {
 		return out;
 	}
 
-	// ---- Subscriptions --------------------------------------------------------------------------
 	@NonNull
 	public Call localSubscriptions(@NonNull List<LocalSubscriptions.Channel> channels,
 	                               @Nullable Object continuation, boolean force,
@@ -448,7 +445,6 @@ public final class FeedClient {
 		return tasks.submit(false, () -> ChannelFeeds.lookup(input));
 	}
 
-	// ---- Related videos -------------------------------------------------------------------------
 	@NonNull
 	public Call related(@NonNull String videoId) {
 		return run(signedIn -> relatedPage(videoId, null, signedIn));
@@ -554,7 +550,6 @@ public final class FeedClient {
 		return out;
 	}
 
-	// ---- Search and shorts ----------------------------------------------------------------------
 	@NonNull
 	public Call shorts(@Nullable Object continuation) {
 		return run(signedIn -> ShortsFeed.page(continuation, currentTaste(), generalQueries.get(), signedIn));
@@ -611,7 +606,6 @@ public final class FeedClient {
 		return new FeedPage(items, null, signedIn);
 	}
 
-	// ---- Requests -------------------------------------------------------------------------------
 	@NonNull
 	private Call run(@NonNull Load load) {
 		Call call = new Call();
@@ -638,7 +632,6 @@ public final class FeedClient {
 		return call;
 	}
 
-	// ---- Item helpers ---------------------------------------------------------------------------
 	@Nullable
 	static FeedItem convert(@NonNull InfoItem item) {
 		return convert(item, AppSettings.showShorts());
