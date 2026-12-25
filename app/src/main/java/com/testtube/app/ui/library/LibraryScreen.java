@@ -49,6 +49,8 @@ public final class LibraryScreen {
 
 		void moveQueue(@NonNull List<QueueItem> order);
 
+		void enqueue(@NonNull List<QueueItem> items);
+
 		void clearQueue();
 	}
 
@@ -111,7 +113,17 @@ public final class LibraryScreen {
 		ViewUtils.sizeCompoundDrawables(root.findViewById(R.id.history_empty), DownloadsList.EMPTY_ICON_DP);
 
 		history = new LocalHistoryController(pages[Page.HISTORY.ordinal()], watchHistory,
-						videoId -> host.openVideo(Constant.HOME_URL + "/watch?v=" + videoId), this::updateAction);
+						new LocalHistoryController.Listener() {
+							@Override
+							public void onPlay(@NonNull String videoId) {
+								host.openVideo(Constant.HOME_URL + "/watch?v=" + videoId);
+							}
+
+							@Override
+							public void onEnqueue(@NonNull QueueItem item) {
+								host.enqueue(List.of(item));
+							}
+						}, this::updateAction);
 		playlists = new PlaylistsPage(pages[Page.PLAYLISTS.ordinal()], new PlaylistsPage.Actions() {
 			@Override
 			public void play(@NonNull String url, boolean shuffle) {
@@ -121,6 +133,11 @@ public final class LibraryScreen {
 			@Override
 			public boolean isWatched(@NonNull String videoId) {
 				return host.isWatched(videoId);
+			}
+
+			@Override
+			public void enqueue(@NonNull List<QueueItem> items) {
+				host.enqueue(items);
 			}
 
 			@Override

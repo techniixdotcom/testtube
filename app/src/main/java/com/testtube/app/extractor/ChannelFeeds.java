@@ -260,7 +260,7 @@ final class ChannelFeeds {
 			Originals.get().remember(video.id(), video.title(), video.author());
 			items.add(new FeedItem(FeedItem.Kind.VIDEO, watchUrl(video.id()), video.id(), video.title(),
 							video.author(), mobile("https://www.youtube.com/channel/" + video.channelId()),
-							FeedItem.thumbnailFor(video.id()), -1, video.views(),
+							FeedItem.thumbnailFor(video.id()), VideoLengths.get().find(video.id()), video.views(),
 							video.dateText() != null ? video.dateText()
 											: DateUtils.getRelativeTimeSpanString(video.time(), now, DateUtils.MINUTE_IN_MILLIS,
 											DateUtils.FORMAT_ABBREV_RELATIVE).toString(), false, video.shortForm(), null));
@@ -339,6 +339,7 @@ final class ChannelFeeds {
 			if (!(item instanceof StreamInfoItem stream) || stream.isShortFormContent()) continue;
 			String id = YoutubeExtractor.getVideoId(stream.getUrl());
 			if (id == null) continue;
+			VideoLengths.get().remember(id, stream.getDuration());
 			videos.add(new RssVideo(id, stream.getName(), name, channelId, stream.getViewCount(), timeOf(stream), false,
 							stream.getTextualUploadDate()));
 		}
@@ -367,6 +368,7 @@ final class ChannelFeeds {
 				if (!(item instanceof StreamInfoItem stream) || stream.isShortFormContent()) continue;
 				String id = YoutubeExtractor.getVideoId(stream.getUrl());
 				if (id == null) continue;
+				VideoLengths.get().remember(id, stream.getDuration());
 				out.add(new RssVideo(id, stream.getName(), info.getName(), channel.id(), stream.getViewCount(),
 								timeOf(stream), false, stream.getTextualUploadDate()));
 				if (out.size() >= 10) break;

@@ -365,6 +365,7 @@
     <string name="failure_slow_down">YouTube bu ağdan yavaşlamasını ya da bot olmadığını doğrulamasını istiyor. TestTube bekledi ve yeni bir ziyaretçi olarak baştan başladı. Devam ederse birkaç dakika sonra tekrar deneyin ya da Wi-Fi ile mobil veri arasında geçiş yapın.</string>
     <string name="failure_slow_down_feed">YouTube kısa bir ara istiyor. Birazdan tekrar denemek için aşağı çekin.</string>
     <string name="failure_offline">Çevrimdışısınız. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="failure_offline_waiting">Çevrimdışısınız. Bağlantı geri geldiğinde video devam eder.</string>
     <string name="failure_offline_feed">Çevrimdışısınız. Tekrar denemek için aşağı çekin.</string>
     <string name="failure_timeout">YouTube\'un yanıtı çok uzun sürdü. Tekrar deneyin.</string>
     <string name="failure_timeout_feed">YouTube\'un yanıtı çok uzun sürdü. Tekrar denemek için aşağı çekin.</string>

@@ -72,6 +72,19 @@ public final class QueueRepository {
 		notifyListeners();
 	}
 
+	public void addAll(@NonNull List<QueueItem> added) {
+		if (added.isEmpty()) return;
+		synchronized (this) {
+			List<QueueItem> items = readItems();
+			for (QueueItem item : added) {
+				items.removeIf(it -> sameVideo(it, item));
+				items.add(item);
+			}
+			writeItems(items);
+		}
+		notifyListeners();
+	}
+
 	public boolean addNext(@NonNull QueueItem item, @Nullable String playingVideoId) {
 		String videoId = item.getVideoId();
 		if (videoId == null || videoId.equals(playingVideoId)) return false;

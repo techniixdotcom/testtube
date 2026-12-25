@@ -43,6 +43,7 @@ import com.testtube.app.extractor.Originals;
 import com.testtube.app.extractor.PageSource;
 import com.testtube.app.extractor.PlayerFunctionStore;
 import com.testtube.app.extractor.PlaylistSource;
+import com.testtube.app.extractor.VideoLengths;
 import com.testtube.app.extractor.YoutubeExtractor;
 import com.testtube.app.extractor.potoken.PoTokenBridge;
 import com.testtube.app.extractor.potoken.PoTokenCoordinator;
@@ -739,6 +740,7 @@ public final class AppGraph {
 			feedClient.setGeneralQueries(() -> Arrays.asList(context.getResources().getStringArray(R.array.discover_queries)));
 			AvatarCache.get().setLoader(feedClient::channelAvatar);
 			Originals.get().setLoader(feedClient::originals);
+			VideoLengths.get().setSource(feedClient::channelLengths);
 		}
 		return feedClient;
 	}

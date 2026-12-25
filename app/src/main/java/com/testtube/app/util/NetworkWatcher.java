@@ -29,8 +29,13 @@ public final class NetworkWatcher {
 	private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
 	private volatile boolean mobile;
 	private volatile boolean pendingMobile;
+	private volatile boolean online = true;
+	@Nullable
+	private volatile Runnable onceOnline;
 	@NonNull
 	private final Runnable settle = this::settle;
+	@NonNull
+	private final Runnable backOnline = this::backOnline;
 
 	public NetworkWatcher(@NonNull Context context) {
 		ConnectivityManager connectivity = context.getSystemService(ConnectivityManager.class);
@@ -38,12 +43,27 @@ public final class NetworkWatcher {
 		try {
 			mobile = isMobile(connectivity.getNetworkCapabilities(connectivity.getActiveNetwork()));
 			pendingMobile = mobile;
+			boolean connected = connectivity.getActiveNetwork() != null;
 			connectivity.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+				@Override
+				public void onAvailable(@NonNull Network network) {
+					online = true;
+					main.removeCallbacks(backOnline);
+					main.postDelayed(backOnline, SETTLE_MS);
+				}
+
+				@Override
+				public void onLost(@NonNull Network network) {
+					online = false;
+					main.removeCallbacks(backOnline);
+				}
+
 				@Override
 				public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities capabilities) {
 					update(isMobile(capabilities));
 				}
 			}, main);
+			online = connected;
 		} catch (RuntimeException e) {
 			Log.w(TAG, "network changes won't be noticed", e);
 		}
@@ -51,6 +71,15 @@ public final class NetworkWatcher {
 
 	public boolean isMobile() {
 		return mobile;
+	}
+
+	public boolean isOnline() {
+		return online;
+	}
+
+	@MainThread
+	public void whenOnline(@Nullable Runnable task) {
+		onceOnline = task;
 	}
 
 	public void addListener(@NonNull Listener listener) {
@@ -65,6 +94,12 @@ public final class NetworkWatcher {
 		pendingMobile = nowMobile;
 		main.removeCallbacks(settle);
 		main.postDelayed(settle, SETTLE_MS);
+	}
+
+	private void backOnline() {
+		Runnable task = onceOnline;
+		onceOnline = null;
+		if (task != null) task.run();
 	}
 
 	private void settle() {

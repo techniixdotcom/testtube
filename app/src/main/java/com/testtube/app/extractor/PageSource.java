@@ -243,6 +243,7 @@ public final class PageSource {
 	}
 
 	static boolean isUnavailable(@NonNull StreamInfoItem stream) {
+		if (stream.isShortFormContent()) return false;
 		StreamType type = stream.getStreamType();
 		boolean live = type == StreamType.LIVE_STREAM || type == StreamType.AUDIO_LIVE_STREAM;
 		return stream.getDuration() <= 0 && !live && stream.getViewCount() < 0

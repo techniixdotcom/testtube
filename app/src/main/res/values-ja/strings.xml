@@ -355,6 +355,7 @@
     <string name="failure_slow_down">YouTube がこのネットワークに、リクエストを減らすか bot でないことの確認を求めています。TestTube は少し待ってから新しい訪問者としてやり直しました。続く場合は、数分後にもう一度試すか、Wi-Fi とモバイルデータを切り替えてください。</string>
     <string name="failure_slow_down_feed">YouTube が少し待つよう求めています。少ししてから下に引いて再試行してください。</string>
     <string name="failure_offline">オフラインです。接続を確認してもう一度お試しください。</string>
+    <string name="failure_offline_waiting">オフラインです。接続が戻ると動画を再開します。</string>
     <string name="failure_offline_feed">オフラインです。下に引いて再試行してください。</string>
     <string name="failure_timeout">YouTube の応答に時間がかかりすぎました。もう一度お試しください。</string>
     <string name="failure_timeout_feed">YouTube の応答に時間がかかりすぎました。下に引いて再試行してください。</string>

@@ -741,6 +741,17 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			}
 
 			@Override
+			public void enqueue(@NonNull List<QueueItem> items) {
+				if (items.isEmpty()) return;
+				queueRepository.addAll(items);
+				if (player != null) player.refreshQueueNav();
+				String added = items.size() == 1 ? getString(R.string.queue_item_added)
+								: getResources().getQuantityString(R.plurals.playlist_download_batch_added,
+								items.size(), items.size());
+				ToastUtils.show(MainActivity.this, added);
+			}
+
+			@Override
 			public void importPlaylists() {
 				playlistImportPicker.launch(new String[]{"*/*"});
 			}

@@ -1,9 +1,11 @@
 package com.testtube.app.ui.queue;
 
+import android.graphics.Canvas;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -17,12 +19,42 @@ public final class QueueTouch extends ItemTouchHelper.SimpleCallback {
 	private final MoveCallback moveCallback;
 	@NonNull
 	private final DragStateCallback dragStateCallback;
+	@Nullable
+	private final QueueSwipe swipe;
 
 	public QueueTouch(@NonNull MoveCallback moveCallback,
 	                  @NonNull DragStateCallback dragStateCallback) {
+		this(moveCallback, dragStateCallback, null);
+	}
+
+	public QueueTouch(@NonNull MoveCallback moveCallback,
+	                  @NonNull DragStateCallback dragStateCallback,
+	                  @Nullable QueueSwipe swipe) {
 		super(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
 		this.moveCallback = moveCallback;
 		this.dragStateCallback = dragStateCallback;
+		this.swipe = swipe;
+	}
+
+	@Override
+	public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+		return swipe != null ? swipe.getSwipeDirs(recyclerView, viewHolder) : 0;
+	}
+
+	@Override
+	public float getSwipeThreshold(@NonNull RecyclerView.ViewHolder viewHolder) {
+		return swipe != null ? swipe.getSwipeThreshold(viewHolder) : super.getSwipeThreshold(viewHolder);
+	}
+
+	@Override
+	public void onChildDraw(@NonNull Canvas canvas, @NonNull RecyclerView recyclerView,
+	                        @NonNull RecyclerView.ViewHolder viewHolder, float dX, float dY,
+	                        int actionState, boolean isCurrentlyActive) {
+		if (swipe != null && actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
+			swipe.onChildDraw(canvas, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
+		} else {
+			super.onChildDraw(canvas, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
+		}
 	}
 
 	@Override
@@ -75,6 +107,7 @@ public final class QueueTouch extends ItemTouchHelper.SimpleCallback {
 
 	@Override
 	public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+		if (swipe != null) swipe.onSwiped(viewHolder, direction);
 	}
 
 	private void animateDraggedState(@NonNull View itemView) {

@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-val appVersionName = "v3.1.5"
-val appVersionCode = 30105
+val appVersionName = "v3.1.6"
+val appVersionCode = 30106
 val apkBaseName = "testtube" + appVersionName.removePrefix("v")
 val appMinSdk = 26
 val shippedAbis = listOf("armeabi-v7a", "arm64-v8a")

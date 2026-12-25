@@ -355,6 +355,7 @@
     <string name="failure_slow_down">YouTube에서 이 네트워크에 요청을 줄이거나 봇이 아님을 확인해 달라고 합니다. TestTube가 잠시 기다린 뒤 새 방문자로 다시 시작했습니다. 계속되면 몇 분 후 다시 시도하거나 Wi-Fi와 모바일 데이터를 바꿔 보세요.</string>
     <string name="failure_slow_down_feed">YouTube에서 잠시 쉬어 달라고 합니다. 잠시 후 아래로 당겨 다시 시도하세요.</string>
     <string name="failure_offline">오프라인 상태입니다. 연결을 확인한 후 다시 시도하세요.</string>
+    <string name="failure_offline_waiting">오프라인 상태입니다. 연결이 복구되면 동영상이 계속 재생됩니다.</string>
     <string name="failure_offline_feed">오프라인 상태입니다. 아래로 당겨 다시 시도하세요.</string>
     <string name="failure_timeout">YouTube 응답이 너무 오래 걸렸습니다. 다시 시도하세요.</string>
     <string name="failure_timeout_feed">YouTube 응답이 너무 오래 걸렸습니다. 아래로 당겨 다시 시도하세요.</string>

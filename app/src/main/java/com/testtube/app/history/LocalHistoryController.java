@@ -9,12 +9,17 @@ import android.widget.PopupMenu;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.imageview.ShapeableImageView;
+import com.testtube.app.Constant;
 import com.testtube.app.R;
+import com.testtube.app.player.queue.QueueItem;
 import com.testtube.app.ui.Dialogs;
+import com.testtube.app.ui.queue.QueueSwipe;
 import com.testtube.app.util.ImageUtils;
 
 import java.time.Instant;
@@ -29,6 +34,8 @@ public final class LocalHistoryController {
 
 	public interface Listener {
 		void onPlay(@NonNull String videoId);
+
+		void onEnqueue(@NonNull QueueItem item);
 	}
 
 	@NonNull
@@ -55,6 +62,19 @@ public final class LocalHistoryController {
 		this.list = root.findViewById(R.id.history_list);
 		list.setLayoutManager(new LinearLayoutManager(root.getContext()));
 		list.setAdapter(adapter);
+		new ItemTouchHelper(new QueueSwipe(root.getContext(), new QueueSwipe.Actions() {
+			@Override
+			public boolean canAdd(@NonNull RecyclerView.ViewHolder holder) {
+				return holder instanceof VideoHolder video && video.entry != null;
+			}
+
+			@Override
+			public void add(@NonNull RecyclerView.ViewHolder holder) {
+				if (holder instanceof VideoHolder video && video.entry != null) {
+					listener.onEnqueue(queueItem(video.entry));
+				}
+			}
+		})).attachToRecyclerView(list);
 	}
 
 	public boolean isEmpty() {
@@ -92,6 +112,19 @@ public final class LocalHistoryController {
 		empty.setVisibility(none ? View.VISIBLE : View.GONE);
 		list.setVisibility(none ? View.GONE : View.VISIBLE);
 		onChanged.run();
+	}
+
+	@NonNull
+	private static String thumbnailOf(@NonNull WatchHistory.Entry entry) {
+		return entry.thumbnailUrl() != null ? entry.thumbnailUrl()
+						: "https://i.ytimg.com/vi/" + entry.videoId() + "/mqdefault.jpg";
+	}
+
+	@NonNull
+	private static QueueItem queueItem(@NonNull WatchHistory.Entry entry) {
+		String title = entry.title() != null && !entry.title().isBlank() ? entry.title() : entry.videoId();
+		return new QueueItem(entry.videoId(), Constant.HOME_URL + "/watch?v=" + entry.videoId(), title,
+						entry.author(), thumbnailOf(entry));
 	}
 
 	@NonNull
@@ -156,6 +189,8 @@ public final class LocalHistoryController {
 		private final TextView when;
 		@NonNull
 		private final ImageButton more;
+		@Nullable
+		private WatchHistory.Entry entry;
 
 		VideoHolder(@NonNull View itemView) {
 			super(itemView);
@@ -167,13 +202,13 @@ public final class LocalHistoryController {
 		}
 
 		void bind(@NonNull WatchHistory.Entry entry) {
+			this.entry = entry;
 			title.setText(entry.title() != null ? entry.title() : entry.videoId());
 			author.setText(entry.author());
 			author.setVisibility(entry.author() != null ? View.VISIBLE : View.GONE);
 			when.setText(DateUtils.getRelativeTimeSpanString(entry.watchedAt(),
 							System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
-			ImageUtils.loadThumb(thumbnail, entry.thumbnailUrl() != null ? entry.thumbnailUrl()
-							: "https://i.ytimg.com/vi/" + entry.videoId() + "/mqdefault.jpg");
+			ImageUtils.loadThumb(thumbnail, thumbnailOf(entry));
 			itemView.setOnClickListener(v -> listener.onPlay(entry.videoId()));
 			more.setOnClickListener(v -> {
 				PopupMenu menu = new PopupMenu(v.getContext(), v);

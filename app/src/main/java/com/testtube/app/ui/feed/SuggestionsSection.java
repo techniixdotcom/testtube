@@ -18,6 +18,7 @@ import com.testtube.app.extractor.VideoDetails;
 import com.testtube.app.extractor.YoutubeExtractor;
 import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.nav.TabManager;
+import com.testtube.app.ui.queue.QueueSwipe;
 
 import java.util.ArrayList;
 import java.util.HashSet;

@@ -21,6 +21,7 @@ import com.testtube.app.R;
 import com.testtube.app.extractor.AvatarCache;
 import com.testtube.app.extractor.FeedItem;
 import com.testtube.app.extractor.Originals;
+import com.testtube.app.extractor.VideoLengths;
 import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.StringUtils;
@@ -119,6 +120,8 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 	@NonNull
 	private final Originals.Listener originalsListener = this::onOriginalKnown;
 	@NonNull
+	private final VideoLengths lengths = VideoLengths.get();
+	@NonNull
 	private List<FeedItem> items = new ArrayList<>();
 	private boolean showAvatars;
 	private boolean compactRows;
@@ -203,6 +206,7 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		if (attached++ == 0) {
 			avatars.addListener(avatarListener);
 			originals.addListener(originalsListener);
+			lengths.addListener(originalsListener);
 		}
 	}
 
@@ -213,6 +217,7 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 			attached = 0;
 			avatars.removeListener(avatarListener);
 			originals.removeListener(originalsListener);
+			lengths.removeListener(originalsListener);
 		}
 	}
 
@@ -321,13 +326,15 @@ final class FeedAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 		}
 		if (!item.live() && item.published() != null) meta.add(item.published());
 		holder.meta.setText(String.join(StringUtils.META_SEPARATOR, meta));
+		long length = item.durationSeconds() > 0 || item.live() ? item.durationSeconds() : lengths.find(item.videoId());
+		if (length <= 0 && !item.live() && !item.shortForm()) lengths.request(item.videoId(), item.authorUrl());
 		if (item.live()) {
 			holder.duration.setVisibility(View.VISIBLE);
 			holder.duration.setText(R.string.feed_live);
 			holder.duration.setBackgroundResource(R.drawable.bg_live_badge);
-		} else if (item.durationSeconds() > 0) {
+		} else if (length > 0) {
 			holder.duration.setVisibility(View.VISIBLE);
-			holder.duration.setText(DateUtils.formatElapsedTime(item.durationSeconds()));
+			holder.duration.setText(DateUtils.formatElapsedTime(length));
 			holder.duration.setBackgroundResource(R.drawable.bg_duration_badge);
 		} else if (item.shortForm()) {
 			holder.duration.setVisibility(View.VISIBLE);

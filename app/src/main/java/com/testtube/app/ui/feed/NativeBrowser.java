@@ -25,6 +25,7 @@ import com.testtube.app.AppSettings;
 import com.testtube.app.R;
 import com.testtube.app.util.ViewUtils;
 import com.testtube.app.ui.Dialogs;
+import com.testtube.app.ui.queue.QueueSwipe;
 import com.testtube.app.extractor.FeedCache;
 import com.testtube.app.extractor.FeedClient;
 import com.testtube.app.extractor.FeedItem;

@@ -373,6 +373,7 @@
     <string name="failure_slow_down">YouTube pide a esta red que vaya más despacio o que confirme que no es un bot. TestTube esperó y empezó de nuevo como un visitante nuevo. Si sigue pasando, vuelve a intentarlo en unos minutos o cambia entre Wi-Fi y datos móviles.</string>
     <string name="failure_slow_down_feed">YouTube pide una breve pausa. Desliza hacia abajo para reintentar en un momento.</string>
     <string name="failure_offline">Estás sin conexión. Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="failure_offline_waiting">Estás sin conexión. El vídeo continuará cuando vuelva la conexión.</string>
     <string name="failure_offline_feed">Estás sin conexión. Desliza hacia abajo para reintentar.</string>
     <string name="failure_timeout">YouTube tardó demasiado en responder. Vuelve a intentarlo.</string>
     <string name="failure_timeout_feed">YouTube tardó demasiado en responder. Desliza hacia abajo para reintentar.</string>

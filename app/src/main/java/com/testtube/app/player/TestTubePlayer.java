@@ -539,6 +539,21 @@ public class TestTubePlayer {
 
 	private void showFailure(@NonNull Throwable error, @Nullable String videoId) {
 		Failure failure = Failure.report(error);
+		if (videoId != null && Objects.equals(queuedId, videoId)) {
+			NetworkWatcher watcher = network;
+			if (watcher != null && !watcher.isOnline()) {
+				ToastUtils.show(activity, R.string.failure_offline_waiting);
+				watcher.whenOnline(() -> {
+					if (Objects.equals(queuedId, videoId)) playAgain(videoId);
+				});
+				return;
+			}
+			if (failure != Failure.OFFLINE && failure != Failure.SLOW_DOWN && engine.skipFailed(videoId)) {
+				ToastUtils.show(activity, failure.retryable ? R.string.video_unplayable_skipped
+								: failure.skippedMessage());
+				return;
+			}
+		}
 		FailureDialog.show(activity, failure, error, videoId == null ? null : () -> {
 			autoRetriedId = videoId;
 			playAgain(videoId);
@@ -548,6 +563,7 @@ public class TestTubePlayer {
 	public void hide() {
 		this.queuedId = null;
 		this.activeId = null;
+		if (network != null) network.whenOnline(null);
 		stateStore.setVideoId(null);
 		cancelExtraction();
 		if (task != null) task.cancel(true);
@@ -879,7 +895,10 @@ public class TestTubePlayer {
 		wasInPip = false;
 		onRestore = null;
 		onClose = null;
-		if (network != null) network.removeListener(networkListener);
+		if (network != null) {
+			network.removeListener(networkListener);
+			network.whenOnline(null);
+		}
 		activity.runOnUiThread(() -> {
 			listenToFloatingControls(false);
 			playerView.updatePiPParams(false);

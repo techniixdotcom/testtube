@@ -1,4 +1,4 @@
-package com.testtube.app.ui.feed;
+package com.testtube.app.ui.queue;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -18,8 +18,8 @@ import com.testtube.app.R;
 import com.testtube.app.extractor.FeedItem;
 import com.testtube.app.util.ViewUtils;
 
-final class QueueSwipe extends ItemTouchHelper.SimpleCallback {
-	interface Target {
+public final class QueueSwipe extends ItemTouchHelper.SimpleCallback {
+	public interface Target {
 		@Nullable
 		FeedItem itemFor(@NonNull RecyclerView.ViewHolder holder);
 
@@ -32,8 +32,21 @@ final class QueueSwipe extends ItemTouchHelper.SimpleCallback {
 		}
 	}
 
+	public interface Actions {
+		boolean canAdd(@NonNull RecyclerView.ViewHolder holder);
+
+		void add(@NonNull RecyclerView.ViewHolder holder);
+
+		default boolean canFollow(@NonNull RecyclerView.ViewHolder holder) {
+			return false;
+		}
+
+		default void follow(@NonNull RecyclerView.ViewHolder holder) {
+		}
+	}
+
 	@NonNull
-	private final Target target;
+	private final Actions actions;
 	@NonNull
 	private final ColorDrawable background;
 	@Nullable
@@ -46,9 +59,35 @@ final class QueueSwipe extends ItemTouchHelper.SimpleCallback {
 	private final String followLabel;
 	private final float density;
 
-	QueueSwipe(@NonNull Context context, @NonNull Target target) {
+	public QueueSwipe(@NonNull Context context, @NonNull Target target) {
+		this(context, new Actions() {
+			@Override
+			public boolean canAdd(@NonNull RecyclerView.ViewHolder holder) {
+				return target.itemFor(holder) != null;
+			}
+
+			@Override
+			public void add(@NonNull RecyclerView.ViewHolder holder) {
+				FeedItem item = target.itemFor(holder);
+				if (item != null) target.enqueue(item);
+			}
+
+			@Override
+			public boolean canFollow(@NonNull RecyclerView.ViewHolder holder) {
+				return target.canFollow() && target.itemFor(holder) != null;
+			}
+
+			@Override
+			public void follow(@NonNull RecyclerView.ViewHolder holder) {
+				FeedItem item = target.itemFor(holder);
+				if (item != null) target.follow(item);
+			}
+		});
+	}
+
+	public QueueSwipe(@NonNull Context context, @NonNull Actions actions) {
 		super(0, ItemTouchHelper.RIGHT | ItemTouchHelper.LEFT);
-		this.target = target;
+		this.actions = actions;
 		this.density = context.getResources().getDisplayMetrics().density;
 		background = new ColorDrawable(ViewUtils.themeColor(context, R.attr.ttSwipeBackground));
 		int content = ViewUtils.themeColor(context, R.attr.ttSwipeContent);
@@ -68,8 +107,8 @@ final class QueueSwipe extends ItemTouchHelper.SimpleCallback {
 
 	@Override
 	public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
-		if (target.itemFor(viewHolder) == null) return 0;
-		return target.canFollow() ? super.getSwipeDirs(recyclerView, viewHolder) : ItemTouchHelper.RIGHT;
+		return (actions.canAdd(viewHolder) ? ItemTouchHelper.RIGHT : 0)
+						| (actions.canFollow(viewHolder) ? ItemTouchHelper.LEFT : 0);
 	}
 
 	@Override
@@ -85,11 +124,8 @@ final class QueueSwipe extends ItemTouchHelper.SimpleCallback {
 
 	@Override
 	public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
-		FeedItem item = target.itemFor(viewHolder);
-		if (item != null) {
-			if (direction == ItemTouchHelper.RIGHT) target.enqueue(item);
-			else target.follow(item);
-		}
+		if (direction == ItemTouchHelper.RIGHT) actions.add(viewHolder);
+		else actions.follow(viewHolder);
 		RecyclerView.Adapter<?> adapter = viewHolder.getBindingAdapter();
 		int position = viewHolder.getBindingAdapterPosition();
 		if (adapter != null && position != RecyclerView.NO_POSITION) adapter.notifyItemChanged(position);

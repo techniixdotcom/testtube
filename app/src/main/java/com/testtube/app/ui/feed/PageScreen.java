@@ -35,6 +35,7 @@ import com.testtube.app.extractor.LocalSubscriptions;
 import com.testtube.app.extractor.PageSource;
 import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.net.Failure;
+import com.testtube.app.ui.queue.QueueSwipe;
 import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.StringUtils;
 import com.testtube.app.util.ToastUtils;

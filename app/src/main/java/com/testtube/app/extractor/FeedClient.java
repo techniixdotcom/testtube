@@ -27,6 +27,7 @@ import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.localization.ContentCountry;
 import org.schabi.newpipe.extractor.localization.Localization;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
 import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.services.youtube.InnertubeClientRequestInfo;
@@ -727,6 +728,22 @@ public final class FeedClient {
 			String avatar = avatar(info.getAvatars());
 			AvatarCache.get().remember("https://www.youtube.com/channel/" + info.getId(), avatar);
 			return avatar;
+		}, session);
+	}
+
+	@NonNull
+	public Map<String, Long> channelLengths(@NonNull String channelId) throws IOException, ExtractionException {
+		if (!channelId.startsWith("UC")) return Map.of();
+		ExtractionSession session = new ExtractionSession(auth.current(true)).setBackground(true);
+		return downloader.withExtractionSession(() -> {
+			PlaylistInfo uploads = PlaylistInfo.getInfo(ServiceList.YouTube,
+							"https://www.youtube.com/playlist?list=UU" + channelId.substring(2));
+			Map<String, Long> lengths = new HashMap<>();
+			for (StreamInfoItem stream : uploads.getRelatedItems()) {
+				String videoId = YoutubeExtractor.getVideoId(stream.getUrl());
+				if (videoId != null && stream.getDuration() > 0) lengths.put(videoId, stream.getDuration());
+			}
+			return lengths;
 		}, session);
 	}
 

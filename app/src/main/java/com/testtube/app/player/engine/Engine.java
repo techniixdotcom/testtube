@@ -803,6 +803,17 @@ public class Engine {
 		return true;
 	}
 
+	public boolean skipFailed(@NonNull String failedId) {
+		long now = SystemClock.elapsedRealtime();
+		if (now - lastUnplayableSkipAt > UNPLAYABLE_SKIP_WINDOW_MS) unplayableIds.clear();
+		if (unplayableIds.size() >= MAX_UNPLAYABLE_SKIPS) return false;
+		unplayableIds.add(failedId);
+		lastUnplayableSkipAt = now;
+		if (queueRepository.hasItems() || tabManager.watchHasPlaylist()) skipToNext(false);
+		else suggestionInsteadOf(failedId);
+		return true;
+	}
+
 	private void suggestionInsteadOf(@NonNull String deadId) {
 		String previous = videoId;
 		String sourceId = previous != null && !previous.equals(deadId) ? previous : deadId;

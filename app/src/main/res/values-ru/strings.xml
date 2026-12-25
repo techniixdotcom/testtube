@@ -379,6 +379,7 @@
     <string name="failure_slow_down">YouTube просит эту сеть снизить частоту запросов или подтвердить, что это не бот. TestTube подождал и начал заново как новый посетитель. Если это повторяется, попробуйте через несколько минут или переключитесь между Wi-Fi и мобильным интернетом.</string>
     <string name="failure_slow_down_feed">YouTube просит сделать короткую паузу. Потяните вниз, чтобы повторить чуть позже.</string>
     <string name="failure_offline">Нет подключения к сети. Проверьте соединение и повторите попытку.</string>
+    <string name="failure_offline_waiting">Нет подключения к сети. Видео продолжится, когда соединение восстановится.</string>
     <string name="failure_offline_feed">Нет подключения к сети. Потяните вниз, чтобы повторить.</string>
     <string name="failure_timeout">YouTube слишком долго не отвечал. Повторите попытку.</string>
     <string name="failure_timeout_feed">YouTube слишком долго не отвечал. Потяните вниз, чтобы повторить.</string>

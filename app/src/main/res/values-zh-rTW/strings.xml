@@ -355,6 +355,7 @@
     <string name="failure_slow_down">YouTube 要求此網路放慢要求速度或確認自己不是機器人。TestTube 已等待片刻，並以新訪客身分重新開始。如果仍然發生，請幾分鐘後再試，或在 Wi-Fi 和行動數據之間切換。</string>
     <string name="failure_slow_down_feed">YouTube 要求稍作暫停。請稍後下拉重試。</string>
     <string name="failure_offline">目前處於離線狀態。請檢查網路連線後重試。</string>
+    <string name="failure_offline_waiting">目前處於離線狀態。網路恢復後影片將繼續播放。</string>
     <string name="failure_offline_feed">目前處於離線狀態。下拉即可重試。</string>
     <string name="failure_timeout">YouTube 回應時間過長。請重試。</string>
     <string name="failure_timeout_feed">YouTube 回應時間過長。下拉即可重試。</string>

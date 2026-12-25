@@ -347,6 +347,7 @@
     <string name="failure_slow_down">YouTube is asking this network to slow down or to confirm it isn\'t a bot. TestTube waited and started over as a new visitor. If it keeps happening, try again in a few minutes or switch between Wi-Fi and mobile data.</string>
     <string name="failure_slow_down_feed">YouTube wants a short pause. Pull down to try again in a moment.</string>
     <string name="failure_offline">You\'re offline. Check your connection and try again.</string>
+    <string name="failure_offline_waiting">You\'re offline. The video continues when the connection is back.</string>
     <string name="failure_offline_feed">You\'re offline. Pull down to try again.</string>
     <string name="failure_timeout">YouTube took too long to answer. Try again.</string>
     <string name="failure_timeout_feed">YouTube took too long to answer. Pull down to try again.</string>

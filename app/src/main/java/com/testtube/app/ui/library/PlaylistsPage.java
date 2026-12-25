@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.testtube.app.Constant;
 import com.testtube.app.R;
 import com.testtube.app.downloader.ui.DownloadsList;
 import com.testtube.app.player.queue.QueueItem;
@@ -22,6 +23,7 @@ import com.testtube.app.playlist.LocalPlaylists;
 import com.testtube.app.playlist.PlaylistDialogs;
 import com.testtube.app.ui.Dialogs;
 import com.testtube.app.ui.queue.QueueAdapter;
+import com.testtube.app.ui.queue.QueueSwipe;
 import com.testtube.app.ui.queue.QueueTouch;
 import com.testtube.app.util.ImageUtils;
 import com.testtube.app.util.ToastUtils;
@@ -38,6 +40,8 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		void play(@NonNull String url, boolean shuffle);
 
 		boolean isWatched(@NonNull String videoId);
+
+		void enqueue(@NonNull List<QueueItem> items);
 
 		void onStateChanged();
 	}
@@ -90,6 +94,22 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		playlistsAdapter = new PlaylistsAdapter();
 		list.setLayoutManager(new LinearLayoutManager(context));
 		list.setAdapter(playlistsAdapter);
+		new ItemTouchHelper(new QueueSwipe(context, new QueueSwipe.Actions() {
+			@Override
+			public boolean canAdd(@NonNull RecyclerView.ViewHolder holder) {
+				return holder instanceof PlaylistHolder row && row.playlist != null && row.playlist.size() > 0;
+			}
+
+			@Override
+			public void add(@NonNull RecyclerView.ViewHolder holder) {
+				if (!(holder instanceof PlaylistHolder row) || row.playlist == null) return;
+				List<QueueItem> videos = new ArrayList<>();
+				for (LocalPlaylists.Entry entry : row.playlist.items()) {
+					videos.add(queueItem(entry.videoId(), entry.title(), entry.author(), entry.thumbnailUrl()));
+				}
+				actions.enqueue(videos);
+			}
+		})).attachToRecyclerView(list);
 
 		root.findViewById(R.id.playlist_back).setOnClickListener(v -> back());
 		playAll.setOnClickListener(v -> play(false));
@@ -123,7 +143,20 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 				}
 				store.reorder(id, order);
 			}
-		})).attachToRecyclerView(items);
+		}, new QueueSwipe(context, new QueueSwipe.Actions() {
+			@Override
+			public boolean canAdd(@NonNull RecyclerView.ViewHolder holder) {
+				return itemAt(holder) != null;
+			}
+
+			@Override
+			public void add(@NonNull RecyclerView.ViewHolder holder) {
+				QueueItem item = itemAt(holder);
+				String videoId = item != null ? item.getVideoId() : null;
+				if (videoId == null) return;
+				actions.enqueue(List.of(queueItem(videoId, item.getTitle(), item.getAuthor(), item.getThumbnailUrl())));
+			}
+		}))).attachToRecyclerView(items);
 
 		store.addListener(this);
 		render();
@@ -227,6 +260,20 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		actions.onStateChanged();
 	}
 
+	@Nullable
+	private QueueItem itemAt(@NonNull RecyclerView.ViewHolder holder) {
+		int position = holder.getBindingAdapterPosition();
+		List<QueueItem> shown = itemsAdapter.snapshotItems();
+		return position >= 0 && position < shown.size() ? shown.get(position) : null;
+	}
+
+	@NonNull
+	private static QueueItem queueItem(@NonNull String videoId, @Nullable String title, @Nullable String author,
+	                                   @Nullable String thumbnailUrl) {
+		return new QueueItem(videoId, Constant.HOME_URL + "/watch?v=" + videoId,
+						title != null && !title.isBlank() ? title : videoId, author, thumbnailUrl);
+	}
+
 	@NonNull
 	private static String countText(@NonNull Context context, int size) {
 		return context.getResources().getQuantityString(R.plurals.playlist_count, size, size);
@@ -283,6 +330,8 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		private final TextView size;
 		@NonNull
 		private final ImageButton more;
+		@Nullable
+		private LocalPlaylists.Playlist playlist;
 
 		PlaylistHolder(@NonNull View itemView) {
 			super(itemView);
@@ -295,6 +344,7 @@ final class PlaylistsPage implements LocalPlaylists.Listener {
 		}
 
 		void bind(@NonNull LocalPlaylists.Playlist playlist) {
+			this.playlist = playlist;
 			name.setText(playlist.name(context));
 			size.setText(countText(context, playlist.size()));
 			ImageUtils.loadThumb(thumbnail, playlist.firstThumbnailUrl());
