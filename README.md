@@ -46,7 +46,7 @@ your own YouTube subscriptions or want to comment on videos.
   matching songs from YouTube. Public Facebook videos and SoundCloud songs and sets play in the
   player itself, just like YouTube videos. There's no browsing, searching or account on those
   sites: only the links people send you
-- **13 languages:** English, German, Spanish, French, Italian, Polish, Portuguese, Russian,
+- **9 languages:** English, German, Spanish, French, Russian,
   Turkish, Japanese, Korean and Chinese (simplified and traditional)
 
 ## The Look
