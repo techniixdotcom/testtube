@@ -27,6 +27,7 @@ import androidx.media3.datasource.cache.SimpleCache;
 import com.bumptech.glide.Glide;
 import com.google.gson.Gson;
 import com.tencent.mmkv.MMKV;
+import com.testtube.app.alerts.CommentAlerts;
 import com.testtube.app.downloader.core.StreamDownloader;
 import com.testtube.app.downloader.core.TestTubeDownloader;
 import com.testtube.app.downloader.core.history.DownloadHistoryRepository;
@@ -39,6 +40,7 @@ import com.testtube.app.extractor.CommentClient;
 import com.testtube.app.extractor.FeedClient;
 import com.testtube.app.extractor.InfoCache;
 import com.testtube.app.extractor.NativeAuth;
+import com.testtube.app.extractor.NotificationClient;
 import com.testtube.app.extractor.Originals;
 import com.testtube.app.extractor.PageSource;
 import com.testtube.app.extractor.PlayerFunctionStore;
@@ -130,6 +132,7 @@ public final class AppGraph {
 	private FeedClient feedClient;
 	@Nullable
 	private CommentClient commentClient;
+	private CommentAlerts commentAlerts;
 	private PlaylistSource playlistSource;
 	private PageSource pageSource;
 	private InfoCache infoCache;
@@ -747,6 +750,16 @@ public final class AppGraph {
 			commentClient = new CommentClient(extractorDownloader(), nativeAuth(), executor());
 		}
 		return commentClient;
+	}
+
+	@NonNull
+	public synchronized CommentAlerts commentAlerts() {
+		if (commentAlerts == null) {
+			youtubeExtractor();
+			commentAlerts = new CommentAlerts(
+							new NotificationClient(extractorDownloader(), nativeAuth(), executor()), networkWatcher());
+		}
+		return commentAlerts;
 	}
 
 	@NonNull

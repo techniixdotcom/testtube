@@ -39,6 +39,8 @@
     <string name="action_fullscreen">Tam Ekran</string>
     <string name="lock_screen">Ekranı Kilitle</string>
     <string name="unlock_screen">Ekran kilidini aç</string>
+    <string name="lock_hold_hint">Ekran kilitlendi. Kilidi açmak için kilide 3 saniye basılı tutun</string>
+    <string name="screen_unlocked">Ekran kilidi açıldı</string>
     <string name="error_title">Hata</string>
     <string name="crash_last_time">TestTube geçen sefer beklenmedik şekilde kapandı</string>
     <string name="copy">Kopyala</string>
@@ -252,6 +254,11 @@
     <string name="comment_reply_failed">Yanıt gönderilemedi</string>
     <string name="comment_like_failed">Yorum beğenilemedi</string>
     <string name="comment_replies_failed">Yanıtlar yüklenemedi</string>
+    <string name="comment_alerts">Bildirimler</string>
+    <string name="comment_alerts_empty">Henüz bildirim yok</string>
+    <string name="comment_alerts_failed">Bildirimlerin yüklenemedi. Daha sonra tekrar dene.</string>
+    <string name="comment_alerts_new">Yeni bildirimler: %1$d</string>
+    <string name="setting_comment_alerts_summary">Oturum açıkken YouTube bildirimlerin: yanıtlar, beğeniler ve yeni videolar. Uygulama açıkken yaklaşık 15 dakikada bir kontrol edilir</string>
     <plurals name="comment_replies">
         <item quantity="one">%d yanıt</item>
         <item quantity="other">%d yanıt</item>

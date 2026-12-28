@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setting_debug_log">Log de depuração</string>
+    <string name="setting_debug_log_summary">Log ao vivo desta sessão, para ver e copiar</string>
+</resources>

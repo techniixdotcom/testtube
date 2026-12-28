@@ -50,6 +50,7 @@ import com.testtube.app.Constant;
 import com.testtube.app.PlaybackService;
 import com.testtube.app.QuitReceiver;
 import com.testtube.app.R;
+import com.testtube.app.alerts.CommentAlerts;
 import com.testtube.app.downloader.service.DownloadService;
 import com.testtube.app.downloader.ui.DownloadDialog;
 import com.testtube.app.downloader.ui.DownloadPermissionHost;
@@ -63,6 +64,7 @@ import com.testtube.app.extractor.PageSource;
 import com.testtube.app.extractor.PlaybackDetails;
 import com.testtube.app.extractor.VideoDetails;
 import com.testtube.app.extractor.YoutubeExtractor;
+import com.testtube.app.extractor.youtube.NotificationResponses;
 import com.testtube.app.filter.AiChannelList;
 import com.testtube.app.filter.ContentFilters;
 import com.testtube.app.history.WatchHistory;
@@ -157,6 +159,8 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 	private int rootNavId = View.NO_ID;
 	@Nullable
 	private NativeBrowser nativeBrowser;
+	private CommentAlerts commentAlerts;
+	private View alertsDot;
 	@Nullable
 	private View nativeContainer;
 	private ContentFilters contentFilters;
@@ -192,8 +196,40 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		player.applyMinimizeMode();
 		player.applyPreferredQuality();
 		if (watchPanel != null) watchPanel.refreshCommentBox();
+		if (commentAlerts != null) commentAlerts.refresh();
 		updateTabs();
 		onContentFiltersChanged();
+	}
+
+	private final CommentAlerts.Listener alertsListener = new CommentAlerts.Listener() {
+		@Override
+		public void onStateChanged() {
+			showAlertsState();
+		}
+
+		@Override
+		public void onArrived(@NonNull NotificationResponses.Item newest, int count) {
+			if (isFinishing() || isDestroyed()) return;
+			ToastUtils.show(MainActivity.this, count == 1 ? newest.text()
+							: getString(R.string.comment_alerts_new, count));
+		}
+	};
+
+	private void openNotification(@NonNull NotificationResponses.Item item) {
+		if (item.videoId() != null) {
+			linkTarget.playVideo(item.videoId());
+			return;
+		}
+		String link = item.link();
+		if (link == null) return;
+		String url = link.startsWith("/") ? Constant.HOME_URL + link : link;
+		if (UrlUtils.isYoutubeLink(url)) tabManager.openTab(url, UrlUtils.getPageClass(url));
+	}
+
+	private void showAlertsState() {
+		if (commentAlerts == null || nativeBrowser == null || isFinishing() || isDestroyed()) return;
+		nativeBrowser.setAlertsAvailable(commentAlerts.available());
+		if (alertsDot != null) alertsDot.setVisibility(commentAlerts.hasNew() ? View.VISIBLE : View.GONE);
 	}
 
 	private void onShortsSettingChanged() {
@@ -299,6 +335,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 				if (login == null || login.isShowing()) return;
 				login.show(() -> {
 					if (nativeBrowser != null) nativeBrowser.reloadAll();
+					if (commentAlerts != null) commentAlerts.refresh();
 				}, () -> {
 					setSubscriptionsAccount(false);
 					if (nativeBrowser != null) nativeBrowser.refreshAccountUi();
@@ -313,6 +350,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			@Override
 			public void logout() {
 				if (loginController != null) loginController.signOut();
+				if (commentAlerts != null) commentAlerts.forget();
 				FeedClient.forgetSubscribed();
 				setSubscriptionsAccount(false);
 				ToastUtils.show(MainActivity.this, R.string.subs_logged_out);
@@ -368,6 +406,13 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			}
 		};
 		nativeBrowser = new NativeBrowser(browserView, app.feedClient(), contentFilters, feedHost);
+		alertsDot = browserView.findViewById(R.id.browser_alerts_dot);
+		commentAlerts = app.commentAlerts();
+		commentAlerts.setListener(alertsListener);
+		browserView.findViewById(R.id.browser_alerts).setOnClickListener(v ->
+						CommentAlertsSheet.show(this, commentAlerts, this::openNotification));
+		showAlertsState();
+		if (started) commentAlerts.start();
 		watchContainer = findViewById(R.id.watch_container);
 		View watchView = getLayoutInflater().inflate(R.layout.view_watch, (ViewGroup) watchContainer, true);
 		watchPanel = new WatchPanel(watchView, youtubeExtractor, app.feedClient(), app.commentClient(), tabManager,
@@ -1245,6 +1290,10 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 			}
 			return;
 		}
+		if (player != null && player.isLocked()) {
+			player.showLock();
+			return;
+		}
 		if (player != null && player.isFullscreen()) {
 			player.exitFullscreen();
 			return;
@@ -1306,6 +1355,10 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		syncWatchOnScreen();
 		if (player != null) player.setVideoEnabled(true);
 		if (libraryScreen != null) libraryScreen.setVisible(libraryVisible);
+		if (commentAlerts != null) {
+			showAlertsState();
+			commentAlerts.start();
+		}
 		updateContainers();
 	}
 
@@ -1314,6 +1367,7 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		super.onStop();
 		started = false;
 		syncWatchOnScreen();
+		if (commentAlerts != null) commentAlerts.stop();
 		if (shortsScreen != null) shortsScreen.setActive(false);
 		if (libraryScreen != null) libraryScreen.setVisible(false);
 		if (player != null && !isChangingConfigurations() && !DeviceUtils.isInPictureInPictureMode(this)) {
@@ -1335,6 +1389,10 @@ public final class MainActivity extends AppCompatActivity implements DownloadPer
 		QuitReceiver.clearCloseScreens(quitApp);
 		if (youtubeExtractor != null) youtubeExtractor.removeExtrasListener(extrasListener);
 		if (nativeBrowser != null) nativeBrowser.release();
+		if (commentAlerts != null) {
+			commentAlerts.stop();
+			commentAlerts.setListener(null);
+		}
 		if (watchPanel != null) watchPanel.release();
 		if (shortsScreen != null) shortsScreen.release();
 		if (libraryScreen != null) libraryScreen.release();

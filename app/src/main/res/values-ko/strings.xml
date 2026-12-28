@@ -23,6 +23,8 @@
     <string name="action_fullscreen">전체 화면</string>
     <string name="lock_screen">화면 잠금</string>
     <string name="unlock_screen">화면 잠금 해제</string>
+    <string name="lock_hold_hint">화면이 잠겼습니다. 잠금을 해제하려면 자물쇠를 3초간 길게 누르세요</string>
+    <string name="screen_unlocked">화면 잠금이 해제되었습니다</string>
     <string name="error_title">오류</string>
     <string name="crash_last_time">지난번에 TestTube가 예기치 않게 종료되었습니다</string>
     <string name="copy">복사</string>
@@ -246,6 +248,11 @@
     <string name="comment_reply_failed">답글을 게시할 수 없습니다</string>
     <string name="comment_like_failed">댓글에 좋아요를 표시할 수 없습니다</string>
     <string name="comment_replies_failed">답글을 불러올 수 없습니다</string>
+    <string name="comment_alerts">알림</string>
+    <string name="comment_alerts_empty">아직 알림이 없습니다</string>
+    <string name="comment_alerts_failed">알림을 불러오지 못했습니다. 나중에 다시 시도하세요.</string>
+    <string name="comment_alerts_new">새 알림: %1$d</string>
+    <string name="setting_comment_alerts_summary">로그인한 경우 YouTube 알림(답글, 좋아요, 새 동영상)을 표시합니다. 앱이 열려 있는 동안 약 15분마다 확인합니다</string>
     <plurals name="comment_replies">
         <item quantity="other">답글 %d개</item>
     </plurals>

@@ -22,7 +22,8 @@ public final class StreamUrls {
 	private static final String TAG = "StreamUrls";
 	private static final int MAX_STREAMS = 600;
 	private static final long RETRY_MS = 30_000L;
-	private static final int MAX_REFRESHES = 3;
+	private static final int MAX_REFRESHES = 5;
+	private static final long REFRESH_PAUSE_MS = 150L;
 	private static final int MAX_BODY_CHARS = 200;
 
 	public interface Source {
@@ -103,6 +104,7 @@ public final class StreamUrls {
 		if (current == null || key == null) return null;
 		synchronized (REFRESH_LOCK) {
 			Owner owner;
+			int earlier;
 			synchronized (LOCK) {
 				owner = OWNERS.get(key);
 				if (owner == null) return null;
@@ -113,11 +115,17 @@ public final class StreamUrls {
 				if (attempts == null || now - attempts.startedAt() >= RETRY_MS) attempts = new Attempts(now, 0);
 				if (attempts.count() >= MAX_REFRESHES) return null;
 				if (ATTEMPTS.size() >= MAX_STREAMS) ATTEMPTS.clear();
-				ATTEMPTS.put(owner.videoId(), new Attempts(attempts.startedAt(), attempts.count() + 1));
+				earlier = attempts.count();
+				ATTEMPTS.put(owner.videoId(), new Attempts(attempts.startedAt(), earlier + 1));
 			}
 			List<String> urls;
 			try {
+				if (earlier > 0) Thread.sleep(earlier * REFRESH_PAUSE_MS);
 				urls = current.freshUrls(owner.videoId());
+			} catch (InterruptedException cancelled) {
+				Thread.currentThread().interrupt();
+				giveBack(owner.videoId());
+				return null;
 			} catch (Exception e) {
 				Log.w(TAG, "could not get new stream addresses for " + owner.videoId(), e);
 				Diagnostics.notice("YouTube refused the stream address. Getting a new one failed.");
@@ -143,6 +151,14 @@ public final class StreamUrls {
 								: "YouTube refused the stream address. No new address found.");
 				return swapped ? fresh : null;
 			}
+		}
+	}
+
+	private static void giveBack(@NonNull String videoId) {
+		synchronized (LOCK) {
+			Attempts attempts = ATTEMPTS.get(videoId);
+			if (attempts == null) return;
+			ATTEMPTS.put(videoId, new Attempts(attempts.startedAt(), Math.max(0, attempts.count() - 1)));
 		}
 	}
 

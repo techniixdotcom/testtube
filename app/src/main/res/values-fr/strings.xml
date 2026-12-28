@@ -23,6 +23,8 @@
     <string name="action_fullscreen">Plein écran</string>
     <string name="lock_screen">Verrouiller l\'écran</string>
     <string name="unlock_screen">Déverrouiller l\'écran</string>
+    <string name="lock_hold_hint">Écran verrouillé. Maintenez le cadenas 3 secondes pour déverrouiller</string>
+    <string name="screen_unlocked">Écran déverrouillé</string>
     <string name="error_title">Erreur</string>
     <string name="crash_last_time">TestTube s\'est fermé de manière inattendue la dernière fois</string>
     <string name="copy">Copier</string>
@@ -254,6 +256,11 @@
     <string name="comment_reply_failed">Impossible de publier la réponse</string>
     <string name="comment_like_failed">Impossible d\'aimer le commentaire</string>
     <string name="comment_replies_failed">Impossible de charger les réponses</string>
+    <string name="comment_alerts">Notifications</string>
+    <string name="comment_alerts_empty">Pas encore de notifications</string>
+    <string name="comment_alerts_failed">Impossible de charger vos notifications. Réessayez plus tard.</string>
+    <string name="comment_alerts_new">Nouvelles notifications : %1$d</string>
+    <string name="setting_comment_alerts_summary">Vos notifications YouTube, lorsque vous êtes connecté : réponses, J\'aime et nouvelles vidéos. Vérifié environ toutes les 15 minutes tant que l\'appli est ouverte</string>
     <plurals name="comment_replies">
         <item quantity="one">%d réponse</item>
         <item quantity="many">%d réponses</item>

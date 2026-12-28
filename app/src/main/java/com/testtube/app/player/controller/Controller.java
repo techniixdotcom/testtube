@@ -1,5 +1,6 @@
 package com.testtube.app.player.controller;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.pm.ActivityInfo;
@@ -8,9 +9,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateUtils;
 import android.view.GestureDetector;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -37,6 +40,7 @@ import androidx.media3.exoplayer.DecoderCounters;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.testtube.app.AppSettings;
 import com.testtube.app.R;
 import com.testtube.app.ui.Dialogs;
@@ -121,6 +125,7 @@ enum PlaybackPrimaryAction {
 public class Controller {
 	private static final long SEEK_STEP_MS = 10_000L;
 	private static final long HINT_HIDE_DELAY_MS = 3_000L;
+	private static final long UNLOCK_HOLD_MS = 3_000L;
 	static final float DISABLED_BUTTON_ALPHA = 0.38f;
 	@NonNull
 	private final Activity activity;
@@ -173,6 +178,10 @@ public class Controller {
 
 	@NonNull
 	private final Runnable hideControls = () -> setControlsVisible(false);
+	private final Runnable unlock = this::finishUnlockHold;
+	@Nullable
+	private ValueAnimator unlockFill;
+	private boolean unlockHeld;
 
 	public static boolean shouldEnableNext(@NonNull QueueNav availability) {
 		return availability.isNextActionEnabled();
@@ -259,6 +268,10 @@ public class Controller {
 			if (state.isInMiniPlayer()) {
 				return false;
 			}
+			if (state.isLocked()) {
+				if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) showLock();
+				return true;
+			}
 			if (gestureListener.isDragging()) {
 				gestureListener.onDragTouch(ev);
 				if (!gestureListener.isDragging()) {
@@ -325,6 +338,7 @@ public class Controller {
 		setupOverlayAndMoreButtons();
 	}
 
+	@SuppressLint("ClickableViewAccessibility")
 	private void setupPlaybackButtons() {
 		setClick(R.id.btn_play, v -> {
 			if (getCenterPrimaryAction().restartsCurrentItem()) {
@@ -354,12 +368,16 @@ public class Controller {
 			setControlsVisible(true);
 		});
 
-		ImageButton lockBtn = playerView.findViewById(R.id.btn_lock);
+		View lockBtn = playerView.findViewById(R.id.btn_lock);
 		if (lockBtn != null) {
-			lockBtn.setOnClickListener(v -> {
-				toggleLockState();
-				showHint(activity.getString(state.isLocked() ? R.string.lock_screen : R.string.unlock_screen),
-								HINT_HIDE_DELAY_MS);
+			lockBtn.setOnTouchListener((v, ev) -> {
+				switch (ev.getActionMasked()) {
+					case MotionEvent.ACTION_DOWN -> beginUnlockHold();
+					case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> cancelUnlockHold();
+					default -> {
+					}
+				}
+				return true;
 			});
 		}
 
@@ -585,7 +603,7 @@ public class Controller {
 			setupBottomSheetOption(bottomSheetView, R.id.option_lock, b -> {
 				bottomSheetDialog.dismiss();
 				toggleLockState();
-				showHint(activity.getString(R.string.lock_screen), HINT_HIDE_DELAY_MS);
+				showHint(activity.getString(R.string.lock_hold_hint), HINT_HIDE_DELAY_MS);
 			});
 			setupBottomSheetOption(bottomSheetView, R.id.option_audio_track, b -> {
 				showAudioTrackOptions();
@@ -779,8 +797,8 @@ public class Controller {
 		View center = playerView.findViewById(R.id.center_controls);
 		View other = playerView.findViewById(R.id.other_controls);
 		View bar = playerView.findViewById(R.id.exo_progress);
-		ImageButton lockBtn = playerView.findViewById(R.id.btn_lock);
-		updateLockButton(lockBtn);
+		View lock = playerView.findViewById(R.id.lock_container);
+		if (!renderState.lockVisible()) resetUnlockHold();
 		if (center != null) {
 			ViewUtils.animateViewAlpha(center, renderState.centerVisible() ? 1.0f : 0.0f, View.GONE);
 		}
@@ -791,8 +809,8 @@ public class Controller {
 			ViewUtils.animateViewAlpha(bar, renderState.progressVisible() ? 1.0f : 0.0f, View.GONE);
 		}
 		showReset(renderState.resetVisible());
-		if (lockBtn != null) {
-			ViewUtils.animateViewAlpha(lockBtn, renderState.lockVisible() ? 1.0f : 0.0f, View.GONE);
+		if (lock != null) {
+			ViewUtils.animateViewAlpha(lock, renderState.lockVisible() ? 1.0f : 0.0f, View.GONE);
 		}
 	}
 
@@ -803,6 +821,7 @@ public class Controller {
 
 	private void hideControlsAutomatically() {
 		handler.removeCallbacks(hideControls);
+		if (unlockHeld) return;
 		if (shouldAutoHideControls(engine.isPlaying(), state.isInPictureInPicture())) {
 			handler.postDelayed(hideControls, 3000);
 		}
@@ -856,11 +875,58 @@ public class Controller {
 		setControlsVisible(controlsVisible);
 	}
 
-	private void updateLockButton(@Nullable ImageButton lockBtn) {
-		if (lockBtn == null) return;
-		lockBtn.setImageResource(state.isLocked() ? R.drawable.ic_lock : R.drawable.ic_unlock);
-		lockBtn.setContentDescription(activity.getString(
-						state.isLocked() ? R.string.lock_screen : R.string.unlock_screen));
+	public boolean isLocked() {
+		return state.isLocked();
+	}
+
+	public void showLock() {
+		if (!state.isLocked()) return;
+		setControlsVisible(true);
+		showHint(activity.getString(R.string.lock_hold_hint), HINT_HIDE_DELAY_MS);
+	}
+
+	private void beginUnlockHold() {
+		if (!state.isLocked()) return;
+		resetUnlockHold();
+		unlockHeld = true;
+		handler.removeCallbacks(hideControls);
+		showHint(activity.getString(R.string.lock_hold_hint), 0);
+		CircularProgressIndicator ring = playerView.findViewById(R.id.lock_progress);
+		if (ring != null) {
+			ValueAnimator fill = ValueAnimator.ofInt(0, ring.getMax());
+			fill.setDuration(UNLOCK_HOLD_MS);
+			fill.setInterpolator(new LinearInterpolator());
+			fill.addUpdateListener(step -> ring.setProgressCompat((int) step.getAnimatedValue(), false));
+			fill.start();
+			unlockFill = fill;
+		}
+		handler.postDelayed(unlock, UNLOCK_HOLD_MS);
+	}
+
+	private void cancelUnlockHold() {
+		if (!state.isLocked()) return;
+		resetUnlockHold();
+		showHint(activity.getString(R.string.lock_hold_hint), HINT_HIDE_DELAY_MS);
+		hideControlsAutomatically();
+	}
+
+	private void resetUnlockHold() {
+		unlockHeld = false;
+		handler.removeCallbacks(unlock);
+		if (unlockFill != null) {
+			unlockFill.cancel();
+			unlockFill = null;
+		}
+		CircularProgressIndicator ring = playerView.findViewById(R.id.lock_progress);
+		if (ring != null) ring.setProgressCompat(0, false);
+	}
+
+	private void finishUnlockHold() {
+		if (!state.isLocked()) return;
+		resetUnlockHold();
+		playerView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+		toggleLockState();
+		showHint(activity.getString(R.string.screen_unlocked), HINT_HIDE_DELAY_MS);
 	}
 
 	public void hideHint() {

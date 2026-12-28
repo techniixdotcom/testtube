@@ -37,6 +37,8 @@
     <string name="action_fullscreen">Vollbild</string>
     <string name="lock_screen">Bildschirm sperren</string>
     <string name="unlock_screen">Bildschirm entsperren</string>
+    <string name="lock_hold_hint">Bildschirm gesperrt. Zum Entsperren das Schloss 3 Sekunden gedrückt halten</string>
+    <string name="screen_unlocked">Bildschirm entsperrt</string>
     <string name="error_title">Fehler</string>
     <string name="crash_last_time">TestTube wurde beim letzten Mal unerwartet beendet</string>
     <string name="copy">Kopieren</string>
@@ -250,6 +252,11 @@
     <string name="comment_reply_failed">Die Antwort konnte nicht gepostet werden</string>
     <string name="comment_like_failed">„Gefällt mir“ konnte nicht gesetzt werden</string>
     <string name="comment_replies_failed">Die Antworten konnten nicht geladen werden</string>
+    <string name="comment_alerts">Benachrichtigungen</string>
+    <string name="comment_alerts_empty">Noch keine Benachrichtigungen</string>
+    <string name="comment_alerts_failed">Benachrichtigungen konnten nicht geladen werden. Versuche es später erneut.</string>
+    <string name="comment_alerts_new">Neue Benachrichtigungen: %1$d</string>
+    <string name="setting_comment_alerts_summary">Deine YouTube-Benachrichtigungen, wenn du angemeldet bist: Antworten, Likes und neue Videos. Wird etwa alle 15 Minuten geprüft, solange die App geöffnet ist</string>
     <plurals name="comment_replies">
         <item quantity="one">%d Antwort</item>
         <item quantity="other">%d Antworten</item>

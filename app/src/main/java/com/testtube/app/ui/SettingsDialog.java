@@ -213,6 +213,8 @@ final class SettingsDialog {
 		ViewGroup comments = more.section(R.string.settings_section_comments);
 		MaterialSwitch commenting = more.toggle(comments, R.string.setting_commenting,
 						R.string.setting_commenting_summary, AppSettings.commentingEnabled());
+		MaterialSwitch commentAlerts = more.toggle(comments, R.string.comment_alerts,
+						R.string.setting_comment_alerts_summary, AppSettings.commentAlertsEnabled());
 
 		if (!welcome) {
 			ViewGroup data = more.section(R.string.settings_section_data);
@@ -263,6 +265,7 @@ final class SettingsDialog {
 							AppSettings.setGesturesEnabled(customGestures.isChecked());
 							AppSettings.setGestures(left.value, right.value, horizontal.value, doubleTap.value);
 							AppSettings.setCommentingEnabled(commenting.isChecked());
+							AppSettings.setCommentAlertsEnabled(commentAlerts.isChecked());
 							if (shortsChanged) onShortsChanged.run();
 							AppSettings.Theme previousTheme = AppSettings.theme();
 							AppSettings.setTheme(theme.value);

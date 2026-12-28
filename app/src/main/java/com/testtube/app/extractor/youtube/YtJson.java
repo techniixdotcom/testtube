@@ -36,6 +36,50 @@ public final class YtJson {
 	}
 
 	@Nullable
+	public static String string(@Nullable Object node, @NonNull String key) {
+		return string(node, key, 0);
+	}
+
+	@Nullable
+	private static String string(@Nullable Object node, @NonNull String key, int depth) {
+		if (depth > MAX_DEPTH) return null;
+		if (node instanceof JsonObject object) {
+			if (object.isString(key)) return object.getString(key);
+			for (Object child : object.values()) {
+				String found = string(child, key, depth + 1);
+				if (found != null) return found;
+			}
+		} else if (node instanceof JsonArray array) {
+			for (Object child : array) {
+				String found = string(child, key, depth + 1);
+				if (found != null) return found;
+			}
+		}
+		return null;
+	}
+
+	public static long number(@Nullable Object node, @NonNull String key) {
+		return number(node, key, 0);
+	}
+
+	private static long number(@Nullable Object node, @NonNull String key, int depth) {
+		if (depth > MAX_DEPTH) return -1;
+		if (node instanceof JsonObject object) {
+			if (object.isNumber(key)) return object.getLong(key);
+			for (Object child : object.values()) {
+				long found = number(child, key, depth + 1);
+				if (found >= 0) return found;
+			}
+		} else if (node instanceof JsonArray array) {
+			for (Object child : array) {
+				long found = number(child, key, depth + 1);
+				if (found >= 0) return found;
+			}
+		}
+		return -1;
+	}
+
+	@Nullable
 	public static String text(@NonNull JsonObject text) {
 		String simple = text.getString("simpleText");
 		if (simple != null) return simple;

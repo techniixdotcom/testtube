@@ -37,6 +37,8 @@
     <string name="action_fullscreen">全屏</string>
     <string name="lock_screen">锁定屏幕</string>
     <string name="unlock_screen">解锁屏幕</string>
+    <string name="lock_hold_hint">屏幕已锁定。长按锁图标 3 秒即可解锁</string>
+    <string name="screen_unlocked">屏幕已解锁</string>
     <string name="error_title">错误</string>
     <string name="crash_last_time">TestTube 上次意外关闭</string>
     <string name="copy">复制</string>
@@ -246,6 +248,11 @@
     <string name="comment_reply_failed">无法发布回复</string>
     <string name="comment_like_failed">无法点赞此评论</string>
     <string name="comment_replies_failed">无法加载回复</string>
+    <string name="comment_alerts">通知</string>
+    <string name="comment_alerts_empty">还没有通知</string>
+    <string name="comment_alerts_failed">无法加载通知，请稍后重试。</string>
+    <string name="comment_alerts_new">新通知：%1$d</string>
+    <string name="setting_comment_alerts_summary">登录后显示你的 YouTube 通知：回复、点赞和新视频。应用打开时大约每 15 分钟检查一次</string>
     <plurals name="comment_replies">
         <item quantity="other">%d 条回复</item>
     </plurals>

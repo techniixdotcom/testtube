@@ -23,6 +23,8 @@
     <string name="action_fullscreen">全画面</string>
     <string name="lock_screen">画面をロック</string>
     <string name="unlock_screen">画面ロックを解除</string>
+    <string name="lock_hold_hint">画面をロックしました。解除するには鍵を3秒間長押ししてください</string>
+    <string name="screen_unlocked">画面ロックを解除しました</string>
     <string name="error_title">エラー</string>
     <string name="crash_last_time">前回 TestTube が予期せず終了しました</string>
     <string name="copy">コピー</string>
@@ -244,6 +246,11 @@
     <string name="comment_reply_failed">返信を投稿できませんでした</string>
     <string name="comment_like_failed">コメントを高く評価できませんでした</string>
     <string name="comment_replies_failed">返信を読み込めませんでした</string>
+    <string name="comment_alerts">通知</string>
+    <string name="comment_alerts_empty">通知はまだありません</string>
+    <string name="comment_alerts_failed">通知を読み込めませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="comment_alerts_new">新しい通知: %1$d</string>
+    <string name="setting_comment_alerts_summary">ログイン中、YouTube の通知（返信、高評価、新しい動画）を表示します。アプリを開いている間、約15分ごとに確認します</string>
     <plurals name="comment_replies">
         <item quantity="other">%d 件の返信</item>
     </plurals>

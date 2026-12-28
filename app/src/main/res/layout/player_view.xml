@@ -42,13 +42,13 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
             <LinearLayout
+                android:id="@+id/controls_top"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="2dp"
-                android:paddingStart="2dp"
-                android:paddingEnd="10dp">
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp">
                 <TextView
                     android:id="@+id/tv_title"
                     style="@style/Widget.TestTube.PlayerText"
@@ -64,31 +64,22 @@
                     android:textStyle="bold" />
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_queue"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:alpha="0.92"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/queue"
-                    android:maxWidth="32dp"
-                    android:maxHeight="32dp"
-                    android:minWidth="32dp"
-                    android:minHeight="32dp"
-                    android:padding="4dp"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_queue" />
                 <com.testtube.app.player.controller.OutlinedImageButton
                     android:id="@+id/btn_more"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginStart="-2dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:alpha="0.92"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/more_options"
-                    android:maxWidth="32dp"
-                    android:maxHeight="32dp"
-                    android:minWidth="32dp"
-                    android:minHeight="32dp"
-                    android:padding="4dp"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_more" />
             </LinearLayout>
@@ -98,18 +89,20 @@
                 android:layout_height="0dp"
                 android:layout_weight="1" />
             <LinearLayout
+                android:id="@+id/controls_bottom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="-2dp">
+                    android:layout_marginBottom="-8dp">
                     <androidx.media3.ui.DefaultTimeBar
                         android:id="@+id/exo_progress"
                         android:layout_width="match_parent"
-                        android:layout_height="20dp"
-                        app:bar_height="2dp"
+                        android:layout_height="32dp"
+                        app:bar_height="3dp"
+                        app:touch_target_height="32dp"
                         app:buffered_color="@android:color/white"
                         app:played_color="?attr/ttBrand"
                         app:scrubber_color="?attr/ttBrand"
@@ -124,10 +117,11 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="36dp"
+                    android:layout_height="48dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="12dp">
+                    android:paddingStart="12dp"
+                    android:paddingEnd="4dp">
                     <TextView
                         android:id="@+id/exo_position"
                         style="@style/Widget.TestTube.PlayerText"
@@ -158,29 +152,24 @@
                         android:id="@+id/btn_quality"
                         style="@style/Widget.TestTube.PlayerText"
                         android:layout_width="wrap_content"
-                        android:layout_height="28dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="4dp"
                         android:alpha="0.92"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:gravity="center"
-                        android:maxHeight="28dp"
-                        android:minWidth="46dp"
-                        android:minHeight="28dp"
-                        android:paddingStart="7dp"
-                        android:paddingEnd="7dp"
+                        android:minWidth="56dp"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
                         android:textColor="@android:color/white"
-                        android:textSize="12sp" />
+                        android:textSize="14sp" />
                     <com.testtube.app.player.controller.OutlinedImageButton
                         android:id="@+id/btn_fullscreen"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:alpha="0.92"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/action_fullscreen"
-                        android:maxWidth="32dp"
-                        android:maxHeight="32dp"
-                        android:minWidth="32dp"
-                        android:minHeight="32dp"
-                        android:padding="4dp"
+                        android:padding="10dp"
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_fullscreen" />
                 </LinearLayout>
@@ -290,15 +279,32 @@
         android:text="@string/reset"
         android:textColor="@android:color/white"
         android:visibility="gone" />
-    <com.testtube.app.player.controller.OutlinedImageButton
-        android:id="@+id/btn_lock"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_gravity="center_vertical|start"
-        android:layout_marginStart="16dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@string/unlock_screen"
-        android:padding="12dp"
-        android:src="@drawable/ic_unlock"
-        android:visibility="gone" />
+    <FrameLayout
+        android:id="@+id/lock_container"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        android:layout_gravity="center"
+        android:visibility="gone">
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/lock_progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:max="1000"
+            android:progress="0"
+            app:indicatorColor="?attr/ttBrand"
+            app:indicatorSize="76dp"
+            app:trackColor="@color/scrubber_unplayed"
+            app:trackThickness="4dp" />
+        <com.testtube.app.player.controller.OutlinedImageButton
+            android:id="@+id/btn_lock"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="center"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/unlock_screen"
+            android:padding="14dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_lock" />
+    </FrameLayout>
 </FrameLayout>

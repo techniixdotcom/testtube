@@ -121,6 +121,9 @@ public final class NativeBrowser {
 	@NonNull
 	private final ImageButton searchButton;
 	@NonNull
+	private final View alertsButton;
+	private boolean alertsAvailable;
+	@NonNull
 	private final ImageButton searchBack;
 	@NonNull
 	private final EditText searchField;
@@ -178,6 +181,7 @@ public final class NativeBrowser {
 		title = root.findViewById(R.id.browser_title);
 		logo = root.findViewById(R.id.browser_logo);
 		searchButton = root.findViewById(R.id.browser_search);
+		alertsButton = root.findViewById(R.id.browser_alerts);
 		searchBack = root.findViewById(R.id.browser_search_back);
 		searchField = root.findViewById(R.id.browser_search_field);
 		refresh = root.findViewById(R.id.browser_refresh);
@@ -604,7 +608,13 @@ public final class NativeBrowser {
 		subsManage.setText(host.accountEnabled() ? R.string.subs_logout : R.string.subs_manage);
 	}
 
+	public void setAlertsAvailable(boolean available) {
+		alertsAvailable = available;
+		alertsButton.setVisibility(available && mode != Mode.SEARCH ? View.VISIBLE : View.GONE);
+	}
+
 	private void applySearchUi(boolean searching) {
+		alertsButton.setVisibility(alertsAvailable && !searching ? View.VISIBLE : View.GONE);
 		logo.setVisibility(searching ? View.GONE : View.VISIBLE);
 		title.setVisibility(searching ? View.GONE : View.VISIBLE);
 		searchBack.setVisibility(searching ? View.VISIBLE : View.GONE);

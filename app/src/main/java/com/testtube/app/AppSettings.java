@@ -19,6 +19,7 @@ public final class AppSettings {
 	private static final String KEY_GESTURE_HORIZONTAL = "gesture_horizontal";
 	private static final String KEY_GESTURE_DOUBLE_TAP = "gesture_double_tap";
 	private static final String KEY_COMMENTING = "commenting";
+	private static final String KEY_COMMENT_ALERTS = "comment_alerts";
 	private static final String KEY_FAST_VIDEO_CACHE = "fast_video_cache";
 	private static final String KEY_CACHE_SIZE = "video_cache";
 	private static final String KEY_SUBSCRIPTIONS = "show_subscriptions";
@@ -52,6 +53,7 @@ public final class AppSettings {
 	@NonNull
 	private static volatile GestureAction.DoubleTap gestureDoubleTap = GestureAction.DoubleTap.SKIP;
 	private static volatile boolean commenting;
+	private static volatile boolean commentAlerts;
 	@NonNull
 	private static volatile CacheSize cacheSize = CacheSize.LARGE;
 	private static volatile boolean subscriptions = true;
@@ -285,6 +287,17 @@ public final class AppSettings {
 		MMKV.defaultMMKV().encode(KEY_COMMENTING, enabled);
 	}
 
+	public static boolean commentAlertsEnabled() {
+		load();
+		return commentAlerts;
+	}
+
+	public static void setCommentAlertsEnabled(boolean enabled) {
+		load();
+		commentAlerts = enabled;
+		MMKV.defaultMMKV().encode(KEY_COMMENT_ALERTS, enabled);
+	}
+
 	public static boolean showSubscriptions() {
 		load();
 		return subscriptions;
@@ -419,6 +432,7 @@ public final class AppSettings {
 			gestureDoubleTap = GestureAction.parse(GestureAction.DoubleTap.class,
 							store.decodeString(KEY_GESTURE_DOUBLE_TAP, null), GestureAction.DoubleTap.SKIP);
 			commenting = store.decodeBool(KEY_COMMENTING, false);
+			commentAlerts = store.decodeBool(KEY_COMMENT_ALERTS, false);
 			cacheSize = store.containsKey(KEY_CACHE_SIZE)
 							? CacheSize.parse(store.decodeString(KEY_CACHE_SIZE, null))
 							: store.decodeBool(KEY_FAST_VIDEO_CACHE, true) ? CacheSize.LARGE : CacheSize.SMALL;

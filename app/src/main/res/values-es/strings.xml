@@ -39,6 +39,8 @@
     <string name="action_fullscreen">Pantalla completa</string>
     <string name="lock_screen">Bloquear pantalla</string>
     <string name="unlock_screen">Desbloquear pantalla</string>
+    <string name="lock_hold_hint">Pantalla bloqueada. Mantén pulsado el candado 3 segundos para desbloquear</string>
+    <string name="screen_unlocked">Pantalla desbloqueada</string>
     <string name="error_title">Error</string>
     <string name="crash_last_time">TestTube se cerró inesperadamente la última vez</string>
     <string name="copy">Copiar</string>
@@ -256,6 +258,11 @@
     <string name="comment_reply_failed">No se pudo publicar la respuesta</string>
     <string name="comment_like_failed">No se pudo dar me gusta al comentario</string>
     <string name="comment_replies_failed">No se pudieron cargar las respuestas</string>
+    <string name="comment_alerts">Notificaciones</string>
+    <string name="comment_alerts_empty">Aún no hay notificaciones</string>
+    <string name="comment_alerts_failed">No se pudieron cargar tus notificaciones. Inténtalo más tarde.</string>
+    <string name="comment_alerts_new">Notificaciones nuevas: %1$d</string>
+    <string name="setting_comment_alerts_summary">Tus notificaciones de YouTube, con la sesión iniciada: respuestas, Me gusta y vídeos nuevos. Se comprueba cada 15 minutos aproximadamente mientras la app está abierta</string>
     <plurals name="comment_replies">
         <item quantity="one">%d respuesta</item>
         <item quantity="many">%d respuestas</item>

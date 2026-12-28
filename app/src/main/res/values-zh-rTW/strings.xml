@@ -24,6 +24,8 @@
     <string name="action_fullscreen">全螢幕</string>
     <string name="lock_screen">鎖定螢幕</string>
     <string name="unlock_screen">解鎖螢幕</string>
+    <string name="lock_hold_hint">螢幕已鎖定。長按鎖頭圖示 3 秒即可解鎖</string>
+    <string name="screen_unlocked">螢幕已解鎖</string>
     <string name="error_title">錯誤</string>
     <string name="crash_last_time">TestTube 上次意外關閉</string>
     <string name="copy">複製</string>
@@ -246,6 +248,11 @@
     <string name="comment_reply_failed">無法發布回覆</string>
     <string name="comment_like_failed">無法對這則留言表示喜歡</string>
     <string name="comment_replies_failed">無法載入回覆</string>
+    <string name="comment_alerts">通知</string>
+    <string name="comment_alerts_empty">還沒有通知</string>
+    <string name="comment_alerts_failed">無法載入通知，請稍後再試。</string>
+    <string name="comment_alerts_new">新通知：%1$d</string>
+    <string name="setting_comment_alerts_summary">登入後顯示你的 YouTube 通知：回覆、喜歡和新影片。應用程式開啟時大約每 15 分鐘檢查一次</string>
     <plurals name="comment_replies">
         <item quantity="other">%d 則回覆</item>
     </plurals>

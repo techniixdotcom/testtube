@@ -39,6 +39,8 @@
     <string name="action_fullscreen">Fullscreen</string>
     <string name="lock_screen">Lock Screen</string>
     <string name="unlock_screen">Unlock screen</string>
+    <string name="lock_hold_hint">Screen locked. Hold the lock for 3 seconds to unlock</string>
+    <string name="screen_unlocked">Screen unlocked</string>
     <string name="error_title">Error</string>
     <string name="crash_last_time">TestTube closed unexpectedly last time</string>
     <string name="copy">Copy</string>
@@ -252,6 +254,11 @@
     <string name="comment_reply_failed">Couldn\'t post the reply</string>
     <string name="comment_like_failed">Couldn\'t like the comment</string>
     <string name="comment_replies_failed">Couldn\'t load the replies</string>
+    <string name="comment_alerts">Notifications</string>
+    <string name="comment_alerts_empty">No notifications yet</string>
+    <string name="comment_alerts_failed">Couldn\'t load your notifications. Try again later.</string>
+    <string name="comment_alerts_new">New notifications: %1$d</string>
+    <string name="setting_comment_alerts_summary">Your YouTube notifications, when signed in: replies, likes and new videos. Checked about every 15 minutes while the app is open</string>
     <plurals name="comment_replies">
         <item quantity="one">%d reply</item>
         <item quantity="other">%d replies</item>

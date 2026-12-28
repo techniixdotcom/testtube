@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.androidx.baselineprofile)
 }
 
-val appVersionName = "v3.1.7"
-val appVersionCode = 30107
+val appVersionName = "v3.1.8"
+val appVersionCode = 30108
 val apkBaseName = "testtube" + appVersionName.removePrefix("v")
 val appMinSdk = 26
 val shippedAbis = listOf("armeabi-v7a", "arm64-v8a")
@@ -82,7 +82,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("en", "de", "es", "fr", "ja", "ko", "ru", "tr", "zh", "zh-rTW")
+        localeFilters += listOf("en", "de", "es", "fr", "it", "ja", "ko", "pl", "pt", "ru", "tr", "zh", "zh-rTW")
     }
 
     compileOptions {

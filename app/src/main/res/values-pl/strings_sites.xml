@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_spotify_reading">Otwieranie linku Spotify…</string>
+    <plurals name="link_spotify_finding">
+        <item quantity="one">Wyszukiwanie %d utworu na YouTube…</item>
+        <item quantity="few">Wyszukiwanie %d utworów na YouTube…</item>
+        <item quantity="many">Wyszukiwanie %d utworów na YouTube…</item>
+        <item quantity="other">Wyszukiwanie %d utworu na YouTube…</item>
+    </plurals>
+    <string name="link_spotify_done">Znaleziono na YouTube %1$d z %2$d utworów: pierwszy jest odtwarzany, pozostałe są w kolejce</string>
+    <string name="link_spotify_not_found">Nie znaleziono na YouTube, oto wyniki wyszukiwania</string>
+    <string name="link_spotify_failed">Nie udało się odczytać tego linku Spotify</string>
+    <string name="link_facebook_video">Film z Facebooka</string>
+    <string name="link_facebook_login">Ten film z Facebooka nie jest publiczny. TestTube odtwarza tylko publiczne filmy, bez konta na Facebooku.</string>
+    <string name="link_facebook_no_video">Pod tym linkiem na Facebooku nie ma filmu albo został usunięty.</string>
+    <string name="link_facebook_failed">Nie udało się wczytać tego filmu z Facebooka. Facebook mógł zmienić swoją stronę; aktualizacja to naprawi.</string>
+    <string name="link_external_network">Nie udało się połączyć ze stroną. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="link_soundcloud_reading">Otwieranie linku SoundCloud…</string>
+    <plurals name="link_soundcloud_queued">
+        <item quantity="one">W kolejce jest jeszcze %d utwór z SoundCloud</item>
+        <item quantity="few">W kolejce są jeszcze %d utwory z SoundCloud</item>
+        <item quantity="many">W kolejce jest jeszcze %d utworów z SoundCloud</item>
+        <item quantity="other">W kolejce jest jeszcze %d utworu z SoundCloud</item>
+    </plurals>
+    <string name="link_soundcloud_empty">Ten zestaw z SoundCloud nie zawiera utworów, które można odtworzyć.</string>
+    <string name="link_soundcloud_not_found">Nie znaleziono tego utworu z SoundCloud. Może być prywatny lub usunięty.</string>
+    <string name="link_soundcloud_blocked">Ten utwór z SoundCloud nie jest dostępny w Twoim kraju.</string>
+    <string name="link_soundcloud_unplayable">SoundCloud udostępnia ten utwór tylko w chronionym formacie, którego nie można tutaj odtworzyć.</string>
+    <string name="link_soundcloud_preview_youtube">SoundCloud ma tylko 30-sekundowy fragment tego utworu: odtwarzam go z YouTube.</string>
+    <string name="link_soundcloud_preview_only">SoundCloud ma tylko 30-sekundowy fragment tego utworu, a na YouTube go nie ma.</string>
+    <string name="link_soundcloud_failed">Nie udało się wczytać tego linku SoundCloud. SoundCloud mógł coś zmienić; aktualizacja to naprawi.</string>
+</resources>

@@ -1,0 +1,198 @@
+{
+ "actions": [
+  {
+   "openPopupAction": {
+    "popup": {
+     "multiPageMenuRenderer": {
+      "header": {
+       "simpleMenuHeaderRenderer": {
+        "title": {
+         "simpleText": "Notifications"
+        },
+        "buttons": [
+         {
+          "buttonRenderer": {
+           "text": {
+            "simpleText": "Settings"
+           }
+          }
+         }
+        ]
+       }
+      },
+      "sections": [
+       {
+        "multiPageMenuNotificationSectionRenderer": {
+         "notificationSectionTitle": {
+          "simpleText": "Important"
+         },
+         "trackingParams": "x",
+         "items": [
+          {
+           "notificationRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "//yt3.ggpht.com/a=s48"
+              },
+              {
+               "url": "//yt3.ggpht.com/a=s88"
+              }
+             ]
+            },
+            "videoThumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://i.ytimg.com/vi/zzzzzzzzzzz/mqdefault.jpg"
+              }
+             ]
+            },
+            "title": {
+             "simpleText": "Hack the Clown"
+            },
+            "shortMessage": {
+             "simpleText": "Uploaded: The Linux Backdoor"
+            },
+            "sentTimeText": {
+             "simpleText": "2 hours ago"
+            },
+            "navigationEndpoint": {
+             "clickTrackingParams": "c",
+             "commandMetadata": {
+              "webCommandMetadata": {
+               "url": "/watch?v=zzzzzzzzzzz"
+              }
+             },
+             "watchEndpoint": {
+              "videoId": "zzzzzzzzzzz"
+             }
+            },
+            "contextualMenu": {
+             "menuRenderer": {
+              "items": [
+               {
+                "menuServiceItemRenderer": {
+                 "text": {
+                  "simpleText": "Hide this notification"
+                 }
+                }
+               }
+              ]
+             }
+            },
+            "read": false,
+            "notificationId": "124",
+            "trackingParams": "t"
+           }
+          }
+         ]
+        }
+       },
+       {
+        "multiPageMenuNotificationSectionRenderer": {
+         "notificationSectionTitle": {
+          "simpleText": "More notifications"
+         },
+         "items": [
+          {
+           "notificationRenderer": {
+            "icon": {
+             "iconType": "LIKE"
+            },
+            "videoThumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://i.ytimg.com/vi/lllllllllll/default.jpg"
+              }
+             ]
+            },
+            "title": {
+             "simpleText": "You got 617 likes"
+            },
+            "shortMessage": {
+             "simpleText": "'mean while my knife can't even peel an\u00ad orange'"
+            },
+            "sentTimeText": {
+             "simpleText": "1 hour ago"
+            },
+            "navigationEndpoint": {
+             "commandMetadata": {
+              "webCommandMetadata": {
+               "url": "/shorts/lllllllllll?lc=Ugx2"
+              }
+             },
+             "getCommentsFromInboxCommand": {
+              "videoId": "lllllllllll",
+              "linkedCommentId": "Ugx2"
+             }
+            },
+            "read": false,
+            "notificationId": "125"
+           }
+          },
+          {
+           "notificationRenderer": {
+            "thumbnail": {
+             "thumbnails": [
+              {
+               "url": "https://yt3.ggpht.com/b=s88"
+              }
+             ]
+            },
+            "shortMessage": {
+             "runs": [
+              {
+               "text": "Anna replied: "
+              },
+              {
+               "text": "\"hello\""
+              }
+             ]
+            },
+            "sentTimeText": {
+             "simpleText": "6 days ago"
+            },
+            "navigationEndpoint": {
+             "getCommentsFromInboxCommand": {
+              "videoId": "abcdefghijk",
+              "linkedCommentId": "Ugx1.9"
+             }
+            },
+            "read": true,
+            "notificationId": 123
+           }
+          },
+          {
+           "notificationRenderer": {
+            "shortMessage": {
+             "simpleText": "A channel posted"
+            },
+            "navigationEndpoint": {
+             "commandMetadata": {
+              "webCommandMetadata": {
+               "url": "/post/Ugkx123"
+              }
+             },
+             "browseEndpoint": {
+              "browseId": "FEpost_detail"
+             }
+            },
+            "read": true,
+            "notificationId": "127"
+           }
+          },
+          {
+           "continuationItemRenderer": {
+            "continuationEndpoint": {}
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

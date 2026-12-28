@@ -23,6 +23,8 @@
     <string name="action_fullscreen">Полноэкранный режим</string>
     <string name="lock_screen">Заблокировать экран</string>
     <string name="unlock_screen">Разблокировать экран</string>
+    <string name="lock_hold_hint">Экран заблокирован. Удерживайте замок 3 секунды, чтобы разблокировать</string>
+    <string name="screen_unlocked">Экран разблокирован</string>
     <string name="error_title">Ошибка</string>
     <string name="crash_last_time">В прошлый раз TestTube неожиданно закрылся</string>
     <string name="copy">Копировать</string>
@@ -258,6 +260,11 @@
     <string name="comment_reply_failed">Не удалось опубликовать ответ</string>
     <string name="comment_like_failed">Не удалось поставить лайк</string>
     <string name="comment_replies_failed">Не удалось загрузить ответы</string>
+    <string name="comment_alerts">Уведомления</string>
+    <string name="comment_alerts_empty">Уведомлений пока нет</string>
+    <string name="comment_alerts_failed">Не удалось загрузить уведомления. Повторите попытку позже.</string>
+    <string name="comment_alerts_new">Новые уведомления: %1$d</string>
+    <string name="setting_comment_alerts_summary">Ваши уведомления YouTube после входа в аккаунт: ответы, отметки «Нравится» и новые видео. Проверка примерно каждые 15 минут, пока приложение открыто</string>
     <plurals name="comment_replies">
         <item quantity="one">%d ответ</item>
         <item quantity="few">%d ответа</item>

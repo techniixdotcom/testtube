@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 final class DebugLed {
 	private static final int SIZE_DP = 14;
 	private static final int MARGIN_DP = 8;
+	private static final int LIFT_DP = 96;
 	private static final int TOUCH_PADDING_DP = 10;
 	private static final int LIT = 0xFFFF1A1A;
 	private static final int LIT_EDGE = 0xFFFFFFFF;
@@ -28,6 +29,7 @@ final class DebugLed {
 		float density = activity.getResources().getDisplayMetrics().density;
 		int size = Math.round(SIZE_DP * density);
 		int margin = Math.round(MARGIN_DP * density);
+		int lift = Math.round(LIFT_DP * density);
 		int padding = Math.round(TOUCH_PADDING_DP * density);
 		GradientDrawable light = new GradientDrawable();
 		light.setShape(GradientDrawable.OVAL);
@@ -59,11 +61,11 @@ final class DebugLed {
 		});
 		FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
 						ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-		place.setMargins(0, 0, margin - padding, margin - padding);
+		place.setMargins(0, 0, margin - padding, lift - padding);
 		ViewCompat.setOnApplyWindowInsetsListener(led, (view, insets) -> {
 			Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
 			FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
-			params.setMargins(0, 0, margin + bars.right - padding, margin + bars.bottom - padding);
+			params.setMargins(0, 0, margin + bars.right - padding, lift + bars.bottom - padding);
 			view.setLayoutParams(params);
 			return insets;
 		});

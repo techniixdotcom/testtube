@@ -607,6 +607,14 @@ public class TestTubePlayer {
 		return controller.isFullscreen();
 	}
 
+	public boolean isLocked() {
+		return controller.isLocked();
+	}
+
+	public void showLock() {
+		controller.showLock();
+	}
+
 	public void exitFullscreen() {
 		controller.exitFullscreen();
 	}

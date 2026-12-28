@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="link_spotify_reading">Abrindo o link do Spotify…</string>
+    <plurals name="link_spotify_finding">
+        <item quantity="one">Procurando %d música no YouTube…</item>
+        <item quantity="many">Procurando %d músicas no YouTube…</item>
+        <item quantity="other">Procurando %d músicas no YouTube…</item>
+    </plurals>
+    <string name="link_spotify_done">%1$d de %2$d músicas encontradas no YouTube: a primeira está tocando, as outras estão na fila</string>
+    <string name="link_spotify_not_found">Não foi encontrado no YouTube, aqui estão os resultados da pesquisa</string>
+    <string name="link_spotify_failed">Não foi possível ler este link do Spotify</string>
+    <string name="link_facebook_video">Vídeo do Facebook</string>
+    <string name="link_facebook_login">Este vídeo do Facebook não é público. O TestTube só reproduz vídeos públicos, sem conta do Facebook.</string>
+    <string name="link_facebook_no_video">Não há vídeo neste link do Facebook, ou ele foi removido.</string>
+    <string name="link_facebook_failed">Não foi possível carregar este vídeo do Facebook. O Facebook pode ter mudado a página; uma atualização vai corrigir.</string>
+    <string name="link_external_network">Não foi possível acessar o site. Verifique a conexão e tente de novo.</string>
+    <string name="link_soundcloud_reading">Abrindo o link do SoundCloud…</string>
+    <plurals name="link_soundcloud_queued">
+        <item quantity="one">Mais %d música do SoundCloud está na fila</item>
+        <item quantity="many">Mais %d músicas do SoundCloud estão na fila</item>
+        <item quantity="other">Mais %d músicas do SoundCloud estão na fila</item>
+    </plurals>
+    <string name="link_soundcloud_empty">Este set do SoundCloud não tem músicas que possam ser reproduzidas.</string>
+    <string name="link_soundcloud_not_found">Esta faixa do SoundCloud não foi encontrada. Ela pode ser privada ou ter sido removida.</string>
+    <string name="link_soundcloud_blocked">Esta faixa do SoundCloud não está disponível no seu país.</string>
+    <string name="link_soundcloud_unplayable">O SoundCloud só oferece esta faixa em um formato protegido que não pode ser reproduzido aqui.</string>
+    <string name="link_soundcloud_preview_youtube">O SoundCloud só tem uma prévia de 30 segundos desta música: tocando pelo YouTube.</string>
+    <string name="link_soundcloud_preview_only">O SoundCloud só tem uma prévia de 30 segundos desta música, e ela não está no YouTube.</string>
+    <string name="link_soundcloud_failed">Não foi possível carregar este link do SoundCloud. O SoundCloud pode ter mudado algo; uma atualização vai corrigir.</string>
+</resources>

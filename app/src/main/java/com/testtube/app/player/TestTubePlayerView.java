@@ -50,6 +50,9 @@ public class TestTubePlayerView extends PlayerView {
 	private static final float SUBTITLE_POSITION_FRACTION = 0.5f;
 	private static final float MAX_PIP_ASPECT = 2.39f;
 	private static final float PIP_ELEVATION_DP = 64f;
+	private static final float FULLSCREEN_SIDE_INSET_DP = 16f;
+	private static final float FULLSCREEN_EDGE_INSET_DP = 8f;
+	private static final float CONTROLS_SIDE_GAP_DP = 4f;
 	@NonNull
 	private final Activity activity;
 	@Nullable
@@ -282,6 +285,13 @@ public class TestTubePlayerView extends PlayerView {
 			fullscreenButton.setImageResource(
 							fullscreen ? R.drawable.ic_fullscreen_exit : R.drawable.ic_fullscreen);
 		}
+		int side = fullscreen ? ViewUtils.dpToPx(activity, FULLSCREEN_SIDE_INSET_DP) : 0;
+		int edge = fullscreen ? ViewUtils.dpToPx(activity, FULLSCREEN_EDGE_INSET_DP) : 0;
+		int gap = ViewUtils.dpToPx(activity, CONTROLS_SIDE_GAP_DP);
+		View top = findViewById(R.id.controls_top);
+		if (top != null) top.setPadding(side + gap, edge, side + gap, 0);
+		View bottom = findViewById(R.id.controls_bottom);
+		if (bottom != null) bottom.setPadding(side, 0, side, edge);
 	}
 
 	public void cueing(@NonNull CueGroup cueGroup) {
